@@ -52,6 +52,8 @@
     </queries>
 
     <application
+        android:resizeableActivity="true"
+        android:localeConfig="@xml/app_locales"
         android:name=".data.Application"
         android:allowBackup="false"
         android:fullBackupContent="@xml/backup_rules"
@@ -70,7 +72,7 @@
 
         <activity
             android:exported="true" android:name=".ui.activity.ContactListActivity"
-            android:label="@string/application_title_full"
+            android:label="@string/ng_launcher_label"
             android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -448,6 +450,13 @@
                 <action android:name="android.intent.action.ACTION_SHUTDOWN" />
             </intent-filter>
         </receiver>
+        <service android:name=".service.ConnectionTileService" android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:label="Xabber NG" android:icon="@drawable/ic_sync">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
         <receiver android:exported="false" android:name=".receiver.NotificationReceiver" />
 
         <activity android:exported="false" android:name="com.soundcloud.android.crop.CropImageActivity" />

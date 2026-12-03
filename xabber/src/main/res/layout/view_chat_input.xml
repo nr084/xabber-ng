@@ -11,9 +11,9 @@
 
     <LinearLayout
         android:id="@+id/ng_composer_security_row"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:minHeight="56dp"
+        android:minHeight="48dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingStart="16dp"
@@ -33,33 +33,15 @@
             android:importantForAccessibility="no"
             android:src="@drawable/ng_lock_open" />
 
-        <LinearLayout
-            android:layout_width="0dp"
+        <TextView
+            android:id="@+id/ng_composer_security_title"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="10dp"
-            android:layout_marginEnd="12dp"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/ng_composer_security_title"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:textSize="14sp"
-                android:textColor="?android:attr/textColorPrimary"
-                android:importantForAccessibility="no" />
-
-            <TextView
-                android:id="@+id/ng_composer_security_detail"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:textSize="12sp"
-                android:textColor="?android:attr/textColorSecondary"
-                android:importantForAccessibility="no" />
-        </LinearLayout>
-
+            android:layout_marginStart="6dp"
+            android:layout_marginEnd="4dp"
+            android:fontFamily="sans-serif-medium"
+            android:textSize="13sp"
+            android:importantForAccessibility="no" />
         <ImageView
             android:layout_width="18dp"
             android:layout_height="18dp"
@@ -83,7 +65,7 @@
         app:tint="?attr/chat_input_button_color"
         />
 
-    <github.ankushsachdeva.emojicon.EmojiconEditText
+    <android.widget.EditText
         android:id="@+id/chat_input"
         android:layout_width="0dp"
         android:layout_height="wrap_content"

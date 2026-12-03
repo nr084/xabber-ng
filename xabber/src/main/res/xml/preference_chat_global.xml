@@ -40,6 +40,14 @@
     <PreferenceCategory
         android:title="@string/category_behavior">
 
+    <ListPreference
+        android:key="file_transfer_method"
+        android:defaultValue="provider"
+        android:title="@string/ng_transfer_method"
+        android:summary="%s"
+        android:entries="@array/ng_transfer_labels"
+        android:entryValues="@array/ng_transfer_values" />
+
     <CheckBoxPreference
         android:defaultValue="@bool/chats_send_by_enter_default"
         android:key="@string/chats_send_by_enter_key"

@@ -218,54 +218,33 @@ public abstract class ConnectionItem {
     }
 
     public void recreateConnection() {
-        LogManager.i(logTag, "recreateConnection");
-
-        Thread thread = new Thread("Disconnection thread for " + connection) {
-            @Override
-            public void run() {
-                updateState(ConnectionState.disconnecting);
-                connection.disconnect();
-
-                Application.getInstance().runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        createNewConnection();
-                    }
-                });
-
-            }
-
-        };
-        thread.setPriority(Thread.MIN_PRIORITY);
-        thread.setDaemon(true);
-        thread.start();
+        replaceConnection(false);
     }
 
     public void recreateConnectionWithEnable(final AccountJid account) {
-        LogManager.i(logTag, "recreateConnection");
+        replaceConnection(true);
+    }
 
-        Thread thread = new Thread("Disconnection thread for " + connection) {
-            @Override
-            public void run() {
-                updateState(ConnectionState.disconnecting);
-                connection.disconnect();
-
-                Application.getInstance().runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        createNewConnection();
-                        AccountManager.getInstance().setEnabled(account, true);
-                    }
-                });
-
-            }
-
-        };
+    private void replaceConnection(boolean enable) {
+        final XMPPTCPConnection previous = connection;
+        final ConnectionThread previousWorker = connectionThread;
+        previousWorker.cancel();
+        Thread thread = new Thread(() -> {
+            updateState(ConnectionState.disconnecting);
+            previous.instantShutdown();
+            Application.getInstance().runOnUiThread(() -> {
+                AccountManager accounts = AccountManager.getInstance();
+                com.xabber.android.data.account.AccountItem item = accounts.getAccount(account);
+                if (previous != connection || item != this || Application.getInstance().isClosing()) return;
+                createNewConnection();
+                if (enable) accounts.setEnabled(account, true);
+                if (item.isEnabled() && item.getRawStatusMode().isOnline()) connect();
+            });
+        }, "Replace XMPP connection");
         thread.setPriority(Thread.MIN_PRIORITY);
         thread.setDaemon(true);
         thread.start();
     }
-
     @SuppressWarnings("WeakerAccess")
     void createNewConnection() {
         LogManager.i(logTag, "createNewConnection");

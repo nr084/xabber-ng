@@ -15,7 +15,6 @@
         android:layout_height="wrap_content"
         android:textColor="@color/black_text"
         android:textSize="16sp"
-        android:text="xabber.org"
         />
 
     <TextView

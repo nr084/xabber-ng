@@ -448,7 +448,8 @@ public class AccountManager implements OnLoadListener, OnUnloadListener, OnWipeL
             throw new NetworkException(R.string.ACCOUNT_EXIST);
 
         Resourcepart resource = null;
-        String resourceString = XmppStringUtils.parseResource(user).trim();
+        String parsedResource = XmppStringUtils.parseResource(user);
+        String resourceString = parsedResource == null ? "" : parsedResource.trim();
         if (!TextUtils.isEmpty(resourceString)) {
             try {
                 resource = Resourcepart.from(resourceString);

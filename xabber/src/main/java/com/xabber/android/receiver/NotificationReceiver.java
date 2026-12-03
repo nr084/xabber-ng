@@ -28,18 +28,20 @@ public class NotificationReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (intent == null) return;
+        Action action = createAction(intent);
+        if (action == null) return;
         AccountJid accountJid = intent.getParcelableExtra(KEY_ACCOUNT_JID);
         if (!Application.getInstance().isServiceStarted()) {
-            MessageNotificationManager.getInstance().onDelayedNotificationAction(createAction(intent));
+            MessageNotificationManager.getInstance().onDelayedNotificationAction(action);
             if (accountJid != null)
                 Utils.startXabberServiceCompat(context);
 
         } else {
-            MessageNotificationManager.getInstance().onNotificationAction(createAction(intent));
+            MessageNotificationManager.getInstance().onNotificationAction(action);
         }
     }
 
-    private Action createAction(Intent intent) {
+    static Action createAction(Intent intent) {
         int notificationId = intent.getIntExtra(KEY_NOTIFICATION_ID, 1);
         String action = intent.getAction();
 
@@ -54,6 +56,7 @@ public class NotificationReceiver extends BroadcastReceiver {
                 CharSequence reply = null;
                 Bundle remoteInput = RemoteInput.getResultsFromIntent(intent);
                 if (remoteInput != null) reply = remoteInput.getCharSequence(KEY_REPLY_TEXT);
+                if (reply == null || reply.toString().trim().isEmpty()) return null;
                 return new Action(notificationId, reply, Action.ActionType.reply);
 
             case ACTION_MARK_AS_READ:

@@ -5,4 +5,5 @@
     <cache-path name="camera" path="camera/" />
     <cache-path name="shared_images" path="images/" />
     <external-files-path name="legacy_app_files" path="." />
+    <cache-path name="updates" path="updates/" />
 </paths>

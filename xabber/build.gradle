@@ -1,6 +1,11 @@
 apply plugin: 'com.android.application'
 apply plugin: 'realm-android'
 
+def buildDate = providers.environmentVariable('SOURCE_DATE_EPOCH')
+        .map { java.time.Instant.ofEpochSecond(Long.parseLong(it)) }
+        .getOrElse(java.time.Instant.now())
+        .atZone(java.time.ZoneId.of('Europe/Moscow')).toLocalDate()
+
 android {
     namespace 'com.xabber.android'
     compileSdk { version = release(37) { minorApiLevel = 2 } }
@@ -9,9 +14,10 @@ android {
         applicationId 'org.xabber.ng'
         minSdk 26
         targetSdk 37
-        versionCode 10001
-        versionName '0.1.0-alpha01'
+        versionCode 50001
+        versionName '0.5.0'
         resValue 'string', 'application_package', 'org.xabber.ng'
+        buildConfigField 'String', 'BUILD_DATE', '"' + buildDate + '"'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     // Preserve open source-set boundaries; no proprietary/social SDKs or keys.
@@ -63,7 +69,18 @@ android {
     }
 }
 
+def omemoArchive = layout.buildDirectory.file('generated/omemo2/xabber-omemo2.aar')
+def bindOmemo = tasks.register('bindOmemo2', Exec) {
+    workingDir rootProject.file('omemo2')
+    inputs.files(fileTree(workingDir) { include '*.go', 'go.mod', 'go.sum' })
+    outputs.file omemoArchive
+    doFirst { omemoArchive.get().asFile.parentFile.mkdirs() }
+    commandLine 'gomobile', 'bind', '-target=android', '-androidapi', '26',
+            '-o', omemoArchive.get().asFile.absolutePath, '.'
+}
+
 dependencies {
+    implementation files(omemoArchive).builtBy(bindOmemo)
     implementation project(':xabber:emojicon')
     implementation project(':third_party:textdrawable')
     implementation project(':third_party:maskededittext')

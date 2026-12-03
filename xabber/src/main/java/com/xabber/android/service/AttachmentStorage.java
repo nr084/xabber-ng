@@ -3,7 +3,7 @@ package com.xabber.android.service;
 import android.content.Context;
 import java.io.File;
 import java.io.IOException;
-import java.util.UUID;
+import java.nio.file.Files;
 
 /** App-private attachment files; sharing uses an explicit FileProvider URI grant. */
 public final class AttachmentStorage {
@@ -25,8 +25,13 @@ public final class AttachmentStorage {
         String name = safeFileName(suppliedName);
         File file = new File(directory, name);
         if (!file.createNewFile()) {
-            file = new File(directory, UUID.randomUUID().toString() + "_" + name);
-            if (!file.createNewFile()) throw new IOException("Cannot create attachment file");
+            File parent = Files.createTempDirectory(directory.toPath(), "item-").toFile();
+            try {
+                file = Files.createFile(parent.toPath().resolve(name)).toFile();
+            } catch (IOException failure) {
+                parent.delete();
+                throw failure;
+            }
         }
         return file;
     }
@@ -38,7 +43,7 @@ public final class AttachmentStorage {
         while (cleaned.startsWith(".")) cleaned = cleaned.substring(1);
         if (cleaned.isEmpty()) cleaned = "attachment";
         // Keep file creation comfortably below the usual 255-byte component limit,
-        // including a possible UUID collision prefix and multibyte Unicode names.
+        // including multibyte Unicode names.
         StringBuilder limited = new StringBuilder();
         int bytes = 0;
         for (int offset = 0; offset < cleaned.length();) {

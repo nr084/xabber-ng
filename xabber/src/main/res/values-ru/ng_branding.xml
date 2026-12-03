@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- New xabber-ng resources. SPDX-License-Identifier: GPL-3.0-only -->
+<!-- New Xabber-NG resources. SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
+    <string name="ng_about_build_date">Дата сборки: %1$s</string>
     <string name="ng_welcome_title">Ваши разговоры.\nВаш выбор.</string>
     <string name="ng_welcome_description">Подключите Jabber / XMPP-аккаунт и общайтесь в открытой сети.</string>
     <string name="ng_welcome_feature_accounts">Ваш сервер, ваш аккаунт</string>
@@ -10,15 +11,15 @@
     <string name="ng_add_account">Добавить XMPP-аккаунт</string>
     <string name="ng_learn_xmpp">Что такое XMPP?</string>
     <string name="ng_settings">Настройки</string>
-    <string name="ng_preview_label">ПРЕДВАРИТЕЛЬНАЯ ВЕРСИЯ</string>
-    <string name="ng_preview_description">Независимое продолжение Xabber. Обновление части функций ещё продолжается.</string>
+    <string name="ng_preview_label">О XABBER-NG</string>
+    <string name="ng_preview_description">Свободное продолжение Xabber с открытым исходным кодом.</string>
     <string name="ng_cannot_open_link">Нет приложения для открытия этой ссылки.</string>
-    <string name="ng_about_description">xabber-ng — независимое продолжение Xabber для Android с открытым исходным кодом. Клиент подключается к серверам Jabber / XMPP и сохраняет свободу выбора провайдера.</string>
+    <string name="ng_about_description">Xabber-NG — независимое продолжение Xabber для Android с открытым исходным кодом. Клиент подключается к серверам Jabber / XMPP и сохраняет свободу выбора провайдера.</string>
     <string name="ng_about_upstream_title">На основе Xabber</string>
     <string name="ng_about_upstream_description">Исходный Android-клиент создан Redsolution и участниками проекта Xabber. Их код, переводы и сведения об авторских правах сохранены. Этот форк не является официальным релизом Redsolution.</string>
     <string name="ng_about_source">Исходники оригинального Xabber</string>
     <string name="ng_about_license_title">Открытые лицензии</string>
-    <string name="ng_about_license_description">Исходный код приложения: GNU GPL версии 3. Для части унаследованной графики и переводов действует CC BY-NC-SA согласно исходному файлу LICENSE. Оригинальные знаки Xabber и Redsolution принадлежат их владельцам. Иконка xabber-ng создана заново для этого форка.</string>
+    <string name="ng_about_license_description">Исходный код приложения: GNU GPL версии 3. Для части унаследованной графики и переводов действует CC BY-NC-SA согласно исходному файлу LICENSE. Оригинальные знаки Xabber и Redsolution принадлежат их владельцам. Иконка Xabber-NG создана заново для этого форка.</string>
     <string name="ng_about_release_title">Версия для тестирования</string>
     <string name="ng_about_release_description">В архиве исходников находятся инструкция по сборке, список возможностей, изменений и известных ограничений. Эта версия не заявляет полной поддержки всех стандартов XMPP.</string>
     <string name="ng_account_intro">Вход на ваш сервер</string>
@@ -27,4 +28,22 @@
     <string name="ng_account_help">Нужен аккаунт? Сначала зарегистрируйтесь у XMPP-провайдера, затем вернитесь сюда для входа.</string>
     <string name="ng_jid_label">XMPP-адрес</string>
     <string name="ng_back">Назад</string>
+    <string name="ng_about_home">Сайт Xabber-NG</string>
+    <string name="ng_about_update">Проверить обновления</string>
+    <string name="ng_update_failed">Не удалось проверить обновления. Попробуйте позже.</string>
+    <string name="ng_update_current">Установлена последняя доступная версия.</string>
+    <string name="ng_update_available">Доступно обновление</string>
+    <string name="ng_update_install">Xabber-NG скачает APK и откроет системный установщик Android.</string>
+    <string name="ng_update_download">Скачать APK</string>
+    <string name="ng_update_downloading">Скачивание APK…</string>
+<string-array name="ng_transfer_labels"><item>Через XMPP-провайдера</item><item>Спрашивать перед каждой загрузкой</item><item>Запретить загрузку файлов</item></string-array>
+    <string name="ng_transfer_confirmation">Загрузить файл в хранилище XMPP-провайдера и отправить ссылку в чат?</string>
+    <string name="ng_transfer_method">Способ отправки файлов</string>
+    <string name="ng_transfer_send">Отправить</string>
+    <string name="ng_transfer_disabled">Загрузка файлов выключена в настройках чата.</string>
+    <string name="ng_upload_encrypted">Зашифрованные вложения пока недоступны. Файл остался на устройстве.</string>
+    <string name="ng_upload_busy">Дождитесь завершения текущей загрузки.</string>
+    <string name="ng_upload_no_service">Не удалось найти сервис загрузки файлов для этого аккаунта.</string>
+    <string name="ng_upload_foreground">Откройте Xabber-NG, чтобы начать загрузку.</string>
+    <string name="ng_upload_cancelled">Загрузка отменена.</string>
 </resources>

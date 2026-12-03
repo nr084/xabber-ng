@@ -15,12 +15,42 @@ header nav{margin-left:auto}
 .download{transition:background .15s ease}
 .download:hover{background:#ffcfbf}
 @media(max-width:32rem){.brand{align-items:flex-start;flex-direction:column}main{padding:3rem 0}}
+.crypto{margin:2.5rem 0 0}.crypto h2{line-height:1.2;font-size:clamp(1.65rem,4vw,2.4rem)}
+.crypto dl{border-block:1px solid #495164;margin:0}.crypto dt{font-weight:700;color:#ffbead;padding-top:1rem}
+.crypto dd{margin:0;padding:.3rem 0 1rem}.crypto dd+dt{border-top:1px solid #394154}
+.crypto p{font-size:1rem}.crypto a{white-space:normal}
+.release{margin:2.5rem 0}.release h2{line-height:1.2}.release li{padding:.2rem 0}
+.release figure{margin:1.5rem 0}.release img{display:block;width:min(100%,16rem);height:auto;border-radius:1rem;border:1px solid #495164}.release figcaption{font-size:.9rem;color:#c7c8d3;margin:.5rem 0}
+.crypto dt::before{content:"";display:inline-block;width:.65em;height:.65em;margin-inline-end:.55em;border-radius:50%;background:var(--mode)}
+.crypto .modern{--mode:#80dba5}.crypto .legacy{--mode:#f5d264}.crypto .otr{--mode:#c84e73}
 </style>
 <header><img src="assets/xabber-ng.svg" alt="" width="56" height="56"><nav aria-label="Язык"><a href="#ru">Русский</a> · <a href="#en" lang="en">English</a></nav></header>
 <main><div class="brand"><img src="assets/xabber-ng.svg" alt="" width="216" height="216"><h1>Xabber-NG</h1></div>
 <section id="ru" aria-label="Русский"><p>Свободный XMPP-клиент для Android. Независимое продолжение Xabber с поддержкой нескольких аккаунтов, личных чатов и комнат.</p>
-<a class="download" href="https://github.com/nr084/xabber-ng/releases">Скачать для Android</a></section>
+<a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.5.0/xabber-ng-0.5.0-apk.apk">Скачать APK · 0.5.0</a>
+<div class="release"><h2>💡 Xabber вернулся</h2>
+<p>В версии 0.5.0 можно ответить из уведомления, переключить подключение плиткой в шторке и продолжить переписку в разделённом окне. Эмодзи доступны в системной клавиатуре.</p>
+<figure><a href="assets/welcome-ru-RU.png"><img src="assets/welcome-ru-RU.png" loading="lazy" alt="Экран первого запуска Xabber NG на русском языке"></a><figcaption>Первый запуск на Android</figcaption></figure>
+<h3>Что планируется в 0.6</h3><p>Голосовые сообщения, аудио- и видеозвонки. Перед звонком или передачей файла клиент будет проверять возможности сервера и устройства собеседника.</p></div>
+<div class="crypto"><h2>🔐 Как защитить личную переписку</h2>
+<dl>
+<dt class="modern">OMEMO 2</dt><dd>Выбирайте для нового чата, если оба клиента поддерживают OMEMO 2. Можно написать собеседнику, пока он офлайн, и доставить сообщение на несколько доверенных устройств.</dd>
+<dt class="legacy">OMEMO (ранняя версия)</dt><dd>Подходит для переписки с клиентом, который поддерживает только ранний OMEMO. Доставка офлайн и на несколько устройств доступна. Для обмена оба клиента должны поддерживать этот формат.</dd>
+<dt class="otr">OTR</dt><dd>Подходит для разговора со старым клиентом с поддержкой OTR. Оба устройства должны быть в сети одновременно. При переходе на другое устройство понадобится отдельный сеанс.</dd>
+</dl>
+<p>В личном чате смотрите на замок и подпись над полем ввода. Здесь указан режим следующей отправки. Коснитесь строки, чтобы открыть настройки OMEMO и сверить отпечатки устройств с собеседником по другому доверенному каналу.</p></div></section>
 <section id="en" lang="en" aria-label="English"><p>An open-source XMPP client for Android. An independent continuation of Xabber with multiple accounts, direct messages and group chats.</p>
-<a class="download" href="https://github.com/nr084/xabber-ng/releases">Download for Android</a></section></main>
+<a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.5.0/xabber-ng-0.5.0-apk.apk">Download APK · 0.5.0</a>
+<div class="release"><h2>💡 Xabber is back</h2>
+<p>In 0.5.0 you can reply from a notification, toggle your connection from Quick Settings and keep chatting in split screen. Use your keyboard’s emoji picker while you type.</p>
+<figure><a href="assets/welcome-en-US.png"><img src="assets/welcome-en-US.png" loading="lazy" alt="Xabber NG’s first-run screen in English"></a><figcaption>First launch on Android</figcaption></figure>
+<h3>Planned for 0.6</h3><p>Voice messages, audio calls and video calls. Before a call or file transfer, the client will check which features your server and your contact’s device support.</p></div>
+<div class="crypto"><h2>🔐 Choosing encryption for a private chat</h2>
+<dl>
+<dt class="modern">OMEMO 2</dt><dd>Choose this for a new conversation when both clients support OMEMO 2. You can message someone while they are offline and reach several trusted devices.</dd>
+<dt class="legacy">OMEMO (legacy)</dt><dd>Use this with a client that supports only the earlier OMEMO format. It supports offline delivery and multiple devices. Both clients need to support this format.</dd>
+<dt class="otr">OTR</dt><dd>Use this for a live conversation with an older OTR client. Both devices must be online at the same time. Switching devices requires a separate session.</dd>
+</dl>
+<p>In a private chat, the lock and label above the message field show the mode for your next message. Tap the row to open OMEMO settings and compare device fingerprints with your contact over another trusted channel.</p></div></section></main>
 <footer><span>© 2026 nr084</span><a href="https://github.com/nr084/xabber-ng">GitHub</a></footer>
 </html>

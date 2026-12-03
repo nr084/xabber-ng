@@ -11,10 +11,13 @@
     <string name="ng_composer_otr_required_detail">Ожидание защищённого сеанса OTR</string>
     <string name="ng_composer_otr_finished">Сеанс OTR завершён</string>
     <string name="ng_composer_otr_finished_detail">Проверьте защиту перед отправкой</string>
-    <string name="ng_composer_otr_detail">OMEMO в этом чате не обязательно</string>
+    <string name="ng_composer_otr_detail">Устаревший протокол · Оба устройства должны быть в сети</string>
     <string name="ng_composer_open_devices">Настройки OMEMO и отпечатки устройств</string>
     <string name="ng_composer_send_omemo">Отправить с обязательным шифрованием OMEMO</string>
     <string name="ng_composer_send_plain">Отправить без сквозного шифрования</string>
     <string name="ng_composer_send_otr">Отправить через OTR</string>
     <string name="ng_composer_files_unavailable">Шифрование вложений пока не поддерживается. В этом чате через OMEMO отправляется только текст.</string>
+    <string name="ng_composer_modern">OMEMO 2</string>
+    <string name="ng_composer_legacy">OMEMO (ранняя версия)</string>
+    <string name="ng_composer_legacy_detail">Устаревший формат · Если доступен, выбирайте OMEMO 2</string>
 </resources>

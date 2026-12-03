@@ -58,10 +58,10 @@ public class ReferencesProviderTest {
                       "<marker>&gt; </marker></reference>";
 
         stringUnknown = "<reference xmlns='urn:xmpp:reference:0' end='17' begin='0' type='unknown'></reference>";
-        stringNull = "<reference xmlns='https://xabber.com/protocol/reference' end='17' begin='0'></reference>";
+        stringNull = "<reference xmlns='https://nr084.github.io/xabber-ng/protocol/reference' end='17' begin='0'></reference>";
 
         stringGroupchat = "<reference xmlns='urn:xmpp:reference:0' end='16' begin='0' type='groupchat'>" +
-                "<user xmlns='http://xabber.com/protocol/groupchat' id='kubsgzldk3csvtez'>" +
+                "<user xmlns='https://nr084.github.io/xabber-ng/protocol/groupchat' id='kubsgzldk3csvtez'>" +
                 "<role>member</role>" +
                 "<nickname>john.doe</nickname>" +
                 "<badge />" +

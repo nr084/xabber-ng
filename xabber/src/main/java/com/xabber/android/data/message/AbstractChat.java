@@ -471,7 +471,7 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
                 MessageItem messageItem = new MessageItem(messageId);
                 messageItem.setAccount(account);
                 messageItem.setUser(user);
-                messageItem.setText("Sending files..");
+                messageItem.setText("");
                 messageItem.setOmemoRequired(requireOmemo);
                 messageItem.setAttachments(attachments);
                 messageItem.setTimestamp(System.currentTimeMillis());

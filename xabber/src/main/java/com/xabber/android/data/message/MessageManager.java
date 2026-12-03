@@ -418,6 +418,9 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
                 .findFirst();
 
         if (messageItem != null) {
+            if ("Sending files..".equals(messageItem.getText()) && !messageItem.getAttachments().isEmpty()) {
+                messageItem.setText("");
+            }
             messageItem.setError(true);
             messageItem.setErrorDescription(errorDescription);
             messageItem.setInProgress(false);

@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package com.xabber.android.data.extension.omemo;
+
+import java.io.IOException;
+import java.util.Collections;
+import java.util.List;
+import omemo2.PeerDirectory;
+import org.jivesoftware.smack.XMPPConnection;
+import org.jivesoftware.smack.packet.ExtensionElement;
+import org.jivesoftware.smackx.pubsub.Item;
+import org.jivesoftware.smackx.pubsub.LeafNode;
+import org.jivesoftware.smackx.pubsub.PayloadItem;
+import org.jivesoftware.smackx.pubsub.PubSubManager;
+import org.jxmpp.jid.impl.JidCreate;
+
+/** Account connection used to read a contact's current device list or a specific device bundle. */
+final class Omemo2PeerDirectory implements PeerDirectory {
+    private final XMPPConnection connection;
+
+    Omemo2PeerDirectory(XMPPConnection connection) {
+        this.connection = connection;
+    }
+
+    @Override public String deviceListXML(String jid) throws Exception {
+        return fetch(jid, "devices", "current", "devices");
+    }
+
+    void publishLocal(Omemo2StateBackend backend, String own) throws Exception {
+        omemo2.BundleItem bundle = omemo2.Omemo2.localBundle(backend, own);
+        boolean symbolicMax = org.jivesoftware.smackx.disco.ServiceDiscoveryManager.getInstanceFor(connection)
+                .supportsFeature(connection.getUser().asBareJid(), "http://jabber.org/protocol/pubsub#config-node-max");
+        publish("bundles", Long.toString(bundle.getDeviceID()), bundle.getPayload(),
+                symbolicMax ? "max" : Integer.toString(Integer.MAX_VALUE));
+        String current;
+        try {
+            current = deviceListXML(own);
+        } catch (org.jivesoftware.smack.XMPPException.XMPPErrorException e) {
+            if (e.getStanzaError().getCondition() != org.jivesoftware.smack.packet.StanzaError.Condition.item_not_found) throw e;
+            current = "";
+        }
+        String updated = omemo2.Omemo2.includeLocalDevice(current, bundle.getDeviceID());
+        if (!updated.equals(current)) publish("devices", "current", updated, "1");
+    }
+
+    private void publish(String node, String id, String payload, String maxItems) throws Exception {
+        org.jivesoftware.smack.packet.IQ iq = new org.jivesoftware.smack.packet.IQ("pubsub","http://jabber.org/protocol/pubsub") {
+            @Override protected IQChildElementXmlStringBuilder getIQChildElementBuilder(IQChildElementXmlStringBuilder xml) {
+                xml.rightAngleBracket();
+                xml.append("<publish node='urn:xmpp:omemo:2:" + node + "'><item id='" + id + "'>");
+                xml.append(payload).append("</item></publish><publish-options><x xmlns='jabber:x:data' type='submit'>");
+                xml.append("<field var='FORM_TYPE' type='hidden'><value>http://jabber.org/protocol/pubsub#publish-options</value></field>");
+                xml.append("<field var='pubsub#access_model'><value>open</value></field>");
+                xml.append("<field var='pubsub#max_items'><value>" + maxItems + "</value></field></x></publish-options>");
+                return xml;
+            }
+        };
+        iq.setType(org.jivesoftware.smack.packet.IQ.Type.set);
+        iq.setTo(connection.getUser().asBareJid());
+        connection.createStanzaCollectorAndSend(iq).nextResultOrThrow();
+    }
+
+    @Override public String bundleXML(String jid, long deviceID) throws Exception {
+        if (deviceID <= 0 || deviceID > Integer.MAX_VALUE) throw new IOException("Invalid device ID");
+        return fetch(jid, "bundles", Long.toString(deviceID), "bundle");
+    }
+
+    private String fetch(String jid, String nodeName, String id, String element) throws Exception {
+        String ns = OmemoEnvelope.OMEMO2_NAMESPACE;
+        LeafNode node = PubSubManager.getInstanceFor(connection, JidCreate.entityBareFrom(jid))
+                .getLeafNode(ns + ":" + nodeName);
+        List<Item> items = node.getItems(Collections.singletonList(id));
+        if (items.size() != 1 || !(items.get(0) instanceof PayloadItem) || !id.equals(items.get(0).getId()))
+            throw new IOException("Missing requested OMEMO2 item");
+        ExtensionElement payload = ((PayloadItem<?>) items.get(0)).getPayload();
+        if (payload == null || !ns.equals(payload.getNamespace()) || !element.equals(payload.getElementName()))
+            throw new IOException("Unexpected OMEMO2 item");
+        return payload.toXML().toString();
+    }
+}

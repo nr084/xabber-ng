@@ -2,7 +2,7 @@
 <resources>
     <string name="omemo_title">OMEMO devices</string>
     <string name="omemo_close">Close</string>
-    <string name="omemo_explanation">End-to-end encryption for one-to-one text. Verify every active device fingerprint over another trusted channel. This version supports legacy OMEMO (eu.siacs.conversations.axolotl); OMEMO 2, encrypted files and group chats are not supported.</string>
+    <string name="omemo_explanation">Protect one-to-one text messages with OMEMO or OMEMO 2. Compare each active device fingerprint with your contact over another trusted channel before verifying it.</string>
     <string name="omemo_required">Require OMEMO in this chat</string>
     <string name="omemo_loading">Checking devices…</string>
     <string name="omemo_refresh">Refresh device list</string>
@@ -25,4 +25,13 @@
     <string name="omemo_remove_warning">Messages from this device will be ignored. Outgoing OMEMO messages will remain blocked while it is active.</string>
     <string name="omemo_trust_error">Trust could not be saved, or the identity changed. Refresh the list and verify the current fingerprint.</string>
     <string name="omemo_identity_changed">This device published a different identity. Verify the new fingerprint. Old archived messages may require the previous session keys.</string>
+    <string name="omemo_send_connect">Connect this account to use OMEMO.</string>
+    <string name="omemo_send_no_peer">No OMEMO device was published by the recipient.</string>
+    <string name="omemo_send_changed">A device identity changed. Refresh devices and verify the new fingerprint before sending.</string>
+    <string name="omemo_send_partial">A recipient device is untrusted or unavailable. Verify all active devices before sending.</string>
+    <string name="omemo_send_no_target">No other OMEMO device can receive this message.</string>
+    <string name="omemo_send_race">A device identity changed during encryption. Verify its current fingerprint; the message was not sent.</string>
+    <string name="omemo_send_interrupt">OMEMO operation interrupted. Message was not sent.</string>
+    <string name="omemo_send_failure">OMEMO could not encrypt. Connect, refresh devices and verify every fingerprint; no plaintext was sent.</string>
+    <string name="omemo_unverified_prefix">[OMEMO: device fingerprint not verified]</string>
 </resources>

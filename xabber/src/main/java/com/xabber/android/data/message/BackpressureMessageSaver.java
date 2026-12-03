@@ -19,7 +19,6 @@ import rx.subjects.PublishSubject;
  * java.util.concurrent.RejectedExecutionException error,
  * which can occur if you frequently save messages one at a time in Realm.
  *
- * Issue in crashlytics: https://www.fabric.io/redsolution/android/apps/com.xabber.android/issues/5c55e9edf8b88c29636f3fd3
  * */
 public class BackpressureMessageSaver {
 

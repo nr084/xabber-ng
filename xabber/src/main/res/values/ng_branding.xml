@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- New xabber-ng resources. SPDX-License-Identifier: GPL-3.0-only -->
+<!-- New Xabber-NG resources. SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="application_title_short" translatable="false">xabber-ng</string>
-    <string name="application_title_full" translatable="false">xabber-ng</string>
+    <string name="ng_homepage_url" translatable="false">https://nr084.github.io/xabber-ng/</string>
+    <string name="ng_launcher_label" translatable="false">Xabber NG</string>
+    <string name="ng_about_build_date">Build date: %1$s</string>
+    <string name="ng_about_copyright" translatable="false">© 2026 nr084</string>
+    <string name="application_title_short" translatable="false">Xabber-NG</string>
+    <string name="application_title_full" translatable="false">Xabber-NG</string>
     <string name="ng_welcome_title">Your conversations.\nYour choice.</string>
     <string name="ng_welcome_description">Connect your Jabber / XMPP account and keep in touch across an open network.</string>
     <string name="ng_welcome_feature_accounts">Your server, your account</string>
@@ -12,15 +16,15 @@
     <string name="ng_add_account">Add XMPP account</string>
     <string name="ng_learn_xmpp">What is XMPP?</string>
     <string name="ng_settings">Settings</string>
-    <string name="ng_preview_label">PREVIEW BUILD</string>
-    <string name="ng_preview_description">An independent continuation of Xabber. Some features are still being updated.</string>
+    <string name="ng_preview_label">ABOUT XABBER-NG</string>
+    <string name="ng_preview_description">A free, open-source continuation of Xabber.</string>
     <string name="ng_cannot_open_link">No application is available to open this link.</string>
-    <string name="ng_about_description">xabber-ng is an independent, open source continuation of Xabber for Android. It connects to Jabber / XMPP servers and preserves the freedom to choose your provider.</string>
+    <string name="ng_about_description">Xabber-NG is an independent, open source continuation of Xabber for Android. It connects to Jabber / XMPP servers and preserves the freedom to choose your provider.</string>
     <string name="ng_about_upstream_title">Built on Xabber</string>
     <string name="ng_about_upstream_description">Original Android client by Redsolution and the Xabber contributors. Their source, translations and copyright notices are preserved. This fork is not an official Redsolution release.</string>
     <string name="ng_about_source">Original Xabber source</string>
     <string name="ng_about_license_title">Open source licenses</string>
-    <string name="ng_about_license_description">Application source: GNU GPL version 3. Inherited artwork and translations include CC BY-NC-SA material, as described in the original LICENSE. Original Xabber and Redsolution marks remain the property of their owners. The xabber-ng launcher artwork is newly drawn for this fork.</string>
+    <string name="ng_about_license_description">Application source: GNU GPL version 3. Inherited artwork and translations include CC BY-NC-SA material, as described in the original LICENSE. Original Xabber and Redsolution marks remain the property of their owners. The Xabber-NG launcher artwork is newly drawn for this fork.</string>
     <string name="ng_about_release_title">Development preview</string>
     <string name="ng_about_release_description">See the source package for the build instructions, supported features, changes and known limitations. This preview does not claim complete XMPP standards compliance.</string>
     <string name="ng_account_intro">Sign in to your server</string>
@@ -28,7 +32,7 @@
     <string name="ng_tls_required">A verified encrypted connection is required.</string>
     <string name="ng_account_help">Need an account? Register with an XMPP provider first, then return here to sign in.</string>
     <string name="ng_jid_label">XMPP address</string>
-    <string name="ng_brand_icon_description">xabber-ng</string>
+    <string name="ng_brand_icon_description">Xabber-NG</string>
     <color name="ng_primary">#4854C9</color>
     <color name="ng_primary_dark">#343E9A</color>
     <color name="ng_accent_dark">#ADB9FF</color>
@@ -82,4 +86,27 @@
         <item name="android:textColor">?attr/colorAccent</item>
     </style>
     <string name="ng_back">Back</string>
+    <string name="ng_about_home">Xabber-NG website</string>
+    <string name="ng_about_update">Check for updates</string>
+    <string name="ng_update_failed">Unable to check for updates. Try again later.</string>
+    <string name="ng_update_current">You have the latest available version.</string>
+    <string name="ng_update_available">Update available</string>
+    <string name="ng_update_install">Xabber-NG will download the APK and open the Android installer.</string>
+    <string name="ng_update_download">Download APK</string>
+    <string name="ng_update_downloading">Downloading APK…</string>
+    <string-array name="ng_transfer_labels">
+        <item>Use the XMPP provider</item>
+        <item>Ask before each upload</item>
+        <item>Disable file uploads</item>
+    </string-array>
+    <string-array name="ng_transfer_values" translatable="false"><item>provider</item><item>ask</item><item>disabled</item></string-array>
+    <string name="ng_transfer_method">File transfer method</string>
+    <string name="ng_transfer_confirmation">Upload the file to your XMPP provider and send its download link to this chat?</string>
+    <string name="ng_transfer_send">Send</string>
+    <string name="ng_transfer_disabled">File uploads are disabled in chat settings.</string>
+    <string name="ng_upload_encrypted">Encrypted attachments are unavailable. The file stayed on this device.</string>
+    <string name="ng_upload_busy">An upload is already in progress.</string>
+    <string name="ng_upload_no_service">Could not find a file upload service for this account.</string>
+    <string name="ng_upload_foreground">Open Xabber-NG to start this upload.</string>
+    <string name="ng_upload_cancelled">Upload cancelled.</string>
 </resources>

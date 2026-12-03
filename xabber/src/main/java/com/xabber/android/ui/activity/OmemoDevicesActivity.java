@@ -73,18 +73,40 @@ public final class OmemoDevicesActivity extends ManagedActivity {
     }
     private void refresh(){
         status.setText(R.string.omemo_loading);
+        devices.removeAllViews();
         worker.execute(()->{
+            try {
+                String ownFingerprint = OmemoSessions.getInstance().localModernFingerprint(account);
+                show(()->{
+                    LinearLayout own = card();
+                    own.addView(text("OMEMO 2",18));
+                    own.addView(text(getString(R.string.omemo_compare_own),14));
+                    fingerprint(own,ownFingerprint);
+                });
+            } catch(Exception e){show(()->devices.addView(text(getString(R.string.omemo_storage_error),14)));}
             try{OmemoSessions.Snapshot snapshot=OmemoSessions.getInstance().devices(account,user);show(()->render(snapshot));}
             catch(InterruptedException e){Thread.currentThread().interrupt();}
             catch(Exception e){show(()->status.setText(R.string.omemo_refresh_error));}
+            try {
+                java.util.List<OmemoSessions.Device> modern = OmemoSessions.getInstance().modernDevices(account,user);
+                show(()->{
+                    devices.addView(text("OMEMO 2",18));
+                    renderDevices(modern);
+                    if(modern.isEmpty()) devices.addView(text(getString(R.string.omemo_no_devices),14));
+                });
+            } catch(InterruptedException e){Thread.currentThread().interrupt();}
+            catch(Exception e){show(()->devices.addView(text("OMEMO 2 · "+getString(R.string.omemo_refresh_error),14)));}
         });
     }
     private void render(OmemoSessions.Snapshot snapshot){
-        devices.removeAllViews();
         status.setText(getString(R.string.omemo_device_count,snapshot.devices.size()));
         LinearLayout own=card();own.addView(text(getString(R.string.omemo_own_device,snapshot.deviceId),18));fingerprint(own,snapshot.fingerprint);
         own.addView(text(getString(R.string.omemo_compare_own),14));
-        for(OmemoSessions.Device device:snapshot.devices){
+        renderDevices(snapshot.devices);
+        if(snapshot.devices.isEmpty())devices.addView(text(getString(R.string.omemo_no_devices),16));
+    }
+    private void renderDevices(java.util.List<OmemoSessions.Device> entries){
+        for(OmemoSessions.Device device:entries){
             LinearLayout body=card();body.addView(text(device.address.getJid().toString()+" · "+device.address.getDeviceId(),18));
             int state=device.trust==TrustState.trusted?R.string.omemo_trusted:device.trust==TrustState.untrusted?R.string.omemo_blocked:R.string.omemo_undecided;
             body.addView(text(getString(state),14));
@@ -94,19 +116,21 @@ public final class OmemoDevicesActivity extends ManagedActivity {
             action.setText(verified?R.string.omemo_remove_trust:R.string.omemo_verify);
             action.setOnClickListener(v->confirmTrust(device,!verified));body.addView(action);
         }
-        if(snapshot.devices.isEmpty())devices.addView(text(getString(R.string.omemo_no_devices),16));
     }
     private LinearLayout card(){
         CardView card=new CardView(this);card.setRadius(dp(16));card.setCardElevation(dp(1));
         LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,-2);layout.setMargins(0,dp(16),0,0);devices.addView(card,layout);
         LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(18),dp(14),dp(18),dp(14));card.addView(content);return content;
     }
-    private void fingerprint(LinearLayout body,String value){
+    private static String groupedFingerprint(String value){
         StringBuilder grouped=new StringBuilder();for(int i=0;i<value.length();i++){if(i>0&&i%8==0)grouped.append(' ');grouped.append(value.charAt(i));}
-        TextView view=text(grouped.toString(),15);view.setTypeface(Typeface.MONOSPACE);view.setTextIsSelectable(true);body.addView(view);
+        return grouped.toString();
+    }
+    private void fingerprint(LinearLayout body,String value){
+        TextView view=text(groupedFingerprint(value),15);view.setTypeface(Typeface.MONOSPACE);view.setTextIsSelectable(true);body.addView(view);
     }
     private void confirmTrust(OmemoSessions.Device device,boolean trust){
-        String warning=getString(trust?R.string.omemo_verify_warning:R.string.omemo_remove_warning)+"\n\n"+device.address+"\n\n"+device.fingerprint;
+        String warning=getString(trust?R.string.omemo_verify_warning:R.string.omemo_remove_warning)+"\n\n"+device.address+"\n\n"+groupedFingerprint(device.fingerprint.toString());
         new AlertDialog.Builder(this).setTitle(trust?R.string.omemo_verify:R.string.omemo_remove_trust).setMessage(warning)
                 .setNegativeButton(android.R.string.cancel,null).setPositiveButton(trust?R.string.omemo_verified:R.string.omemo_remove_trust,(d,w)->{
                     status.setText(R.string.omemo_loading);

@@ -86,7 +86,7 @@
 
         </LinearLayout>
 
-        <github.ankushsachdeva.emojicon.EmojiconTextView
+        <android.widget.TextView
             android:id="@+id/tvMessageText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

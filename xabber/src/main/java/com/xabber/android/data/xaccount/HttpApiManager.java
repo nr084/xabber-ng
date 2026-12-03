@@ -20,10 +20,6 @@ import retrofit2.converter.gson.GsonConverterFactory;
  */
 public final class HttpApiManager {
     private HttpApiManager() {}
-    public static final String XABBER_FORGOT_PASS_URL = "https://www.xabber.com/account/auth/forgot-password/";
-    public static final String XABBER_SIGNUP_URL = "https://www.xabber.com/account/auth/signup/";
-    public static final String XABBER_API_URL = "https://api.xabber.com/api/v2/";
-    public static final String XABBER_DEV_API_URL = "https://api.dev.xabber.com/api/v2/";
 
     private static final OkHttpClient DISABLED_LEGACY_CLIENT = new OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
@@ -37,25 +33,22 @@ public final class HttpApiManager {
             .registerTypeAdapter(AuthManager.ListClientSettingsDTO.class, new ClientSettingsDeserializer())
             .create();
 
-    private static Retrofit legacy(String baseUrl) {
-        return new Retrofit.Builder().baseUrl(baseUrl)
+    private static Retrofit legacy() {
+        return new Retrofit.Builder().baseUrl("https://disabled.invalid/")
                 .addCallAdapterFactory(RxJavaCallAdapterFactory.create())
                 .addConverterFactory(GsonConverterFactory.create(JSON))
                 .client(DISABLED_LEGACY_CLIENT).build();
     }
     private static final class Holder {
-        static final Retrofit API = legacy(XABBER_API_URL);
-        static final Retrofit SITE = legacy("https://www.xabber.com/");
+        static final Retrofit API = legacy();
         static final IXabberApi XABBER = API.create(IXabberApi.class);
-        static final IXabberCom COM = SITE.create(IXabberCom.class);
-        static final ICrowdfundingApi CROWD = legacy("https://crowdfunding.xabber.com/api/v1/").create(ICrowdfundingApi.class);
-        static final IPushApi PUSH = legacy("https://push.xabber.com/api/").create(IPushApi.class);
+        static final IXabberCom COM = API.create(IXabberCom.class);
+        static final ICrowdfundingApi CROWD = API.create(ICrowdfundingApi.class);
+        static final IPushApi PUSH = API.create(IPushApi.class);
     }
     public static IXabberApi getXabberApi() { return Holder.XABBER; }
     public static IXabberCom getXabberCom() { return Holder.COM; }
     public static ICrowdfundingApi getCrowdfundingApi() { return Holder.CROWD; }
     public static IPushApi getPushApi() { return Holder.PUSH; }
     public static Retrofit getRetrofit() { return Holder.API; }
-    public static Retrofit getRetrofitXabberCom() { return Holder.SITE; }
-    public static String getXabberEmailConfirmUrl() { return "https://www.xabber.com/account/emails/confirmation/"; }
 }

@@ -13,16 +13,13 @@
     <string name="about_text_xep">XMPP is highly extensible, via extensions known as XEPs (XMPP Extension Protocol). Xabber supports a number of popular XEPs that are essential to providing great chat experience for our users.</string>
 
     <string name="about_header_developers">Developers</string>
-    <string name="about_text_developers">Xabber for Android was originally developed by <a href="http://www.redsolution.com/">Redsolution</a> — an international software and services company currently based in Estonia. Since then, a number of individuals joined Xabber as developers, testers and translators.\n\nOur goal is to create a stable, reliable, interoperable and user friendly ecosystem for instant messaging that does not rely on proprietary services and data silos. We welcome anyone who believes in open standards and free information interchange to take part in moving Xabber forward.\n\nFollow us on Twitter and Github.</string>
+    <string name="about_text_developers">Xabber for Android was originally developed by Redsolution — an international software and services company currently based in Estonia. Since then, a number of individuals joined Xabber as developers, testers and translators.\n\nOur goal is to create a stable, reliable, interoperable and user friendly ecosystem for instant messaging that does not rely on proprietary services and data silos. We welcome anyone who believes in open standards and free information interchange to take part in moving Xabber forward.\n\nFollow us on Twitter and Github.</string>
 
-    <string name="about_redsolution_url">http://www.redsolution.com/</string>
-    <string name="about_xabber_url">http://www.xabber.com</string>
-    <string name="about_xabber_email">info@xabber.com</string>
     <string name="about_xabber_twitter_url">https://twitter.com/xabber_xmpp</string>
     <string name="about_xabber_github_url">https://github.com/redsolution/xabber-android</string>
 
     <string name="about_header_translators">Translators</string>
-    <string name="about_text_translators">Xabber is available in multiple languages thanks to many fine people from all over the world. We have created a <a href="http://www.xabber.com/translators/">special page</a> on our website to acknowledge their efforts.\n\nYou may join their ranks and help us improve translation quality by <a href="https://crowdin.com/project/xabber/">contributing</a> your translations to Xabber project.</string>
+    <string name="about_text_translators">Xabber is available in multiple languages thanks to many fine people from all over the world. We have created a special page on our website to acknowledge their efforts.\n\nYou may join their ranks and help us improve translation quality by <a href="https://crowdin.com/project/xabber/">contributing</a> your translations to Xabber project.</string>
 
     <string name="about_header_license">License</string>
     <string name="about_text_license">Xabber source code is licensed under GNU GPL v.3 license and is available on GitHub.\n\nGraphical images are licensed under Creative Commons Attribution Share-Alike (CC BY-SA) license.\n\nXabber &amp; Redsolution logo are property of Redsolution, Inc.\n\nMore detailed information on Xabber <a href="https://github.com/redsolution/xabber-android/blob/master/LICENSE">license file</a>.</string>

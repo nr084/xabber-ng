@@ -4,11 +4,44 @@ package com.xabber.android.data.extension.omemo;
 import org.junit.Test;
 import org.jivesoftware.smack.packet.Message;
 import org.jivesoftware.smack.packet.StandardExtensionElement;
+import org.jivesoftware.smack.util.PacketParserUtils;
 import org.jivesoftware.smackx.sid.element.OriginIdElement;
 import org.jxmpp.jid.impl.JidCreate;
 import static org.junit.Assert.*;
 
 public class OmemoEnvelopeTest {
+    @Test
+    public void detectsBothEncryptedWireFormatsBeforePlaintextHandling() throws Exception {
+        Message plain = original();
+        assertFalse(OmemoEnvelope.containsEncrypted(plain));
+
+        Message legacy = original();
+        legacy.addExtension(StandardExtensionElement.builder("encrypted", OmemoEnvelope.NAMESPACE).build());
+        assertTrue(OmemoEnvelope.containsEncrypted(legacy));
+        assertFalse(OmemoEnvelope.containsOmemo2(legacy));
+
+        Message modern = PacketParserUtils.parseStanza(
+                "<message xmlns='jabber:client' from='alice@example.org' type='chat'>"
+                        + "<body>Unauthenticated fallback</body>"
+                        + "<encrypted xmlns='urn:xmpp:omemo:2'><payload>ciphertext</payload></encrypted>"
+                        + "</message>");
+        assertEquals("Unauthenticated fallback", modern.getBody());
+        assertTrue(OmemoEnvelope.containsEncrypted(modern));
+        assertTrue(OmemoEnvelope.containsOmemo2(modern));
+        assertNull(OmemoSessions.getInstance().decryptArchived(null, modern));
+    }
+
+    @Test
+    public void modernCiphertextIsMarkedWithItsOwnProtocol() {
+        Message wrapped = OmemoEnvelope.outgoing(original(), StandardExtensionElement
+                .builder("encrypted", OmemoEnvelope.OMEMO2_NAMESPACE).build());
+        assertTrue(OmemoEnvelope.containsOmemo2(wrapped));
+        assertEquals(OmemoEnvelope.OMEMO2_NAMESPACE,
+                org.jivesoftware.smackx.eme.element.ExplicitMessageEncryptionElement.from(wrapped)
+                        .getEncryptionNamespace());
+        assertFalse(wrapped.toXML().toString().contains("secret"));
+    }
+
     private Message original() {
         Message m=new Message();m.setType(Message.Type.chat);m.setTo(JidCreate.fromOrThrowUnchecked("bob@example.org/phone"));m.setFrom(JidCreate.fromOrThrowUnchecked("alice@example.org/laptop"));m.setStanzaId("stable-id");
         m.setBody("secret body");m.setSubject("secret subject");m.setThread("secret thread");

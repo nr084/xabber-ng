@@ -34,6 +34,8 @@ public class FirstLaunchInstrumentedTest {
         Context target = instrumentation.getTargetContext();
         Intent launch = target.getPackageManager().getLaunchIntentForPackage(target.getPackageName());
         assertNotNull(launch);
+        org.junit.Assert.assertEquals("Xabber NG", launch.resolveActivityInfo(
+                target.getPackageManager(), 0).loadLabel(target.getPackageManager()).toString());
         instrumentation.startActivitySync(launch);
 
         TutorialActivity tutorial = waitForResumed(TutorialActivity.class);

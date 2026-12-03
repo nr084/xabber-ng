@@ -60,7 +60,6 @@ import com.xabber.android.data.roster.PresenceManager;
 import com.xabber.android.data.roster.RosterManager;
 import com.xabber.android.data.xaccount.XabberAccountManager;
 import com.xabber.android.service.XabberService;
-import com.xabber.android.utils.ExternalAPIs;
 
 import org.jivesoftware.smack.provider.ProviderFileLoader;
 import org.jivesoftware.smack.provider.ProviderManager;
@@ -347,8 +346,6 @@ public class Application extends android.app.Application {
                     .build());
         }
 
-        /** Crashlytics */
-        ExternalAPIs.enableCrashlyticsIfNeed(this);
 
         Thread.currentThread().setPriority(Thread.MAX_PRIORITY);
         try {

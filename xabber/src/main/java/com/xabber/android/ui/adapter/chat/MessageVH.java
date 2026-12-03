@@ -107,14 +107,13 @@ public class MessageVH extends BasicMessageVH implements View.OnClickListener, V
             ivEncrypted.setVisibility(View.GONE);
         }
 
-        // Added .concat("&zwj;") and .concat(String.valueOf(Character.MIN_VALUE)
-        // to avoid click by empty space after ClickableSpan
+        // Keep taps beyond the final clickable span outside the span.
         if (messageItem.getMarkupText() != null && !messageItem.getMarkupText().isEmpty())
             messageText.setText(Html.fromHtml(
                     messageItem.getMarkupText().replace("\n", "<br/>").concat("&zwj;"),
                     null, new ClickTagHandler(extraData.getContext(),
                     extraData.getMentionColor())), TextView.BufferType.SPANNABLE);
-        else messageText.setText(messageItem.getText().concat(String.valueOf(Character.MIN_VALUE)));
+        else messageText.setText(messageItem.getText().concat("\u200D"));
         if (OTRManager.getInstance().isEncrypted(messageItem.getText())) {
             if (extraData.isShowOriginalOTR())
                 messageText.setVisibility(View.VISIBLE);

@@ -4,14 +4,14 @@
 
 <h1 align="center">Xabber-NG</h1>
 
-<p align="center">An open-source XMPP client for Android. An independent continuation of Xabber.</p>
+<p align="center">A free and open-source XMPP client for Android. An independent continuation of Xabber.</p>
 
 <p align="center">
   <a href="README.md">Русский</a> · <strong>English</strong><br>
   <a href="https://nr084.github.io/xabber-ng/">Xabber-NG website</a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.1.0-alpha01/xabber-ng-0.1.0-alpha01-apk.apk"><strong>Download APK</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.5.0/xabber-ng-0.5.0-apk.apk"><strong>Download APK</strong></a> ·
   <a href="https://github.com/nr084/xabber-ng/releases">Releases</a> ·
-  <a href="#roadmap">Roadmap</a>
+  <a href="docs/ROADMAP.md">Roadmap</a>
 </p>
 
 ## Features
@@ -21,28 +21,24 @@
 - Legacy OMEMO in one-to-one text chats with per-device trust. When a chat requires encryption, the client blocks plaintext sending.
 - Encrypted local Realm databases with keys protected by Android Keystore.
 
-## First alpha
+## ✨ What's new in 0.5.0
 
-| | |
-| --- | --- |
-| Version | `0.1.0-alpha01` |
-| Installation | Android 8.0 and later · `org.xabber.ng` |
-| Android SDK | `minSdk 26` · `targetSdk 37` · `compileSdk 37.2` |
-| Verification | 67 unit tests · 3 instrumented tests · signed APK launch on Android 8.0 and 17 |
+- Direct text chats support OMEMO2 alongside legacy OMEMO.
+- Reply directly from a notification or toggle your connection with the Quick Settings tile.
+- Use emoji from your system keyboard. Resizing a chat in split screen preserves your draft.
+- For attachments, use your XMPP provider's HTTP Upload service, ask each time, or disable uploads.
 
-This release uses legacy OMEMO. XMPP connections require STARTTLS and can stay active in the background through a foreground service notification. Live interoperability with an independent XMPP client was outside this verification run. [Release report and SHA-256 (Russian)](docs/RELEASE_0.1.0-alpha01.md) · [Protocol coverage (Russian)](docs/PROTOCOL.md)
+Installation requires Android 8.0 or later. Open About to check GitHub Releases for updates, download the APK and confirm installation in Android.
 
 ## Getting started
 
-1. [Download the Android APK](https://github.com/nr084/xabber-ng/releases/download/v0.1.0-alpha01/xabber-ng-0.1.0-alpha01-apk.apk), open the file, confirm installation and add an existing XMPP account. The server needs a valid certificate for the account domain. Xabber-NG installs alongside the original Xabber.
+1. [Download the Android APK](https://github.com/nr084/xabber-ng/releases/download/v0.5.0/xabber-ng-0.5.0-apk.apk), open the file, confirm installation and add an existing XMPP account. The server needs a valid certificate for the account domain. Xabber-NG installs alongside the original Xabber.
 2. Allow notifications for background connectivity. On Android 17, connecting to a local XMPP server can also require local network permission.
 3. To encrypt a chat, open **OMEMO devices**, verify the fingerprints through a separate channel, and turn on **Require OMEMO**. This release blocks attachments while encryption is required.
 
-## Roadmap
+## 🗺️ Roadmap
 
-OMEMO2 (`urn:xmpp:omemo:2`) for one-to-one text chats is a release criterion for `0.5.0-beta`. The roadmap covers coexistence with legacy OMEMO, preserving existing conversations and keys, and interoperability tests with independent clients. [Full roadmap (Russian)](docs/ROADMAP.md)
-
-After the 0.5 beta release, the 0.6 beta milestone targets voice messages, personal and group calls, message replies, reactions, encrypted attachments and direct file transfers.
+Plans for 0.6 include voice messages, audio and video calls, reactions and encrypted attachments. File transfers should take account of server and recipient capabilities. [Full roadmap (Russian)](docs/ROADMAP.md)
 
 ## Documentation
 
@@ -51,7 +47,7 @@ After the 0.5 beta release, the 0.6 beta milestone targets voice messages, perso
 | Modules and data migrations | [Architecture (Russian)](docs/ARCHITECTURE.md) |
 | XMPP and encryption | [Protocol coverage (Russian)](docs/PROTOCOL.md) · [Secure storage (Russian)](docs/SECURE_STORAGE.md) |
 | Interface and app icon | [Interface changes (English)](docs/UX_CHANGES.md) · [Icon variants](docs/assets/icon-preview.svg) |
-| Releases | [First alpha report (Russian)](docs/RELEASE_0.1.0-alpha01.md) |
+| Releases | [Release downloads](https://github.com/nr084/xabber-ng/releases) |
 | History and credits | [Upstream and licensing (Russian)](docs/UPSTREAM.md) |
 
 ## Contributing and license

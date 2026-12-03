@@ -2,7 +2,7 @@
 <resources>
     <string name="omemo_title">Устройства OMEMO</string>
     <string name="omemo_close">Закрыть</string>
-    <string name="omemo_explanation">Сквозное шифрование текста в личной переписке. Проверьте отпечаток каждого активного устройства по другому доверенному каналу связи. Поддерживается прежний OMEMO (eu.siacs.conversations.axolotl). OMEMO 2, шифрование файлов и групп пока не поддерживаются.</string>
+    <string name="omemo_explanation">OMEMO и OMEMO 2 защищают текст личной переписки сквозным шифрованием. Перед подтверждением сверьте отпечаток каждого активного устройства с собеседником по другому доверенному каналу связи.</string>
     <string name="omemo_required">Требовать OMEMO в этом чате</string>
     <string name="omemo_loading">Проверяем устройства…</string>
     <string name="omemo_refresh">Обновить список устройств</string>
@@ -25,4 +25,13 @@
     <string name="omemo_remove_warning">Сообщения этого устройства будут игнорироваться. Пока оно активно, исходящие сообщения OMEMO будут оставаться заблокированными.</string>
     <string name="omemo_trust_error">Не удалось сохранить доверие или ключ изменился. Обновите список и проверьте актуальный отпечаток.</string>
     <string name="omemo_identity_changed">Это устройство опубликовало другой ключ. Проверьте новый отпечаток. Для старых архивных сообщений могут понадобиться прежние ключи сеанса.</string>
+    <string name="omemo_send_connect">Подключите аккаунт, чтобы использовать OMEMO.</string>
+    <string name="omemo_send_no_peer">Собеседник ещё не опубликовал ни одного устройства OMEMO.</string>
+    <string name="omemo_send_changed">Ключ устройства изменился. Обновите список устройств и сверьте новый отпечаток перед отправкой.</string>
+    <string name="omemo_send_partial">Одно из устройств собеседника недоступно или ожидает проверки. Проверьте все активные устройства перед отправкой.</string>
+    <string name="omemo_send_no_target">Нет другого устройства OMEMO, которое может получить сообщение.</string>
+    <string name="omemo_send_race">Во время шифрования изменился ключ устройства. Сверьте новый отпечаток и повторите отправку.</string>
+    <string name="omemo_send_interrupt">Шифрование прервано. Повторите отправку сообщения.</string>
+    <string name="omemo_send_failure">Не удалось зашифровать сообщение. Проверьте подключение, обновите список устройств и сверьте отпечатки.</string>
+    <string name="omemo_unverified_prefix">[OMEMO: отпечаток устройства не проверен]</string>
 </resources>

@@ -179,7 +179,7 @@ public class ChatMarkerManager implements OnPacketListener {
 
         Message received = new Message(message.getFrom());
         received.addExtension(new ChatMarkersElements.ReceivedExtension(message.getStanzaId()));
-        received.setThread(message.getThread());
+        if (message.getThread() != null && !message.getThread().isEmpty()) received.setThread(message.getThread());
         received.setType(Message.Type.chat);
 
         sendMessageInBackgroundUserRequest(received, account);

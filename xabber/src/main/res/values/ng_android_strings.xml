@@ -4,7 +4,7 @@
     <string name="ng_transfer_channel">File transfers</string>
     <string name="ng_transfer_notification">Transferring an attachment</string>
     <string name="ng_notification_title">Stay in touch</string>
-    <string name="ng_notification_permission">Allow message notifications so xabber-ng can tell you when a message arrives while the app is in the background.</string>
+    <string name="ng_notification_permission">Allow message notifications so Xabber-NG can tell you when a message arrives while the app is in the background.</string>
     <string name="ng_notification_allow">Continue</string>
     <string name="ng_notification_later">Later</string>
     <string name="ng_local_network_title">Connect to a local server</string>
@@ -12,8 +12,8 @@
     <string name="ng_push_unavailable">Push delivery: unavailable in this build; messages use a persistent XMPP connection</string>
     <string name="ng_vendor_account_unavailable">Use your XMPP account directly. Xabber cloud accounts are not used in xabber-ng.</string>
     <string name="ng_storage_title">Your data is protected</string>
-    <string name="ng_storage_explanation">xabber-ng could not unlock its encrypted storage. The database and keys have been preserved. Connections are paused to avoid changing your data.</string>
-    <string name="ng_storage_instructions">Unlock your device, then force-stop xabber-ng in Android settings and open it again. If the problem persists, keep the app and its data for recovery. Do not clear storage or uninstall: that can permanently remove the encryption key.</string>
+    <string name="ng_storage_explanation">Xabber-NG could not unlock its encrypted storage. The database and keys have been preserved. Connections are paused to avoid changing your data.</string>
+    <string name="ng_storage_instructions">Unlock your device, then force-stop Xabber-NG in Android settings and open it again. If the problem persists, keep the app and its data for recovery. Do not clear storage or uninstall: that can permanently remove the encryption key.</string>
     <string name="ng_storage_settings">Open Android app settings</string>
     <string name="ng_storage_close">Close</string>
     <string name="ng_omemo_devices_menu">OMEMO devices</string>

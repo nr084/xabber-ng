@@ -135,10 +135,11 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     private ImageButton sendButton;
     private ImageButton securityButton;
     private ImageButton attachButton;
+    private Boolean modernComposerProtocol;
+    private int protocolLookup;
     private View composerSecurityRow;
     private ImageView composerSecurityIcon;
     private TextView composerSecurityTitle;
-    private TextView composerSecurityDetail;
     private View lastHistoryProgressBar;
     private View previousHistoryProgressBar;
 
@@ -238,7 +239,6 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         composerSecurityRow = view.findViewById(R.id.ng_composer_security_row);
         composerSecurityIcon = view.findViewById(R.id.ng_composer_security_icon);
         composerSecurityTitle = view.findViewById(R.id.ng_composer_security_title);
-        composerSecurityDetail = view.findViewById(R.id.ng_composer_security_detail);
         composerSecurityRow.setOnClickListener(v -> openOmemoDevices());
 
         attachButton = (ImageButton) view.findViewById(R.id.button_attach);
@@ -410,6 +410,26 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         super.onResume();
 
         LogManager.i(this, "onResume");
+        modernComposerProtocol = null;
+        final int request = ++protocolLookup;
+        if (requiresOmemo()) {
+            AccountJid owner = account;
+            UserJid peer = user;
+            Application.getInstance().runInBackground(() -> {
+                boolean modern;
+                try {
+                    modern = OmemoSessions.getInstance().usesModernProtocol(owner, peer);
+                } catch (Exception unavailable) {
+                    return;
+                }
+                Application.getInstance().runOnUiThread(() -> {
+                    if (request == protocolLookup && isResumed() && owner.equals(account) && peer.equals(user)) {
+                        modernComposerProtocol = modern;
+                        updateComposerSecurity();
+                    }
+                });
+            });
+        }
 
         updateContact();
         restoreInputState();
@@ -857,6 +877,10 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         if (required) {
             title = R.string.ng_composer_omemo_required;
             detail = R.string.ng_composer_omemo_detail;
+            if (modernComposerProtocol != null) {
+                title = modernComposerProtocol ? R.string.ng_composer_modern : R.string.ng_composer_legacy;
+                if (!modernComposerProtocol) detail = R.string.ng_composer_legacy_detail;
+            }
             sendDescription = R.string.ng_composer_send_omemo;
             protectedMode = true;
         } else if (otr == SecurityLevel.verified || otr == SecurityLevel.encrypted) {
@@ -882,13 +906,19 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         }
 
         boolean dark = SettingsManager.interfaceTheme() == SettingsManager.InterfaceTheme.dark;
-        int tint = ContextCompat.getColor(requireContext(), protectedMode
-                ? (dark ? R.color.ng_accent_dark : R.color.ng_primary)
-                : (dark ? R.color.ng_composer_warning_dark : R.color.ng_composer_warning_light));
+        int color = dark ? R.color.ng_security_gray_dark : R.color.ng_security_gray;
+        if (required && modernComposerProtocol != null) {
+            if (modernComposerProtocol) color = dark ? R.color.ng_security_green_dark : R.color.ng_security_green;
+            else color = dark ? R.color.ng_security_yellow_dark : R.color.ng_security_yellow;
+        } else if (!required && protectedMode) {
+            color = dark ? R.color.ng_security_burgundy_dark : R.color.ng_security_burgundy;
+        }
+        int tint = ContextCompat.getColor(requireContext(), color);
         composerSecurityIcon.setImageResource(protectedMode ? R.drawable.ng_lock_closed : R.drawable.ng_lock_open);
         composerSecurityIcon.setColorFilter(tint);
         composerSecurityTitle.setText(title);
-        composerSecurityDetail.setText(detail);
+        composerSecurityTitle.setTextColor(tint);
+        composerSecurityRow.setTooltipText(getString(detail));
         composerSecurityRow.setContentDescription(getString(title) + ". " + getString(detail)
                 + ". " + getString(R.string.ng_composer_open_devices));
         composerSecurityRow.setVisibility(View.VISIBLE);

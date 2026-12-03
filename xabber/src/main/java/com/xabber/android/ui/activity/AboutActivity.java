@@ -12,15 +12,40 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.appcompat.app.AlertDialog;
+import com.xabber.android.utils.GithubRelease;
+import com.xabber.android.utils.SecureHttpClient;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.provider.Settings;
+import androidx.core.content.FileProvider;
+import java.io.File;
+import java.io.InputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.concurrent.TimeUnit;
+import okhttp3.Call;
+import okhttp3.Callback;
+import okhttp3.Request;
+import okhttp3.Response;
 
 import androidx.appcompat.widget.Toolbar;
 
+import com.xabber.android.BuildConfig;
 import com.xabber.android.R;
 import com.xabber.android.data.SettingsManager;
 import com.xabber.android.data.Application;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
+
 /** Product identity and preserved upstream attribution. */
 public class AboutActivity extends ManagedActivity {
+    private static final int INSTALL_PERMISSION = 491;
+    private Call updateCall;
+    private File pendingApk;
     public static Intent createIntent(Context context) {
         return new Intent(context, AboutActivity.class);
     }
@@ -32,6 +57,12 @@ public class AboutActivity extends ManagedActivity {
         super.onCreate(savedInstanceState);
         if (isFinishing()) return;
         setContentView(R.layout.activity_about);
+        if (savedInstanceState != null && savedInstanceState.containsKey("pendingUpdate")) {
+            String name = savedInstanceState.getString("pendingUpdate");
+            if (name != null && name.matches("release-[0-9]+[.]apk")) {
+                pendingApk = new File(new File(getCacheDir(), "updates"), name);
+            }
+        }
 
         Toolbar toolbar = findViewById(R.id.toolbar_default);
         toolbar.setNavigationIcon(R.drawable.ic_arrow_left);
@@ -46,13 +77,159 @@ public class AboutActivity extends ManagedActivity {
         toolbar.setNavigationOnClickListener(view -> finish());
         ((TextView) findViewById(R.id.about_version))
                 .setText(Application.getInstance().getVersionName());
-        findViewById(R.id.about_github).setOnClickListener(view -> {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW,
-                        Uri.parse("https://github.com/redsolution/xabber-android")));
-            } catch (ActivityNotFoundException ignored) {
-                Toast.makeText(this, R.string.ng_cannot_open_link, Toast.LENGTH_LONG).show();
+        String buildDate = LocalDate.parse(BuildConfig.BUILD_DATE).format(
+                DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+                        .withLocale(getResources().getConfiguration().getLocales().get(0)));
+        ((TextView) findViewById(R.id.about_build_date))
+                .setText(getString(R.string.ng_about_build_date, buildDate));
+        findViewById(R.id.about_home).setOnClickListener(v -> open(getString(R.string.ng_homepage_url)));
+        findViewById(R.id.about_update).setOnClickListener(v -> checkForUpdate());
+        findViewById(R.id.about_github).setOnClickListener(v -> open("https://github.com/redsolution/xabber-android"));
+    }
+
+    private void open(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (ActivityNotFoundException ignored) {
+            Toast.makeText(this, R.string.ng_cannot_open_link, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void checkForUpdate() {
+        findViewById(R.id.about_update).setEnabled(false);
+        updateCall = SecureHttpClient.getClient().newCall(new Request.Builder().url(GithubRelease.FEED).build());
+        updateCall.timeout().timeout(20, TimeUnit.SECONDS);
+        updateCall.enqueue(new Callback() {
+            @Override public void onFailure(Call call, IOException error) {
+                showUpdate(null, true);
+            }
+            @Override public void onResponse(Call call, Response response) {
+                try (Response received = response) {
+                    if (!received.isSuccessful() || received.body() == null) {
+                        showUpdate(null, true);
+                        return;
+                    }
+                    String asset = GithubRelease.findUpdate(received.body().string(), BuildConfig.VERSION_NAME);
+                    showUpdate(asset, false);
+                } catch (IOException | RuntimeException error) {
+                    showUpdate(null, true);
+                }
             }
         });
+    }
+
+    private void showUpdate(String asset, boolean failed) {
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            ((android.widget.Button) findViewById(R.id.about_update)).setText(R.string.ng_about_update);
+            findViewById(R.id.about_update).setEnabled(true);
+            if (asset == null) {
+                Toast.makeText(this, failed ? R.string.ng_update_failed : R.string.ng_update_current,
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
+            new AlertDialog.Builder(this).setTitle(R.string.ng_update_available)
+                    .setMessage(R.string.ng_update_install)
+                    .setPositiveButton(R.string.ng_update_download, (dialog, button) -> downloadUpdate(asset))
+                    .setNegativeButton(android.R.string.cancel, null).show();
+        });
+    }
+
+    private void downloadUpdate(String asset) {
+        android.widget.Button button = findViewById(R.id.about_update);
+        button.setEnabled(false);
+        button.setText(R.string.ng_update_downloading);
+        updateCall = SecureHttpClient.getClient().newBuilder().followRedirects(true)
+                .followSslRedirects(false).build().newCall(new Request.Builder().url(asset).build());
+        updateCall.enqueue(new Callback() {
+            @Override public void onFailure(Call call, IOException error) {
+                showUpdate(null, true);
+            }
+
+            @Override public void onResponse(Call call, Response response) {
+                File apk = null;
+                try (Response received = response) {
+                    if (!received.isSuccessful() || received.body() == null) throw new IOException();
+                    File dir = new File(getCacheDir(), "updates");
+                    if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException();
+                    apk = File.createTempFile("release-", ".apk", dir);
+                    try (InputStream input = received.body().byteStream();
+                         FileOutputStream out = new FileOutputStream(apk)) {
+                        byte[] buffer = new byte[32768];
+                        long size = 0;
+                        int count;
+                        while ((count = input.read(buffer)) != -1) {
+                            size += count;
+                            if (size > 256L * 1024 * 1024) throw new IOException();
+                            out.write(buffer, 0, count);
+                        }
+                    }
+                    PackageManager pm = getPackageManager();
+                    PackageInfo candidate = pm.getPackageArchiveInfo(apk.getPath(), PackageManager.GET_SIGNATURES);
+                    PackageInfo installed = pm.getPackageInfo(getPackageName(), PackageManager.GET_SIGNATURES);
+                    if (candidate == null || !getPackageName().equals(candidate.packageName)
+                            || candidate.versionCode <= installed.versionCode || candidate.signatures == null
+                            || candidate.signatures.length != 1
+                            || !Arrays.equals(candidate.signatures, installed.signatures)
+                            || !asset.endsWith("/xabber-ng-" + candidate.versionName + "-apk.apk")) {
+                        throw new IOException("Unexpected update package");
+                    }
+                    File ready = apk;
+                    runOnUiThread(() -> {
+                        if (isDestroyed() || isFinishing()) { ready.delete(); return; }
+                        button.setEnabled(true);
+                        button.setText(R.string.ng_about_update);
+                        pendingApk = ready;
+                        if (pm.canRequestPackageInstalls()) installPending();
+                        else {
+                            try {
+                                startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                        Uri.parse("package:" + getPackageName())), INSTALL_PERMISSION);
+                            } catch (ActivityNotFoundException e) { discardPending(); showUpdate(null, true); }
+                        }
+                    });
+                } catch (IOException | RuntimeException | PackageManager.NameNotFoundException error) {
+                    if (apk != null) apk.delete();
+                    showUpdate(null, true);
+                }
+            }
+        });
+    }
+
+    private void discardPending() {
+        if (pendingApk != null) pendingApk.delete();
+        pendingApk = null;
+    }
+
+    private void installPending() {
+        if (pendingApk == null) return;
+        try {
+            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".provider", pendingApk);
+            Intent install = new Intent(Intent.ACTION_INSTALL_PACKAGE, uri)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    .putExtra(Intent.EXTRA_RETURN_RESULT, true);
+            startActivityForResult(install, INSTALL_PERMISSION + 1);
+        } catch (ActivityNotFoundException | SecurityException error) {
+            discardPending();
+            showUpdate(null, true);
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == INSTALL_PERMISSION) {
+            if (getPackageManager().canRequestPackageInstalls()) installPending();
+            else discardPending();
+        } else if (requestCode == INSTALL_PERMISSION + 1) discardPending();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        if (pendingApk != null) state.putString("pendingUpdate", pendingApk.getName());
+    }
+
+    @Override protected void onDestroy() {
+        if (updateCall != null) updateCall.cancel();
+        super.onDestroy();
     }
 }

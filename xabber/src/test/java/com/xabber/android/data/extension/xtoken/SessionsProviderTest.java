@@ -23,7 +23,7 @@ public class SessionsProviderTest {
                 new org.jivesoftware.smack.xml.stax.StaxXmlPullParserFactory());
         provider = new SessionsProvider();
 
-        stanza = "<x xmlns='http://xabber.com/protocol/auth-tokens#items'>" +
+        stanza = "<x xmlns='https://nr084.github.io/xabber-ng/protocol/auth-tokens#items'>" +
                 "<field var='1'>" +
                 "<client>xabber-web 2.3</client>" +
                 "<device>iMac Pro MacOS 10.14</device>" +
@@ -71,7 +71,7 @@ public class SessionsProviderTest {
 
     @Test(timeout = 3000)
     public void unknownSessionChildrenDoNotBlockParser() {
-        SessionsIQ result=parseString("<x xmlns='http://xabber.com/protocol/auth-tokens#items'><future><nested/></future></x>");
+        SessionsIQ result=parseString("<x xmlns='https://nr084.github.io/xabber-ng/protocol/auth-tokens#items'><future><nested/></future></x>");
         assertNotNull(result);
         assertEquals(0,result.getSessions().size());
     }

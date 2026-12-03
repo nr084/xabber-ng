@@ -12,8 +12,7 @@
      along with this program. If not, see http://www.gnu.org/licenses/.
 -->
 <resources>
-    <string name="application_title_short">xabber-ng</string>
-    <string name="application_title_full">xabber-ng</string>
-    <string name="caps_entity_node">https://www.xabber.com/</string>
-    <string name="xabber_xmpp_host">xabber.org</string>
+    <string name="application_title_short">Xabber-NG</string>
+    <string name="application_title_full">Xabber-NG</string>
+    <string name="caps_entity_node" translatable="false">https://nr084.github.io/xabber-ng/</string>
 </resources>

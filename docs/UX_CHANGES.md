@@ -2,7 +2,7 @@
 
 ## Identity
 
-The visible app name is `xabber-ng`. The launcher icon is new native Android
+The visible app name is `Xabber-NG`. The launcher icon is new native Android
 vector artwork: a white globe bulb with vermilion continents and a wide four-band silver-gray base over a dark navy tile, based on the visual identity of the original Xabber bulb. It has adaptive
 and round variants for Android 8+, plus a separate monochrome foreground for
 Android 13+ themed icons. The 108-unit adaptive foreground stays inside the safe
@@ -75,3 +75,8 @@ These UI changes do not constitute a full Compose rewrite, automatic system-them
 switching, complete XEP coverage, or proof of end-to-end interoperability. Device
 validation must cover font scaling, TalkBack, landscape, navigation insets, keyboard
 insets, and the real account/login/chat flow.
+На домашнем экране Android значок подписан **Xabber NG** во всех языках интерфейса. Название продукта в приложении — **Xabber-NG**.
+
+В разделе «О приложении» доступны страница проекта и ручная проверка GitHub Releases. Клиент сравнивает версии, включая альфы, беты и релиз-кандидаты, и предлагает APK автономного канала. Клиент скачивает APK в закрытый кеш, сверяет пакет, версию и сертификат с установленным приложением, при необходимости запрашивает разрешение на установку из этого источника и открывает системное подтверждение установки. Для перехода с публичной альфы со старым сертификатом потребуется чистая установка с потерей локальных данных.
+В настройках чата доступен выбор отправки файлов через XMPP-провайдера, подтверждения перед каждой загрузкой или запрета загрузки. По умолчанию используется обнаруженный сервис провайдера. Прямая передача Jingle запланирована на 0.6.
+В личном чате режим следующей отправки показан одной строкой с замком. Зелёный обозначает OMEMO 2, жёлтый — ранний OMEMO, бордовый — активный или обязательный OTR, серый — отсутствие сквозной защиты или ожидание определения режима. Название и состояние читаются без различения цветов. Подробность доступна по удержанию и в описании для экранного диктора. Минимальная область касания — 48 dp.
