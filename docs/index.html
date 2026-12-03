@@ -1,66 +1,84 @@
 <!doctype html>
 <html lang="ru">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Xabber-NG · XMPP для Android</title>
-<link rel="icon" href="assets/xabber-ng.svg">
-<style>
-*{box-sizing:border-box}html{background:#131a2b;color:#faf8f4;font:1rem/1.6 "Segoe UI",sans-serif}body{max-width:60rem;margin:auto;padding:clamp(1.4rem,6vw,5rem)}header,footer{display:flex;align-items:center;justify-content:space-between;gap:1rem}header img{width:3.5rem}a{color:#ffafa2;text-underline-offset:.2em}a:focus-visible{outline:3px solid white;outline-offset:4px}main{padding:clamp(3rem,9vw,8rem) 0}h1{font-size:clamp(3.2rem,10vw,7rem);line-height:1;margin:0;letter-spacing:-.06em}section{max-width:39rem}section p{font-size:1.2rem}section+section{margin-top:3rem;padding-top:1rem;border-top:1px solid #495164}.download{display:inline-block;background:#ffb4a8;color:#251615;padding:.65rem 1.2rem;border-radius:.65rem;text-decoration:none;font-weight:650}footer{border-top:1px solid #495164;padding-top:1rem;flex-wrap:wrap}
-html{min-height:100%;background:radial-gradient(ellipse at 86% 28%,#302941 0%,transparent 42%),#131a2b}
-.brand{display:flex;align-items:center;gap:clamp(1rem,4vw,3rem);margin-bottom:3rem}
-.brand img{width:clamp(5rem,15vw,12rem);height:auto;filter:drop-shadow(0 1rem 2rem #0a101e)}
-header{border-bottom:1px solid #495164;padding-bottom:1rem}
-header img{display:none}
-header nav{margin-left:auto}
-.download{transition:background .15s ease}
-.download:hover{background:#ffcfbf}
-@media(max-width:32rem){.brand{align-items:flex-start;flex-direction:column}main{padding:3rem 0}}
-.crypto{margin:2.5rem 0 0}.crypto h2{line-height:1.2;font-size:clamp(1.65rem,4vw,2.4rem)}
-.crypto dl{border-block:1px solid #495164;margin:0}.crypto dt{font-weight:700;color:#ffbead;padding-top:1rem}
-.crypto dd{margin:0;padding:.3rem 0 1rem}.crypto dd+dt{border-top:1px solid #394154}
-.crypto p{font-size:1rem}.crypto a{white-space:normal}
-.release{margin:2.5rem 0}.release h2{line-height:1.2}.release li{padding:.2rem 0}
-.release figure{margin:1.5rem 0}.release img{display:block;width:min(100%,16rem);height:auto;border-radius:1rem;border:1px solid #495164}.release figcaption{font-size:.9rem;color:#c7c8d3;margin:.5rem 0}
-.crypto dt::before{content:"";display:inline-block;width:.65em;height:.65em;margin-inline-end:.55em;border-radius:50%;background:var(--mode)}
-.crypto .modern{--mode:#80dba5}.crypto .legacy{--mode:#f5d264}.crypto .otr{--mode:#c84e73}
-.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:1rem}.gallery figure{margin:.5rem 0}.gallery img{width:100%;height:auto}</style>
-<header><a href="https://github.com/nr084/xabber-ng" lang="en">GitHub</a><nav aria-label="Язык"><a href="#ru">Русский</a> · <a href="#en" lang="en">English</a></nav></header>
-<main><div class="brand"><img src="assets/xabber-ng.svg" alt="" width="216" height="216"><h1>Xabber-NG</h1></div>
-<section id="ru" aria-label="Русский"><p>Свободный XMPP-клиент для Android. Независимое продолжение Xabber с поддержкой нескольких аккаунтов, личных чатов и комнат.</p>
-<a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.6.0/xabber-ng-0.6.0-apk.apk">Скачать APK · 0.6.0</a> <small>Android 8.0 и новее</small>
-<details><summary>Обновление на Android 8</summary><p>На Android 8 при переходе с версии 0.5.0 скачайте APK по кнопке выше и установите поверх приложения, чтобы сохранить аккаунты. В версии 0.5.1 следующие обновления можно скачать в разделе «О приложении». Android попросит разрешить установку из этого источника при первом обновлении и подтвердить установку APK.</p></details>
-<article><h2>0.6.0</h2><p>💬 В версии 0.6.0 личные чаты получили компактную ленту. В настройках уведомлений можно выбрать, как показывать отправителя. На экране «О программе» видны версия и вариант APK. При обновлении клиент выбирает тот же вариант. Групповые звонки запланированы на 0.6.1.</p><img src="assets/about-0.6.0-en.png" width="200" alt="Экран версии и обновлений"></article><div class="release"><h2>💡 Xabber вернулся</h2>
-<h3>Подключение в 0.5.3</h3><p>В версии 0.5.3 можно указать сервер и порт при добавлении аккаунта. Подключение начинается сразу. Если Android не доверяет сертификату XMPP, сверьте отпечаток с администратором и выберите, доверять ли ему один раз или запомнить решение. Исправлены отправка сообщения сразу после записи в локальную очередь и добавление контакта. При ошибке ростера форма остаётся открытой. В релизном APK исправлена загрузка криптопровайдера Signal при создании ключа OMEMO.</p><p>Настройки сгруппированы по задачам. В разделе «Шифрование сообщений» собраны OMEMO 2, OMEMO и режим OTR. Здесь же можно сбросить сохранённое доверие к сертификатам.</p><div class="gallery"><figure><a href="assets/settings-0.5.3-ru.png"><img loading="lazy" src="assets/settings-0.5.3-ru.png" alt="Шифрование сообщений"></a><figcaption>Шифрование сообщений</figcaption></figure></div><h3>Исправление сбоя в 0.5.2</h3><p>Исправлен вылет после добавления аккаунта и при следующем запуске. Установите APK поверх 0.5.1, чтобы сохранить аккаунты и переписку. Если приложение снова закроется, откройте его с домашнего экрана. Отчёт о сбое можно скопировать. Тема «Авто» следует оформлению Android.</p><div class="gallery"><figure><a href="assets/welcome-0.5.2-ru.png"><img src="assets/welcome-0.5.2-ru.png" loading="lazy" alt="Первый запуск"></a><figcaption>Первый запуск</figcaption></figure><figure><a href="assets/recovery-0.5.2-ru.png"><img loading="lazy" src="assets/recovery-0.5.2-ru.png" alt="Диагностика после сбоя"></a><figcaption>Диагностика после сбоя</figcaption></figure></div>
-<h3>Что нового в 0.5.1</h3><p>Лампочка на экранах приветствия и «О приложении» теперь видна на фоне страницы. В уведомлениях у неё отдельный серо-бирюзовый фон. Исправлена установка обновлений на Android 8.</p>
-<p>В версии 0.5.0 можно ответить из уведомления, переключить подключение плиткой в шторке и продолжить переписку в разделённом окне. Эмодзи доступны в системной клавиатуре.</p>
-<div class="gallery"><figure><a href="assets/welcome-ru-RU.png"><img src="assets/welcome-ru-RU.png" loading="lazy" alt="Экран первого запуска Xabber NG на русском языке"></a><figcaption>Первый запуск на Android</figcaption></figure><figure><a href="assets/about-0.5.1-ru.png"><img src="assets/about-0.5.1-ru.png" loading="lazy" alt="О приложении · 0.5.1"></a><figcaption>О приложении · 0.5.1</figcaption></figure></div>
-<div class="gallery"><figure><a href="assets/chat-0.5.png"><img loading="lazy" src="assets/chat-0.5.png" alt="Беседа с Jane и индикатор OMEMO 2 над полем ввода"></a><figcaption>Переписка в личном чате</figcaption></figure><figure><a href="assets/contacts-0.5.png"><img loading="lazy" src="assets/contacts-0.5.png" alt="Контакты тестового аккаунта в группах Friends и Work"></a><figcaption>Контакты по группам</figcaption></figure><figure><a href="assets/notification-0.5.1.png"><img loading="lazy" src="assets/notification-0.5.1.png" alt="Входящее сообщение Jane с кнопкой ответа"></a><figcaption>Ответ из уведомления</figcaption></figure></div>
-<h3>В разработке · 0.6</h3><div class="gallery"><figure><a href="assets/welcome-0.6-ru.png"><img loading="lazy" src="assets/welcome-0.6-ru.png" alt="Приветствие"></a><figcaption>Приветствие</figcaption></figure><figure><a href="assets/about-0.6-ru.png"><img loading="lazy" src="assets/about-0.6-ru.png" alt="О приложении"></a><figcaption>О приложении</figcaption></figure><figure><a href="assets/notification-0.6-light.png"><img loading="lazy" src="assets/notification-0.6-light.png" alt="Уведомление в светлой теме"></a><figcaption>Уведомление в светлой теме</figcaption></figure><figure><a href="assets/notification-0.6-dark.png"><img loading="lazy" src="assets/notification-0.6-dark.png" alt="Уведомление в тёмной теме"></a><figcaption>Уведомление в тёмной теме</figcaption></figure></div>
-<h3>Что планируется в 0.6</h3><p>Голосовые сообщения, аудио- и видеозвонки. Перед звонком или передачей файла клиент будет проверять возможности сервера и устройства собеседника. В 0.6 обновим все закреплённые сторонние компоненты до последних стабильных версий.</p></div>
-<div class="crypto"><h2>🔐 Как защитить личную переписку</h2>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Xabber NG — свободный XMPP-клиент для Android. Free and open-source XMPP client for Android.">
+  <title>Xabber NG · XMPP для Android</title>
+  <link rel="icon" href="assets/xabber-ng.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="wordmark" href="#ru">Xabber NG</a>
+  <nav aria-label="Язык / Language"><a href="#ru" lang="ru">Русский</a><a href="#en" lang="en">English</a><a href="https://github.com/nr084/xabber-ng">GitHub</a></nav>
+</header>
+<main>
+<section id="ru" lang="ru" aria-labelledby="ru-title">
+  <div class="hero">
+    <div>
+      <p class="eyebrow">XMPP для Android</p>
+      <h1 id="ru-title">Xabber вернулся<span>.</span></h1>
+      <p>Личные чаты и комнаты на выбранном вами XMPP-сервере. Свободный клиент с открытым исходным кодом.</p>
+      <div class="actions">
+        <a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.6.0/xabber-ng-0.6.0-apk.apk">Скачать APK 0.6.0</a>
+        <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.6.0">Все варианты APK</a>
+      </div>
+      <small>Android 8.0 и новее</small>
+    </div>
+    <img class="bulb" src="assets/xabber-ng.svg" alt="" width="216" height="216">
+  </div>
+  <div class="section">
+    <h2>💬 Что нового в 0.6.0</h2>
+    <p>Компактная лента личных чатов, выбор имени отправителя в уведомлениях и отдельные сборки для ARM64, ARMv7, x86 и x86_64. Экран «О программе» показывает установленный вариант APK. При обновлении приложение выбирает тот же вариант.</p>
+    <div class="gallery">
+      <figure><a href="assets/welcome-0.6-ru.png"><img src="assets/welcome-0.6-ru.png" loading="lazy" alt="Приветствие Xabber NG"></a><figcaption>Первый запуск</figcaption></figure>
+      <figure><a href="assets/chat-0.5.png"><img src="assets/chat-0.5.png" loading="lazy" alt="Личный чат с индикатором OMEMO 2"></a><figcaption>Личный чат · 0.5</figcaption></figure>
+      <figure><a href="assets/contacts-0.5.png"><img src="assets/contacts-0.5.png" loading="lazy" alt="Контакты по группам"></a><figcaption>Список контактов · 0.5</figcaption></figure>
+    </div>
+  </div>
+  <div class="crypto"><h2>🔐 Как защитить личную переписку</h2>
 <dl>
 <dt class="modern">OMEMO 2</dt><dd>Выбирайте для нового чата, если оба клиента поддерживают OMEMO 2. Можно написать собеседнику, пока он офлайн, и доставить сообщение на несколько доверенных устройств.</dd>
 <dt class="legacy">OMEMO (ранняя версия)</dt><dd>Подходит для переписки с клиентом, который поддерживает только ранний OMEMO. Доставка офлайн и на несколько устройств доступна. Для обмена оба клиента должны поддерживать этот формат.</dd>
 <dt class="otr">OTR</dt><dd>Подходит для разговора со старым клиентом с поддержкой OTR. Оба устройства должны быть в сети одновременно. При переходе на другое устройство понадобится отдельный сеанс.</dd>
 </dl>
-<p>В личном чате смотрите на замок и подпись над полем ввода. Здесь указан режим следующей отправки. Коснитесь строки, чтобы открыть настройки OMEMO и сверить отпечатки устройств с собеседником по другому доверенному каналу.</p></div></section>
-<section id="en" lang="en" aria-label="English"><p>An open-source XMPP client for Android. An independent continuation of Xabber with multiple accounts, direct messages and group chats.</p>
-<a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.6.0/xabber-ng-0.6.0-apk.apk">Download APK · 0.6.0</a> <small>Android 8.0 or later</small>
-<details><summary>Updating on Android 8</summary><p>On Android 8, use the download button above to upgrade from 0.5.0. Install the APK over your existing app to keep your accounts. Starting with 0.5.1, you can download future updates from About. Android asks you to allow installs from this source the first time and to confirm the installation.</p></details>
-<article><h2>0.6.0</h2><p>💬 Version 0.6.0 introduces a compact layout for direct chats and lets you choose how senders appear in notifications. About shows the installed version and APK variant. Updates keep the same variant. Group calls are planned for 0.6.1.</p><img src="assets/about-0.6.0-en.png" width="200" alt="Version and update settings"></article><div class="release"><h2>💡 Xabber is back</h2>
-<h3>Connecting in 0.5.3</h3><p>Version 0.5.3 lets you set the host and port when adding an account and connects immediately. If Android cannot verify the XMPP certificate, compare the fingerprint with your administrator and choose whether to trust it once or remember it. Fixed message dispatch after the local queue commits and contact creation. If the roster update fails, the form stays open. The release APK preserves the Signal provider used to generate an OMEMO identity key.</p><p>Settings are grouped by task. Open Message encryption for OMEMO 2, OMEMO and OTR mode, or to clear remembered certificate decisions.</p><div class="gallery"><figure><a href="assets/settings-0.5.3-en.png"><img loading="lazy" src="assets/settings-0.5.3-en.png" alt="Message encryption"></a><figcaption>Message encryption</figcaption></figure></div><h3>Account crash fixed in 0.5.2</h3><p>Fixed a crash after adding an account and on subsequent launches. Install the APK over 0.5.1 to keep your accounts and conversations. If the app crashes again, open it from the home screen to view and copy the local crash report. The Auto theme follows Android’s appearance.</p><div class="gallery"><figure><a href="assets/welcome-0.5.2-en.png"><img src="assets/welcome-0.5.2-en.png" loading="lazy" alt="Welcome"></a><figcaption>Welcome</figcaption></figure><figure><a href="assets/recovery-0.5.2-en.png"><img loading="lazy" src="assets/recovery-0.5.2-en.png" alt="Local crash diagnostics"></a><figcaption>Local crash diagnostics</figcaption></figure></div>
-<h3>New in 0.5.1</h3><p>The globe bulb sits directly on the Welcome and About screens. Notifications use a separate teal background. This release fixes update installation on Android 8.</p>
-<p>In 0.5.0 you can reply from a notification, toggle your connection from Quick Settings and keep chatting in split screen. Use your keyboard’s emoji picker while you type.</p>
-<div class="gallery"><figure><a href="assets/welcome-en-US.png"><img src="assets/welcome-en-US.png" loading="lazy" alt="Xabber NG’s first-run screen in English"></a><figcaption>First launch on Android</figcaption></figure><figure><a href="assets/about-0.5.1-en.png"><img src="assets/about-0.5.1-en.png" loading="lazy" alt="About · 0.5.1"></a><figcaption>About · 0.5.1</figcaption></figure></div>
-<div class="gallery"><figure><a href="assets/chat-0.5.png"><img loading="lazy" src="assets/chat-0.5.png" alt="Conversation with Jane and the OMEMO 2 composer indicator"></a><figcaption>Direct messages</figcaption></figure><figure><a href="assets/contacts-0.5.png"><img loading="lazy" src="assets/contacts-0.5.png" alt="Demo contacts grouped under Friends and Work"></a><figcaption>Contacts by group</figcaption></figure><figure><a href="assets/notification-0.5.1.png"><img loading="lazy" src="assets/notification-0.5.1.png" alt="Incoming message from Jane with a Reply button"></a><figcaption>Reply from a notification</figcaption></figure></div>
-<h3>In development · 0.6</h3><div class="gallery"><figure><a href="assets/welcome-0.6-en.png"><img loading="lazy" src="assets/welcome-0.6-en.png" alt="Welcome"></a><figcaption>Welcome</figcaption></figure><figure><a href="assets/about-0.6-en.png"><img loading="lazy" src="assets/about-0.6-en.png" alt="About"></a><figcaption>About</figcaption></figure><figure><a href="assets/notification-0.6-light.png"><img loading="lazy" src="assets/notification-0.6-light.png" alt="Light notification"></a><figcaption>Light notification</figcaption></figure><figure><a href="assets/notification-0.6-dark.png"><img loading="lazy" src="assets/notification-0.6-dark.png" alt="Dark notification"></a><figcaption>Dark notification</figcaption></figure></div>
-<h3>Planned for 0.6</h3><p>Voice messages, audio calls and video calls. Before a call or file transfer, the client will check which features your server and your contact’s device support. For 0.6 we plan to update all pinned third-party components to their latest stable versions.</p></div>
-<div class="crypto"><h2>🔐 Choosing encryption for a private chat</h2>
+<p>В личном чате смотрите на замок и подпись над полем ввода. Здесь указан режим следующей отправки. Коснитесь строки, чтобы открыть настройки OMEMO и сверить отпечатки устройств с собеседником по другому доверенному каналу.</p></div>
+  <div class="section"><h2>🛠 В работе</h2><p>В 0.6.1 запланированы групповые звонки и исправления 0.6.0. В 0.7.0 в план входят редактирование сообщений, синхронизация прочитанного и закладки комнат.</p><a href="https://github.com/nr084/xabber-ng/blob/main/docs/ROADMAP.md">Дорожная карта проекта</a></div>
+</section>
+<section id="en" lang="en" aria-labelledby="en-title">
+  <div class="hero">
+    <div>
+      <p class="eyebrow">XMPP for Android</p>
+      <h1 id="en-title">Xabber is back<span>.</span></h1>
+      <p>Direct messages and rooms on the XMPP server you choose. Free and open source.</p>
+      <div class="actions">
+        <a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.6.0/xabber-ng-0.6.0-apk.apk">Download APK 0.6.0</a>
+        <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.6.0">All APK variants</a>
+      </div>
+      <small>Android 8.0 or later</small>
+    </div>
+    <img class="bulb" src="assets/xabber-ng.svg" alt="" width="216" height="216">
+  </div>
+  <div class="section">
+    <h2>💬 New in 0.6.0</h2>
+    <p>A compact layout for direct chats, a choice of sender name format in notifications, and separate builds for ARM64, ARMv7, x86 and x86_64. About shows the installed APK variant. Updates keep the same variant.</p>
+    <div class="gallery">
+      <figure><a href="assets/about-0.6.0-en.png"><img src="assets/about-0.6.0-en.png" loading="lazy" alt="About screen showing the installed APK variant"></a><figcaption>About and updates</figcaption></figure>
+      <figure><a href="assets/chat-0.5.png"><img src="assets/chat-0.5.png" loading="lazy" alt="Direct chat with an OMEMO 2 indicator"></a><figcaption>Direct chat · 0.5</figcaption></figure>
+      <figure><a href="assets/contacts-0.5.png"><img src="assets/contacts-0.5.png" loading="lazy" alt="Contacts arranged in groups"></a><figcaption>Contact list · 0.5</figcaption></figure>
+    </div>
+  </div>
+  <div class="crypto"><h2>🔐 Choosing encryption for a private chat</h2>
 <dl>
 <dt class="modern">OMEMO 2</dt><dd>Choose this for a new conversation when both clients support OMEMO 2. You can message someone while they are offline and reach several trusted devices.</dd>
 <dt class="legacy">OMEMO (legacy)</dt><dd>Use this with a client that supports only the earlier OMEMO format. It supports offline delivery and multiple devices. Both clients need to support this format.</dd>
 <dt class="otr">OTR</dt><dd>Use this for a live conversation with an older OTR client. Both devices must be online at the same time. Switching devices requires a separate session.</dd>
 </dl>
-<p>In a private chat, the lock and label above the message field show the mode for your next message. Tap the row to open OMEMO settings and compare device fingerprints with your contact over another trusted channel.</p></div></section></main>
+<p>In a private chat, the lock and label above the message field show the mode for your next message. Tap the row to open OMEMO settings and compare device fingerprints with your contact over another trusted channel.</p></div>
+  <div class="section"><h2>🛠 In development</h2><p>Group calls and fixes for 0.6.0 are planned for 0.6.1. Message editing, read-state sync and room bookmarks are on the 0.7.0 roadmap.</p><a href="https://github.com/nr084/xabber-ng/blob/main/docs/ROADMAP.md">Project roadmap</a></div>
+</section>
+</main>
 <footer><span>© 2026 nr084</span><a href="https://github.com/nr084/xabber-ng">GitHub</a></footer>
+</body>
 </html>
