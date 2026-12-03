@@ -358,11 +358,11 @@ public class RosterManager implements OnDisconnectListener, OnAccountEnabledList
         final Roster roster = getRoster(account);
 
         if (roster == null) {
-            return;
+            throw new SmackException.NotLoggedInException();
         }
 
         if (user.getBareJid() != null) {
-            roster.createEntry(user.getBareJid(), name, groups.toArray(new String[groups.size()]));
+            roster.createItem(user.getBareJid(), name, groups.toArray(new String[groups.size()]));
         }
     }
 

@@ -17,6 +17,14 @@ public final class CustomDomainVerifier implements CustomHostnameVerifier {
             Certificate[] chain = session.getPeerCertificates();
             if (chain.length == 0 || !(chain[0] instanceof X509Certificate)) return false;
             X509Certificate leaf = (X509Certificate) chain[0];
+            return matchesIdentity(domain, leaf);
+        } catch (Exception invalidCertificate) {
+            return false;
+        }
+    }
+
+    static boolean matchesIdentity(String domain, X509Certificate leaf) {
+        try {
             leaf.checkValidity();
             Collection<List<?>> names = leaf.getSubjectAlternativeNames();
             if (names == null) return false;

@@ -14,8 +14,8 @@ android {
         applicationId 'org.xabber.ng'
         minSdk 26
         targetSdk 37
-        versionCode 50201
-        versionName '0.5.2'
+        versionCode 50300
+        versionName '0.5.3'
         resValue 'string', 'application_package', 'org.xabber.ng'
         buildConfigField 'String', 'BUILD_DATE', '"' + buildDate + '"'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'

@@ -1,0 +1,14 @@
+<resources>
+    <string name="ng_settings_appearance">Чаты и оформление</string>
+    <string name="ng_settings_connection">Аккаунты и подключение</string>
+    <string name="ng_settings_privacy">Приватность и безопасность</string>
+    <string name="ng_settings_help">Помощь и диагностика</string>
+    <string name="ng_settings_encryption">Шифрование сообщений</string>
+    <string name="ng_settings_e2ee">Сквозное шифрование</string>
+    <string name="ng_settings_omemo_summary">Включайте шифрование и проверяйте устройства в чате. Клиент предпочитает OMEMO 2, если его поддерживают оба собеседника. OMEMO используется для связи с клиентами предыдущего поколения.</string>
+    <string name="ng_settings_otr">Устаревший протокол OTR</string>
+    <string name="ng_settings_otr_mode">Режим OTR</string>
+    <string name="ng_settings_server">Соединение с сервером</string>
+    <string name="ng_settings_clear">Сбросить доверие к сертификатам</string>
+    <string name="ng_settings_clear_summary">При следующем подключении к серверу с недоверенным сертификатом приложение снова запросит подтверждение.</string>
+</resources>

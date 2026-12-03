@@ -197,6 +197,7 @@ class ConnectionThread {
             // catching RuntimeExceptions seems to be strange, but we got a lot of error coming from
             // Smack or mini DSN client inside of Smack.
         } catch (XMPPException | SmackException | IOException | RuntimeException e) {
+            if (ServerCertificateTrust.DecisionRequired.caused(e)) return;
             if (cancelled || com.xabber.android.data.Application.getInstance().isClosing()) return;
             LogManager.exception(this, e);
 

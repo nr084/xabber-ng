@@ -296,9 +296,9 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
                 newMessageItem.setReplyTo(replyTo);
                 newMessageItem.setOmemoRequired(newMessageItem.isOmemoRequired() || requiredAtSend);
                 realm.copyToRealm(newMessageItem);
-                if (chat.canSendMessage())
-                    chat.sendMessages();
             }
+        }, () -> {
+            if (!Application.getInstance().isClosing() && chat.canSendMessage()) chat.sendMessages();
         });
 
         // mark incoming messages as read

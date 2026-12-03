@@ -1,0 +1,14 @@
+<resources>
+    <string name="ng_settings_appearance">Chats and appearance</string>
+    <string name="ng_settings_connection">Accounts and connection</string>
+    <string name="ng_settings_privacy">Privacy and security</string>
+    <string name="ng_settings_help">Help and diagnostics</string>
+    <string name="ng_settings_encryption">Message encryption</string>
+    <string name="ng_settings_e2ee">End-to-end encryption</string>
+    <string name="ng_settings_omemo_summary">Choose encryption and verify devices in the conversation. OMEMO 2 is preferred when both clients support it. OMEMO works with clients using the earlier version.</string>
+    <string name="ng_settings_otr">Legacy OTR</string>
+    <string name="ng_settings_otr_mode">OTR mode</string>
+    <string name="ng_settings_server">Server connection</string>
+    <string name="ng_settings_clear">Clear saved certificate decisions</string>
+    <string name="ng_settings_clear_summary">The next connection to a server with an untrusted certificate will ask for confirmation again.</string>
+</resources>

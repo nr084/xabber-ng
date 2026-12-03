@@ -100,3 +100,6 @@
 # OTR keys are created and decoded through JCA's name-based DSA lookup.
 -keep class org.bouncycastle.jcajce.provider.asymmetric.DSA$Mappings { *; }
 -keep class org.bouncycastle.jcajce.provider.asymmetric.dsa.** { *; }
+
+# curve25519-java builds these provider names at runtime and calls Class.newInstance().
+-keep class org.whispersystems.curve25519.*Curve25519Provider { <init>(); }

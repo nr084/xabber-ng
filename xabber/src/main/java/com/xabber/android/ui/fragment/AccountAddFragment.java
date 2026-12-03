@@ -32,6 +32,9 @@ public class AccountAddFragment extends Fragment implements View.OnClickListener
     private CheckBox chkUseTOR;
     private CheckBox createAccountCheckBox;
     private LinearLayout passwordConfirmView;
+    private CheckBox manualEndpoint;
+    private EditText endpointHost;
+    private EditText endpointPort;
     private EditText userView;
     private EditText passwordView;
     private EditText passwordConfirmEditText;
@@ -65,6 +68,12 @@ public class AccountAddFragment extends Fragment implements View.OnClickListener
         ((TextView) view.findViewById(R.id.account_help))
                 .setMovementMethod(LinkMovementMethod.getInstance());
 
+        manualEndpoint = view.findViewById(R.id.manual_endpoint);
+        endpointHost = view.findViewById(R.id.endpoint_host);
+        endpointPort = view.findViewById(R.id.endpoint_port);
+        View endpointFields = view.findViewById(R.id.endpoint_fields);
+        manualEndpoint.setOnCheckedChangeListener((button, checked) ->
+                endpointFields.setVisibility(checked ? View.VISIBLE : View.GONE));
         return view;
     }
 
@@ -91,6 +100,26 @@ public class AccountAddFragment extends Fragment implements View.OnClickListener
             return;
         }
 
+        String host = "";
+        int port = 5222;
+        if (manualEndpoint.isChecked()) {
+            host = endpointHost.getText().toString().trim();
+            if (host.isEmpty()) {
+                endpointHost.setError(getString(R.string.account_host));
+                endpointHost.requestFocus();
+                return;
+            }
+            try {
+                port = Integer.parseInt(endpointPort.getText().toString());
+            } catch (NumberFormatException invalid) {
+                port = 0;
+            }
+            if (port < 1 || port > 65535) {
+                endpointPort.setError(getString(R.string.account_invalid_port_range));
+                endpointPort.requestFocus();
+                return;
+            }
+        }
         AccountJid account;
         try {
             account = AccountManager.getInstance().addAccount(
@@ -102,7 +131,7 @@ public class AccountAddFragment extends Fragment implements View.OnClickListener
                     chkSync.isChecked(),
                     chkUseTOR.isChecked(),
                     createAccountCheckBox.isChecked(), true,
-                    chkRequireTLS.isChecked());
+                    chkRequireTLS.isChecked(), host, port);
         } catch (NetworkException e) {
             Application.getInstance().onError(e);
             return;

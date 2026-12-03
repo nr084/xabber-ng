@@ -115,6 +115,12 @@ public class ReconnectionManager implements OnConnectedListener,
                 - reconnectionInfo.getLastReconnectionTimeMillis());
     }
 
+    public void connectNewAccount(AccountItem account) {
+        ReconnectionInfo info = getReconnectionInfo(account.getAccount());
+        info.reset();
+        checkConnection(account, info);
+    }
+
     public void requestReconnect(AccountJid accountJid) {
         getReconnectionInfo(accountJid).reset();
     }

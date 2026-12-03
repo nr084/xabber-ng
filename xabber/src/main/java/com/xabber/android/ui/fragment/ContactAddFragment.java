@@ -208,6 +208,7 @@ public class ContactAddFragment extends GroupEditorFragment
                 try {
                     RosterManager.getInstance().createContact(account, user, name, groups);
                     PresenceManager.getInstance().requestSubscription(account, user);
+                    stopAddContactProcess(true);
                 } catch (SmackException.NotLoggedInException | SmackException.NotConnectedException e) {
                     Application.getInstance().onError(R.string.NOT_CONNECTED);
                     stopAddContactProcess(false);
@@ -225,7 +226,6 @@ public class ContactAddFragment extends GroupEditorFragment
                     stopAddContactProcess(false);
                 }
 
-                stopAddContactProcess(true);
             }
         });
     }
@@ -236,7 +236,7 @@ public class ContactAddFragment extends GroupEditorFragment
             public void run() {
                 if (listenerActivity != null)
                     listenerActivity.showProgress(false);
-                if (success) getActivity().finish();
+                if (success && getActivity() != null) getActivity().finish();
             }
         });
     }

@@ -9,7 +9,7 @@
 <p align="center">
   <a href="README.md">Русский</a> · <strong>English</strong><br>
   <a href="https://nr084.github.io/xabber-ng/">Xabber-NG website</a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.5.2/xabber-ng-0.5.2-apk.apk"><strong>Download APK</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.5.3/xabber-ng-0.5.3-apk.apk"><strong>Download APK</strong></a> ·
   <a href="https://github.com/nr084/xabber-ng/releases">Releases</a> ·
   <a href="docs/ROADMAP.md">Roadmap</a>
 </p>
@@ -22,6 +22,14 @@ On Android 8, use the download button above to upgrade from 0.5.0. Install the A
 - Required STARTTLS with server certificate chain and hostname verification.
 - Legacy OMEMO in one-to-one text chats with per-device trust. When a chat requires encryption, the client blocks plaintext sending.
 - Encrypted local Realm databases with keys protected by Android Keystore.
+
+## Connecting in 0.5.3
+
+Version 0.5.3 lets you set the host and port when adding an account and connects immediately. If Android cannot verify the XMPP certificate, compare the fingerprint with your administrator and choose whether to trust it once or remember it. Fixed message dispatch after the local queue commits and contact creation. If the roster update fails, the form stays open. The release APK preserves the Signal provider used to generate an OMEMO identity key.
+
+Settings are grouped by task. Open Message encryption for OMEMO 2, OMEMO and OTR mode, or to clear remembered certificate decisions.
+
+<a href="docs/assets/settings-0.5.3-en.png"><img src="docs/assets/settings-0.5.3-en.png" width="220" alt="Message encryption"></a>
 
 ## Account crash fixed in 0.5.2
 
@@ -52,7 +60,7 @@ Installation requires Android 8.0 or later. Open About to check GitHub Releases 
 
 ## Getting started
 
-1. [Download the Android APK](https://github.com/nr084/xabber-ng/releases/download/v0.5.2/xabber-ng-0.5.2-apk.apk), open the file, confirm installation and add an existing XMPP account. The server needs a valid certificate for the account domain. Xabber-NG installs alongside the original Xabber.
+1. [Download the Android APK](https://github.com/nr084/xabber-ng/releases/download/v0.5.3/xabber-ng-0.5.3-apk.apk), open the file, confirm installation and add an existing XMPP account. Xabber-NG installs alongside the original Xabber.
 2. Allow notifications for background connectivity. On Android 17, connecting to a local XMPP server can also require local network permission.
 3. To encrypt a chat, open **OMEMO devices**, verify the fingerprints through a separate channel, and turn on **Require OMEMO**. This release blocks attachments while encryption is required.
 
