@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="README.md">Русский</a> · <strong>English</strong><br>
+  <a href="https://nr084.github.io/xabber-ng/">Xabber-NG website</a> ·
   <a href="https://github.com/nr084/xabber-ng/releases/download/v0.1.0-alpha01/xabber-ng-0.1.0-alpha01-apk.apk"><strong>Download APK</strong></a> ·
   <a href="https://github.com/nr084/xabber-ng/releases">Releases</a> ·
   <a href="#roadmap">Roadmap</a>
