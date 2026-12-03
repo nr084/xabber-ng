@@ -25,8 +25,8 @@
     <string name="ng_about_source">Original Xabber source</string>
     <string name="ng_about_license_title">Open source licenses</string>
     <string name="ng_about_license_description">Application source: GNU GPL version 3. Inherited artwork and translations include CC BY-NC-SA material, as described in the original LICENSE. Original Xabber and Redsolution marks remain the property of their owners. The Xabber-NG launcher artwork is newly drawn for this fork.</string>
-    <string name="ng_about_release_title">Development preview</string>
-    <string name="ng_about_release_description">See the source package for the build instructions, supported features, changes and known limitations. This preview does not claim complete XMPP standards compliance.</string>
+    <string name="ng_about_release_title">Release updates</string>
+    <string name="ng_about_release_description">Check GitHub Releases for a newer signed APK. Android will ask you to confirm installation.</string>
     <string name="ng_account_intro">Sign in to your server</string>
     <string name="ng_account_description">Enter your full XMPP address, such as name@example.org, and your server password.</string>
     <string name="ng_tls_required">A verified encrypted connection is required.</string>
@@ -109,4 +109,5 @@
     <string name="ng_upload_no_service">Could not find a file upload service for this account.</string>
     <string name="ng_upload_foreground">Open Xabber-NG to start this upload.</string>
     <string name="ng_upload_cancelled">Upload cancelled.</string>
+    <string name="ng_system_app_name" translatable="false">Xabber</string>
 </resources>

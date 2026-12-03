@@ -20,8 +20,8 @@
     <string name="ng_about_source">Исходники оригинального Xabber</string>
     <string name="ng_about_license_title">Открытые лицензии</string>
     <string name="ng_about_license_description">Исходный код приложения: GNU GPL версии 3. Для части унаследованной графики и переводов действует CC BY-NC-SA согласно исходному файлу LICENSE. Оригинальные знаки Xabber и Redsolution принадлежат их владельцам. Иконка Xabber-NG создана заново для этого форка.</string>
-    <string name="ng_about_release_title">Версия для тестирования</string>
-    <string name="ng_about_release_description">В архиве исходников находятся инструкция по сборке, список возможностей, изменений и известных ограничений. Эта версия не заявляет полной поддержки всех стандартов XMPP.</string>
+    <string name="ng_about_release_title">Обновления приложения</string>
+    <string name="ng_about_release_description">Проверьте, есть ли новый подписанный APK в GitHub Releases. Android запросит подтверждение установки.</string>
     <string name="ng_account_intro">Вход на ваш сервер</string>
     <string name="ng_account_description">Введите полный XMPP-адрес, например name@example.org, и пароль от аккаунта на сервере.</string>
     <string name="ng_tls_required">Требуется шифрование и проверка сертификата сервера.</string>

@@ -60,8 +60,8 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:usesCleartextTraffic="false"
         android:enableOnBackInvokedCallback="true"
-        android:icon="@mipmap/ic_launcher"
-        android:label="@string/application_title_full"
+        android:icon="@drawable/ng_system_icon"
+        android:label="@string/ng_system_app_name"
         android:theme="@style/Theme"
         tools:replace="label, icon, allowBackup">
 
@@ -73,6 +73,7 @@
         <activity
             android:exported="true" android:name=".ui.activity.ContactListActivity"
             android:label="@string/ng_launcher_label"
+            android:icon="@mipmap/ic_launcher"
             android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

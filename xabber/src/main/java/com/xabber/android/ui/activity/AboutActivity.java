@@ -101,11 +101,13 @@ public class AboutActivity extends ManagedActivity {
         updateCall.timeout().timeout(20, TimeUnit.SECONDS);
         updateCall.enqueue(new Callback() {
             @Override public void onFailure(Call call, IOException error) {
+                if (!call.isCanceled()) logTransferFailure(error);
                 showUpdate(null, true);
             }
             @Override public void onResponse(Call call, Response response) {
                 try (Response received = response) {
                     if (!received.isSuccessful() || received.body() == null) {
+                        android.util.Log.w("XabberUpdate", "Release feed HTTP " + received.code());
                         showUpdate(null, true);
                         return;
                     }
@@ -116,6 +118,17 @@ public class AboutActivity extends ManagedActivity {
                 }
             }
         });
+    }
+
+    private static void logTransferFailure(IOException error) {
+        StringBuilder types = new StringBuilder("Transfer failed");
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            types.append(" / ").append(cause.getClass().getSimpleName());
+            if (cause instanceof java.security.cert.CertPathValidatorException) {
+                types.append(" (").append(((java.security.cert.CertPathValidatorException) cause).getReason()).append(')');
+            }
+        }
+        android.util.Log.w("XabberUpdate", types.toString());
     }
 
     private void showUpdate(String asset, boolean failed) {
@@ -143,6 +156,7 @@ public class AboutActivity extends ManagedActivity {
                 .followSslRedirects(false).build().newCall(new Request.Builder().url(asset).build());
         updateCall.enqueue(new Callback() {
             @Override public void onFailure(Call call, IOException error) {
+                if (!call.isCanceled()) logTransferFailure(error);
                 showUpdate(null, true);
             }
 
@@ -197,7 +211,11 @@ public class AboutActivity extends ManagedActivity {
     }
 
     private void discardPending() {
-        if (pendingApk != null) pendingApk.delete();
+        if (pendingApk != null) {
+            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".provider", pendingApk);
+            revokeUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            pendingApk.delete();
+        }
         pendingApk = null;
     }
 
@@ -208,6 +226,14 @@ public class AboutActivity extends ManagedActivity {
             Intent install = new Intent(Intent.ACTION_INSTALL_PACKAGE, uri)
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     .putExtra(Intent.EXTRA_RETURN_RESULT, true);
+            // Android 8 forwards the intent to InstallStaging without the URI grant.
+            if (android.os.Build.VERSION.SDK_INT <= android.os.Build.VERSION_CODES.O_MR1) {
+                android.content.pm.ResolveInfo installer = getPackageManager().resolveActivity(install,
+                        PackageManager.MATCH_DEFAULT_ONLY | PackageManager.MATCH_SYSTEM_ONLY);
+                if (installer == null) throw new ActivityNotFoundException();
+                install.setPackage(installer.activityInfo.packageName);
+                grantUriPermission(installer.activityInfo.packageName, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            }
             startActivityForResult(install, INSTALL_PERMISSION + 1);
         } catch (ActivityNotFoundException | SecurityException error) {
             discardPending();

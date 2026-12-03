@@ -26,7 +26,6 @@
             <ImageView
                 android:layout_width="88dp"
                 android:layout_height="88dp"
-                android:background="@drawable/ng_logo_tile"
                 android:src="@drawable/ng_logo"
                 android:importantForAccessibility="no" />
             <TextView

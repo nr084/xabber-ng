@@ -91,3 +91,8 @@
 
 # retrofit
 -dontwarn retrofit2.Platform$Java8
+
+# Android 8 Conscrypt requests a BKS keystore during certificate validation.
+# Smack installs the bundled BC provider, which resolves these classes by name.
+-keep class org.bouncycastle.jcajce.provider.keystore.BC$Mappings { *; }
+-keep class org.bouncycastle.jcajce.provider.keystore.bc.BcKeyStoreSpi$Std { *; }
