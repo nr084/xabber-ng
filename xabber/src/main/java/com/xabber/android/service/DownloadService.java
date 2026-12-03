@@ -1,0 +1,154 @@
+package com.xabber.android.service;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.os.ResultReceiver;
+import androidx.annotation.Nullable;
+
+import com.xabber.android.data.database.MessageDatabaseManager;
+import com.xabber.android.data.database.messagerealm.Attachment;
+import com.xabber.android.data.entity.AccountJid;
+import com.xabber.android.utils.SecureHttpClient;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+
+import io.realm.Realm;
+import okhttp3.Call;
+import okhttp3.HttpUrl;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+
+/** Finite user-requested downloads with bounded I/O and app-private storage. */
+public class DownloadService extends ForegroundTransferService {
+    public static final int UPDATE_PROGRESS_CODE = 3132;
+    public static final int ERROR_CODE = 3133;
+    public static final int COMPLETE_CODE = 3134;
+    public static final String KEY_ATTACHMENT_ID = "attachment_id";
+    public static final String KEY_RECEIVER = "receiver";
+    public static final String KEY_PROGRESS = "progress";
+    public static final String KEY_ACCOUNT_JID = "account_jid";
+    public static final String KEY_FILE_NAME = "file_name";
+    public static final String KEY_FILE_SIZE = "file_size";
+    public static final String KEY_URL = "url";
+    public static final String KEY_ERROR = "error";
+
+    private ResultReceiver receiver;
+    private String attachmentId;
+    private volatile boolean cancelled;
+    private volatile Call activeCall;
+
+    public DownloadService() {
+        super("xabber-ng-download", 3131);
+    }
+
+    @Override protected void onHandleIntent(@Nullable Intent intent) {
+        if (intent == null) return;
+        receiver = intent.getParcelableExtra(KEY_RECEIVER);
+        attachmentId = intent.getStringExtra(KEY_ATTACHMENT_ID);
+        String fileName = intent.getStringExtra(KEY_FILE_NAME);
+        long expectedBytes = intent.getLongExtra(KEY_FILE_SIZE, 0);
+        String url = intent.getStringExtra(KEY_URL);
+        AccountJid account = intent.getParcelableExtra(KEY_ACCOUNT_JID);
+        File destination = null;
+        boolean completed = false;
+        try {
+            if (attachmentId == null || account == null) throw new IOException("Invalid attachment request");
+            if (expectedBytes > AttachmentStorage.MAX_ATTACHMENT_BYTES) {
+                throw new IOException("Attachment exceeds the 512 MiB download limit");
+            }
+            HttpUrl address = TransferPolicy.secureUrl(url);
+            OkHttpClient client = SecureHttpClient.getClient();
+            if (client == null) throw new IOException("Cannot create a secure download connection");
+            activeCall = client.newBuilder().followSslRedirects(false).build()
+                    .newCall(new Request.Builder().url(address).build());
+            if (cancelled) throw new IOException("Download cancelled");
+            try (Response response = activeCall.execute()) {
+                if (!response.isSuccessful()) throw new IOException("Download failed (HTTP " + response.code() + ")");
+                ResponseBody body = response.body();
+                if (body == null) throw new IOException("The download response is empty");
+                if (body.contentLength() > AttachmentStorage.MAX_ATTACHMENT_BYTES) {
+                    throw new IOException("Attachment exceeds the 512 MiB download limit");
+                }
+                long total = body.contentLength() > 0 ? body.contentLength() : expectedBytes;
+                destination = AttachmentStorage.createFile(this, fileName);
+                long downloaded = 0;
+                int lastProgress = -1;
+                try (InputStream input = body.byteStream(); FileOutputStream output = new FileOutputStream(destination)) {
+                    byte[] buffer = new byte[32 * 1024];
+                    int count;
+                    while ((count = input.read(buffer)) != -1) {
+                        if (cancelled || Thread.currentThread().isInterrupted()) throw new IOException("Download cancelled");
+                        downloaded += count;
+                        if (downloaded > AttachmentStorage.MAX_ATTACHMENT_BYTES) {
+                            throw new IOException("Attachment exceeds the 512 MiB download limit");
+                        }
+                        output.write(buffer, 0, count);
+                        int progress = total > 0 ? (int) Math.min(99, downloaded * 100L / total) : 0;
+                        if (progress != lastProgress) {
+                            publishProgress(progress);
+                            lastProgress = progress;
+                        }
+                    }
+                    output.flush();
+                }
+                if (expectedBytes > 0 && downloaded != expectedBytes) {
+                    throw new IOException("Attachment length does not match the advertised file size");
+                }
+                saveAttachmentPath(destination.getAbsolutePath());
+                completed = true;
+                publish(COMPLETE_CODE, new Bundle());
+            }
+        } catch (IOException | RuntimeException exception) {
+            publishError(exception.getMessage());
+        } finally {
+            activeCall = null;
+            if (!completed && destination != null && destination.exists()) destination.delete();
+        }
+    }
+
+    @Override public void onDestroy() {
+        cancelled = true;
+        Call call = activeCall;
+        if (call != null) call.cancel();
+        super.onDestroy();
+    }
+
+    private void saveAttachmentPath(String path) throws IOException {
+        Realm realm = MessageDatabaseManager.getInstance().getNewBackgroundRealm();
+        final boolean[] saved = {false};
+        try {
+            realm.executeTransaction(transaction -> {
+                Attachment attachment = transaction.where(Attachment.class)
+                        .equalTo(Attachment.Fields.UNIQUE_ID, attachmentId).findFirst();
+                if (attachment != null) {
+                    attachment.setFilePath(path);
+                    saved[0] = true;
+                }
+            });
+        } finally {
+            realm.close();
+        }
+        if (!saved[0]) throw new IOException("The attachment was removed before the download completed");
+    }
+
+    private void publishProgress(int progress) {
+        Bundle result = new Bundle();
+        result.putInt(KEY_PROGRESS, progress);
+        publish(UPDATE_PROGRESS_CODE, result);
+    }
+
+    private void publishError(String message) {
+        Bundle result = new Bundle();
+        result.putString(KEY_ERROR, message == null ? "Download failed" : message);
+        publish(ERROR_CODE, result);
+    }
+
+    private void publish(int code, Bundle result) {
+        if (receiver != null) receiver.send(code, result);
+    }
+}

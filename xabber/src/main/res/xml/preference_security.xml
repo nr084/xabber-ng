@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+    <Preference
+        android:title="@string/ng_tls_required"
+        android:selectable="false" />
+
+    <ListPreference
+        android:title="@string/security_otr_mode"
+        android:key="@string/security_otr_mode_key"
+        android:entries="@array/security_otr_mode_entries"
+        android:entryValues="@array/security_otr_mode_entryvalues"
+        android:defaultValue="@string/security_otr_mode_default"
+        android:summary="%s"
+        />
+</PreferenceScreen>

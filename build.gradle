@@ -1,0 +1,10 @@
+// xabber-ng: one documented, reproducible Android toolchain.
+buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:9.5.3'
+        classpath 'io.realm:realm-gradle-plugin:10.19.0'
+    }
+}
+allprojects { repositories { google(); mavenCentral() } }
+tasks.register('clean', Delete) { delete layout.buildDirectory }

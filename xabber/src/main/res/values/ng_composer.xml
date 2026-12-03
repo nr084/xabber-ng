@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ng_composer_omemo_required">OMEMO required</string>
+    <string name="ng_composer_omemo_detail">Text only · Verify devices to send</string>
+    <string name="ng_composer_plain">No end-to-end encryption</string>
+    <string name="ng_composer_plain_detail">Tap to protect outgoing messages</string>
+    <string name="ng_composer_otr_verified">OTR · Identity verified</string>
+    <string name="ng_composer_otr_encrypted">OTR · Identity not verified</string>
+    <string name="ng_composer_otr_required">OTR required</string>
+    <string name="ng_composer_otr_required_detail">Waiting for a secure OTR session</string>
+    <string name="ng_composer_otr_finished">OTR session ended</string>
+    <string name="ng_composer_otr_finished_detail">Check protection before sending</string>
+    <string name="ng_composer_otr_detail">OMEMO is not required in this chat</string>
+    <string name="ng_composer_open_devices">Open OMEMO settings and device fingerprints</string>
+    <string name="ng_composer_send_omemo">Send with required OMEMO encryption</string>
+    <string name="ng_composer_send_plain">Send without end-to-end encryption</string>
+    <string name="ng_composer_send_otr">Send using OTR</string>
+    <string name="ng_composer_files_unavailable">Encrypted attachments are not available. This chat only sends text with OMEMO.</string>
+    <color name="ng_composer_warning_light">#9A6700</color>
+    <color name="ng_composer_warning_dark">#F0CB83</color>
+</resources>

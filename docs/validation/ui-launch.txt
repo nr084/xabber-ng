@@ -1,0 +1,6 @@
+Starting: Intent { cmp=org.xabber.ng/com.xabber.android.ui.activity.ContactListActivity }
+Status: timeout
+LaunchState: UNKNOWN (-1)
+Activity: org.xabber.ng/com.xabber.android.ui.activity.LoadActivity
+WaitTime: 132518
+Complete

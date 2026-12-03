@@ -1,0 +1,9 @@
+// Realm 10.19's transformer checks this environment variable before collecting
+// or sending build analytics. The wrapper sets it; IDE/system Gradle must too.
+if (System.getenv('REALM_DISABLE_ANALYTICS') == null &&
+        System.getenv('CI') == null && !gradle.startParameter.offline) {
+    throw new GradleException('Set REALM_DISABLE_ANALYTICS=true, or build with ./gradlew. See README.md.')
+}
+rootProject.name = 'xabber-ng'
+include ':xabber', ':xabber:emojicon'
+include ':third_party:textdrawable', ':third_party:maskededittext', ':third_party:otr4j'

@@ -1,0 +1,525 @@
+package com.xabber.android.service;
+
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.ResultReceiver;
+import androidx.annotation.Nullable;
+
+import com.xabber.android.data.SettingsManager;
+import com.xabber.android.data.account.AccountItem;
+import com.xabber.android.data.account.AccountManager;
+import com.xabber.android.data.Application;
+import com.xabber.android.data.database.MessageDatabaseManager;
+import com.xabber.android.data.database.messagerealm.MessageItem;
+import com.xabber.android.data.entity.AccountJid;
+import com.xabber.android.data.entity.UserJid;
+import com.xabber.android.data.extension.file.FileManager;
+import com.xabber.android.data.extension.file.UriUtils;
+import com.xabber.android.data.extension.httpfileupload.ImageCompressor;
+import com.xabber.android.data.extension.omemo.OmemoSessions;
+import com.xabber.android.data.log.LogManager;
+import com.xabber.android.data.message.MessageManager;
+import com.xabber.android.utils.SecureHttpClient;
+import org.jivesoftware.smackx.httpfileupload.element.Slot;
+
+import org.jivesoftware.smack.SmackException;
+import org.jivesoftware.smack.XMPPException;
+import org.jivesoftware.smack.packet.Stanza;
+import org.jxmpp.jid.DomainBareJid;
+import org.jxmpp.jid.impl.JidCreate;
+import org.jxmpp.stringprep.XmppStringprepException;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.security.KeyManagementException;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+
+import okhttp3.Call;
+import okhttp3.HttpUrl;
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+import okio.BufferedSink;
+import io.realm.Realm;
+
+public class UploadService extends ForegroundTransferService {
+
+    private final static String SERVICE_NAME = "Upload Service";
+    private static final MediaType CONTENT_TYPE = MediaType.parse("application/octet-stream");
+
+    public final static String KEY_RECEIVER = "receiver";
+    public final static String KEY_ACCOUNT_JID = "account_jid";
+    public final static String KEY_USER_JID = "user_jid";
+    public final static String KEY_FILE_PATHS = "file_paths";
+    public final static String KEY_FILE_URIS = "file_uris";
+    public final static String KEY_UPLOAD_SERVER_URL = "upload_server_url";
+    public final static String KEY_FILE_COUNT = "file_count";
+    public final static String KEY_PROGRESS = "progress";
+    public final static String KEY_ERROR = "error";
+    public final static String KEY_MESSAGE_ID = "message_id";
+    public static final String KEY_POLICY_EPOCH = "encryption_policy_epoch";
+
+    public static final int UPDATE_PROGRESS_CODE = 2232;
+    public static final int ERROR_CODE = 2233;
+    public static final int COMPLETE_CODE = 2234;
+
+    private ResultReceiver receiver;
+    private static final ConcurrentHashMap<String, AtomicLong> policyEpochs = new ConcurrentHashMap<>();
+    private static volatile UploadService instance;
+    private volatile ActiveUpload activeUpload;
+    private volatile boolean needStop = false;
+    private volatile Call activeCall;
+
+    public UploadService() {
+        super(SERVICE_NAME, 2231);
+    }
+
+    @Override public void onCreate() {
+        super.onCreate();
+        instance = this;
+    }
+
+    /** Called immediately when a user requires encryption, even during a blocking HTTP write. */
+    public static void cancelForChat(AccountJid account, UserJid user) {
+        policyEpochs.computeIfAbsent(chatKey(account, user), key -> new AtomicLong()).incrementAndGet();
+        UploadService service = instance;
+        if (service == null) return;
+        ActiveUpload transfer = service.activeUpload;
+        if (transfer == null || !transfer.matches(account, user)) return;
+        transfer.guard.requireEncryption();
+        Call call = service.activeCall;
+        if (call != null) call.cancel();
+    }
+
+    /** Capture when the user requests the upload, before asynchronously starting this service. */
+    public static long policyEpoch(AccountJid account, UserJid user) {
+        AtomicLong epoch = policyEpochs.get(chatKey(account, user));
+        return epoch == null ? 0 : epoch.get();
+    }
+
+    private static String chatKey(AccountJid account, UserJid user) {
+        return account.getFullJid().asBareJid().toString() + '\u0000' + user.getBareJid().toString();
+    }
+
+    @Override
+    protected void onHandleIntent(@Nullable Intent intent) {
+        if (intent == null) return;
+        this.receiver = intent.getParcelableExtra(KEY_RECEIVER);
+        AccountJid account = intent.getParcelableExtra(KEY_ACCOUNT_JID);
+        UserJid user = intent.getParcelableExtra(KEY_USER_JID);
+        List<String> filePaths = intent.getStringArrayListExtra(KEY_FILE_PATHS);
+        List<Uri> fileUris = intent.getParcelableArrayListExtra(KEY_FILE_URIS);
+        CharSequence uploadServerUrl = intent.getCharSequenceExtra(KEY_UPLOAD_SERVER_URL);
+        String existMessageId = intent.getStringExtra(KEY_MESSAGE_ID);
+
+        try {
+            if (account == null || user == null || uploadServerUrl == null) {
+                publishError(existMessageId, "Invalid upload request");
+                return;
+            }
+            activeUpload = new ActiveUpload(account, user, existMessageId,
+                    intent.getLongExtra(KEY_POLICY_EPOCH, -1));
+            checkPlaintextPolicy(existMessageId, existMessageId != null);
+            if (filePaths != null) startWork(account, user, filePaths, uploadServerUrl, existMessageId);
+            else if (fileUris != null) startWorkWithUris(account, user, fileUris, uploadServerUrl);
+            else publishError(existMessageId, "No attachment was selected");
+        } catch (IOException | RuntimeException exception) {
+            reportFailure(activeUpload == null ? existMessageId : activeUpload.messageId);
+        } finally {
+            activeCall = null;
+            activeUpload = null;
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        needStop = true;
+        if (instance == this) instance = null;
+        Call call = activeCall;
+        if (call != null) call.cancel();
+        super.onDestroy();
+    }
+
+    private void startWorkWithUris(AccountJid account, UserJid user, List<Uri> fileUris,
+                           CharSequence uploadServerUrl) throws IOException {
+
+        if (fileUris.isEmpty() || fileUris.size() > 10) {
+            publishError(null, "Select between 1 and 10 attachments");
+            return;
+        }
+        // Content providers own their files; copy only explicitly selected URIs.
+        List<File> files = new ArrayList<>();
+        List<Uri> remoteFiles = new ArrayList<>();
+        for (Uri uri : fileUris) {
+            // The picker grants access to the URI, not a filesystem path. Resolving
+            // MediaStore.DATA bypasses scoped storage and fails for cloud providers.
+            if (uri != null && "content".equals(uri.getScheme())) remoteFiles.add(uri);
+            else {
+                publishError(null, "Select an attachment with the system file picker");
+                return;
+            }
+        }
+
+        // create message with progress
+        String messageId;
+        if (remoteFiles.isEmpty())
+            messageId = MessageManager.getInstance().createFileMessage(account, user, files);
+        else messageId = MessageManager.getInstance().createFileMessageFromUris(account, user, remoteFiles);
+        activeUpload.messageId = messageId;
+        checkPlaintextPolicy(messageId, true);
+
+        // get files from uri's
+        List<File> copiedFiles = new ArrayList<>();
+        if (!remoteFiles.isEmpty()) {
+            for (Uri uri : remoteFiles) {
+                if (needStop) {
+                    stopWork(messageId);
+                    return;
+                }
+
+                // copy file to local storage if need
+                try {
+                    copiedFiles.add(new File(copyFileToLocalStorage(uri)));
+                } catch (IOException | SecurityException exception) {
+                    for (File copied : copiedFiles) copied.delete();
+                    if (activeUpload.guard.isBlocked()) {
+                        reportFailure(messageId);
+                        return;
+                    }
+                    setErrorForMessage(messageId, "Could not read the selected attachment");
+                    publishError(messageId, "Could not read the selected attachment");
+                    return;
+                }
+                publishProgress(messageId, copiedFiles.size(), remoteFiles.size());
+            }
+        }
+
+        // add attachments to message
+        files.addAll(copiedFiles);
+        MessageManager.getInstance().updateMessageWithNewAttachments(messageId, files);
+
+        // startWork for upload files
+        List<String> filePaths = new ArrayList<>();
+        for (File file : files)
+            filePaths.add(file.getPath());
+        startWork(account, user, filePaths, uploadServerUrl, messageId);
+    }
+
+    private void startWork(AccountJid account, UserJid user, List<String> filePaths,
+                           CharSequence uploadServerUrl, String existMessageId) throws IOException {
+
+        if (filePaths.isEmpty() || filePaths.size() > 10) {
+            publishError(existMessageId, "Select between 1 and 10 attachments");
+            return;
+        }
+        // get account item
+        AccountItem accountItem = AccountManager.getInstance().getAccount(account);
+        if (accountItem == null) {
+            publishError(null, "Account not found");
+            return;
+        }
+
+        // get upload jid
+        DomainBareJid uploadJid;
+        try {
+            uploadJid = JidCreate.domainBareFrom(uploadServerUrl);
+        } catch (XmppStringprepException e) {
+            publishError(null, "Wrong upload jid");
+            return;
+        }
+
+        final String fileMessageId;
+        if (existMessageId == null) { // create fileMessage with files
+            List<File> files = new ArrayList<>();
+            for (String filePath : filePaths) {
+                files.add(new File(filePath));
+            }
+            fileMessageId = MessageManager.getInstance().createFileMessage(account, user, files);
+        } else fileMessageId = existMessageId; // use existing fileMessage
+        activeUpload.messageId = fileMessageId;
+        checkPlaintextPolicy(fileMessageId, true);
+
+        HashMap<String, String> uploadedFilesUrls = new HashMap<>();
+        List<String> notUploadedFilesPaths = new ArrayList<>();
+        List<File> notUploadedFiles = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
+        for (String filePath : filePaths) {
+            if (needStop) {
+                stopWork(fileMessageId);
+                return;
+            }
+
+            try {
+                File uncompressedFile = new File(filePath);
+                if (!uncompressedFile.isFile() || uncompressedFile.length() > AttachmentStorage.MAX_ATTACHMENT_BYTES) {
+                    throw new IOException("Attachment is unavailable or exceeds the 512 MiB upload limit");
+                }
+                final File file;
+
+                // compress file if image
+                if (FileManager.fileIsImage(uncompressedFile) && SettingsManager.connectionCompressImage()) {
+                    file = ImageCompressor.compressImage(uncompressedFile, getCompressedDirPath());
+                    if (file == null)
+                        throw new Exception("Compress image failed");
+                } else file = uncompressedFile;
+
+                // request slot
+                Stanza slot = requestSlot(accountItem, file, uploadJid, fileMessageId);
+                if (!(slot instanceof Slot))
+                    throw new Exception("Could not request upload slot");
+
+                // upload file
+                try (Response response = uploadFileToSlot(account, (Slot) slot, file, fileMessageId)) {
+                    checkPlaintextPolicy(fileMessageId, true);
+                    if (response.isSuccessful()) {
+                        HttpUrl download = TransferPolicy.secureUrl(((Slot) slot).getGetUrl().toString());
+                        uploadedFilesUrls.put(filePath, download.toString());
+                    } else throw new IOException("Upload failed (HTTP " + response.code() + ")");
+                } finally {
+                    activeCall = null;
+                }
+
+            } catch (Exception e) {
+                if (activeUpload.guard.isBlocked()) {
+                    reportFailure(fileMessageId);
+                    return;
+                }
+                notUploadedFilesPaths.add(filePath);
+                notUploadedFiles.add(new File(filePath));
+                // A library exception may contain a signed URL, bearer token or stanza.
+                errors.add("Could not securely upload this attachment. Check the connection and upload service.");
+            }
+
+            publishProgress(fileMessageId, uploadedFilesUrls.size(), filePaths.size());
+        }
+
+        removeTempDirectory();
+
+        // check that files are uploaded
+        if (uploadedFilesUrls.size() == 0) {
+            setErrorForMessage(fileMessageId, generateErrorDescriptionForFiles(notUploadedFilesPaths, errors));
+            publishError(fileMessageId, "Could not upload any files");
+            return;
+        }
+
+        // save results to Realm and send message
+        checkPlaintextPolicy(fileMessageId, true);
+        MessageManager.getInstance().updateFileMessage(account, user, fileMessageId,
+                uploadedFilesUrls, notUploadedFilesPaths);
+        publishCompleted(fileMessageId);
+
+        // if some files have errors move its to separate message
+        if (notUploadedFilesPaths.size() > 0) {
+            String messageId = MessageManager.getInstance().createFileMessage(account, user, notUploadedFiles);
+            setErrorForMessage(messageId, generateErrorDescriptionForFiles(notUploadedFilesPaths, errors));
+        }
+    }
+
+    private void removeTempDirectory() {
+        File tempDirectory = new File(getCompressedDirPath());
+        FileManager.deleteDirectoryRecursion(tempDirectory);
+    }
+
+    private void stopWork(String messageId) {
+        removeTempDirectory();
+        publishError(messageId, "Uploading aborted");
+        MessageManager.getInstance().removeMessage(messageId);
+    }
+
+    private void setErrorForMessage(String fileMessageId, String error) {
+        MessageManager.getInstance().updateMessageWithError(fileMessageId, error);
+    }
+
+    private void publishProgress(String fileMessageId, int uploadedFiles, int fileCount) {
+        Bundle resultData = new Bundle();
+        resultData.putInt(KEY_PROGRESS, uploadedFiles);
+        resultData.putInt(KEY_FILE_COUNT, fileCount);
+        resultData.putString(KEY_MESSAGE_ID, fileMessageId);
+        if (receiver != null) receiver.send(UPDATE_PROGRESS_CODE, resultData);
+    }
+
+    private void publishCompleted(String fileMessageId) {
+        Bundle resultData = new Bundle();
+        resultData.putString(KEY_MESSAGE_ID, fileMessageId);
+        if (receiver != null) receiver.send(COMPLETE_CODE, resultData);
+    }
+
+    private void publishError(String fileMessageId, String error) {
+        Bundle resultData = new Bundle();
+        resultData.putString(KEY_ERROR, error);
+        resultData.putString(KEY_MESSAGE_ID, fileMessageId);
+        if (receiver != null) receiver.send(ERROR_CODE, resultData);
+        LogManager.e(this, error);
+    }
+
+    private Slot requestSlot(AccountItem accountItem, File file, DomainBareJid uploadServerUrl, String messageId)
+            throws InterruptedException, XMPPException.XMPPErrorException, SmackException, IOException {
+        checkPlaintextPolicy(messageId, true);
+        return org.jivesoftware.smackx.httpfileupload.HttpFileUploadManager
+                .getInstanceFor(accountItem.getConnection())
+                .requestSlot(file.getName(), file.length(), contentType(file).toString(), uploadServerUrl);
+    }
+
+    private Response uploadFileToSlot(final AccountJid account, final Slot slot, final File file, String messageId)
+            throws IOException, NoSuchAlgorithmException, KeyManagementException {
+
+        OkHttpClient client = SecureHttpClient.getClient();
+
+        HttpUrl putUrl = TransferPolicy.secureUrl(slot.getPutUrl().toString());
+        TransferPolicy.secureUrl(slot.getGetUrl().toString());
+        checkPlaintextPolicy(messageId, true);
+        final ActiveUpload transfer = activeUpload;
+        Request.Builder requestBuilder = new Request.Builder().url(putUrl)
+                .put(new RequestBody() {
+                    @Override public MediaType contentType() { return UploadService.this.contentType(file); }
+                    @Override public long contentLength() { return file.length(); }
+                    @Override public void writeTo(BufferedSink sink) throws IOException {
+                        checkPlaintextPolicy(messageId, true);
+                        try (InputStream input = new FileInputStream(file)) {
+                            transfer.guard.copy(input, sink.outputStream());
+                        }
+                        transfer.guard.check();
+                    }
+                });
+        // XEP-0363 permits exactly these server-supplied upload headers.
+        TransferPolicy.validateUploadHeaders(slot.getHeaders());
+        for (Map.Entry<String, String> header : slot.getHeaders().entrySet()) {
+            requestBuilder.header(header.getKey(), header.getValue());
+        }
+        Request request = requestBuilder.build();
+
+        if (client == null) throw new IOException("Cannot create a secure upload connection");
+        activeCall = client.newBuilder().followRedirects(false).followSslRedirects(false).build().newCall(request);
+        if (needStop || Thread.currentThread().isInterrupted()) throw new IOException("Upload cancelled");
+        checkPlaintextPolicy(messageId, true);
+        return activeCall.execute();
+    }
+
+    private void checkPlaintextPolicy(String messageId, boolean readPersistedPolicy) throws IOException {
+        if (needStop || Thread.currentThread().isInterrupted() || Application.getInstance().isClosing()) {
+            throw new IOException("Upload cancelled");
+        }
+        ActiveUpload transfer = activeUpload;
+        if (transfer == null) throw new IOException("Upload cancelled");
+        if (readPersistedPolicy) {
+            try (Realm realm = MessageDatabaseManager.getInstance().getNewBackgroundRealm()) {
+                MessageItem message = realm.where(MessageItem.class)
+                        .equalTo(MessageItem.Fields.UNIQUE_ID, messageId).findFirst();
+                if (message == null || !transfer.matches(message.getAccount(), message.getUser())) {
+                    throw new IOException("The attachment message is no longer available");
+                }
+                if (message.isOmemoRequired()) transfer.guard.requireEncryption();
+            }
+        }
+        transfer.guard.check();
+    }
+
+    private void reportFailure(String messageId) {
+        ActiveUpload transfer = activeUpload;
+        boolean encrypted = transfer != null && transfer.guard.isBlocked();
+        String error = encrypted ? "Encrypted attachments are not available. Plaintext upload was stopped."
+                : "Could not upload this attachment. Check the connection and try again.";
+        if (messageId != null && !Application.getInstance().isClosing()) {
+            try (Realm realm = MessageDatabaseManager.getInstance().getNewBackgroundRealm()) {
+                realm.executeTransaction(transaction -> {
+                    MessageItem message = transaction.where(MessageItem.class)
+                            .equalTo(MessageItem.Fields.UNIQUE_ID, messageId).findFirst();
+                    if (message != null) {
+                        if (encrypted) message.setOmemoRequired(true);
+                        message.setInProgress(false);
+                        message.setError(true);
+                        message.setErrorDescription(error);
+                    }
+                });
+            } catch (RuntimeException unavailableStorage) {
+                // Preserve the fail-closed upload decision even if the error cannot be persisted.
+                LogManager.w(SERVICE_NAME, "Could not persist attachment failure state");
+            }
+        }
+        publishError(messageId, error);
+    }
+
+    private static final class ActiveUpload {
+        final AccountJid account;
+        final UserJid user;
+        final PlaintextUploadGuard guard;
+        volatile String messageId;
+        ActiveUpload(AccountJid account, UserJid user, String messageId, long requestedEpoch) {
+            this.account = account;
+            this.user = user;
+            this.messageId = messageId;
+            guard = new PlaintextUploadGuard(() -> requestedEpoch != policyEpoch(account, user)
+                    || OmemoSessions.getInstance().isRequired(account, user));
+        }
+        boolean matches(AccountJid otherAccount, UserJid otherUser) {
+            return otherAccount != null && otherUser != null
+                    && account.getFullJid().asBareJid().equals(otherAccount.getFullJid().asBareJid())
+                    && user.getBareJid().equals(otherUser.getBareJid());
+        }
+    }
+
+    private MediaType contentType(File file) {
+        String mime = com.xabber.android.data.extension.httpfileupload.HttpFileUploadManager.getMimeType(file.getName());
+        MediaType type = mime == null ? null : MediaType.parse(mime);
+        return type == null ? CONTENT_TYPE : type;
+    }
+
+    private String getCompressedDirPath() {
+        File directory = new File(getCacheDir(), "attachment-compression");
+        if (!directory.isDirectory() && !directory.mkdirs()) {
+            throw new IllegalStateException("Cannot create image compression directory");
+        }
+        return directory.getAbsolutePath();
+    }
+
+    private String generateErrorDescriptionForFiles(List<String> files, List<String> errors) {
+        StringBuilder stringBuilder = new StringBuilder();
+        int i = 0;
+        for (String file : files) {
+            stringBuilder.append(file.substring(file.lastIndexOf("/")).substring(1));
+            stringBuilder.append(":\n");
+            stringBuilder.append(errors.size() > i ? errors.get(i) : "no description");
+            stringBuilder.append("\n\n");
+            i++;
+        }
+        return stringBuilder.toString();
+    }
+
+    private String copyFileToLocalStorage(Uri uri) throws IOException {
+        String fileName = UriUtils.getFullFileName(uri);
+        File file = AttachmentStorage.createFile(this, fileName);
+        boolean copied = false;
+        try (InputStream input = getContentResolver().openInputStream(uri);
+             OutputStream output = new FileOutputStream(file)) {
+            if (input == null) throw new IOException("The file provider returned no data");
+            byte[] buffer = new byte[32 * 1024];
+            int count;
+            long length = 0;
+            while ((count = input.read(buffer)) != -1) {
+                if (needStop || Thread.currentThread().isInterrupted()) throw new IOException("Upload cancelled");
+                activeUpload.guard.check();
+                length += count;
+                if (length > AttachmentStorage.MAX_ATTACHMENT_BYTES) throw new IOException("Attachment exceeds the 512 MiB upload limit");
+                output.write(buffer, 0, count);
+            }
+            output.flush();
+            copied = true;
+            return file.getAbsolutePath();
+        } finally {
+            if (!copied) file.delete();
+        }
+    }
+}

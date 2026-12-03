@@ -1,0 +1,548 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+ Copyright (c) 2013, Redsolution LTD. All rights reserved.
+
+     This file is part of Xabber project; you can redistribute it and/or
+     modify it under the terms of the GNU General Public License, Version 3.
+
+     Xabber is distributed in the hope that it will be useful, but
+     WITHOUT ANY WARRANTY; without even the implied warranty of
+     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+     See the GNU General Public License for more details.
+
+     You should have received a copy of the GNU General Public License,
+     along with this program. If not, see http://www.gnu.org/licenses/.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+>
+
+
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.location"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.location.gps"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
+    <queries>
+        <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
+        <intent><action android:name="android.intent.action.GET_CONTENT" /><data android:mimeType="*/*" /></intent>
+        <intent><action android:name="android.intent.action.OPEN_DOCUMENT" /><data android:mimeType="*/*" /></intent>
+    </queries>
+
+    <application
+        android:name=".data.Application"
+        android:allowBackup="false"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:usesCleartextTraffic="false"
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/application_title_full"
+        android:theme="@style/Theme"
+        tools:replace="label, icon, allowBackup">
+
+        <activity android:name=".ui.activity.StorageRecoveryActivity" android:exported="false"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <activity android:name=".ui.activity.OmemoDevicesActivity" android:exported="false" />
+
+
+        <activity
+            android:exported="true" android:name=".ui.activity.ContactListActivity"
+            android:label="@string/application_title_full"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="xmpp" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SENDTO" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:scheme="imto" />
+                <data android:host="jabber" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SENDTO" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:scheme="imto" />
+                <data android:host="gtalk" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity android:exported="false" android:name=".ui.activity.LoadActivity"
+            android:noHistory="true"
+            />
+        <activity
+            android:exported="false" android:name=".ui.activity.AboutActivity"
+            android:label="@string/about_viewer"
+            android:parentActivityName=".ui.preferences.PreferenceEditor"
+            android:theme="@style/ThemeDark">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.preferences.PreferenceEditor" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.activity.AccountListActivity"
+            android:label="@string/preference_accounts"
+            android:parentActivityName=".ui.preferences.PreferenceEditor">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.preferences.PreferenceEditor" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.activity.OccupantListActivity"
+            android:label="@string/occupant_list"
+            android:parentActivityName=".ui.activity.ChatActivity">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.ChatActivity" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.activity.ChatActivity"
+            android:label="@string/chat_viewer"
+            android:launchMode="singleTop"
+            android:parentActivityName=".ui.activity.ContactListActivity"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+            </intent-filter>
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.ContactListActivity" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.activity.GroupEditActivity"
+            android:parentActivityName=".ui.activity.ContactActivity">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.ContactActivity" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.activity.ContactAddActivity"
+            android:label="@string/contact_add"
+            android:windowSoftInputMode="adjustPan"
+            android:parentActivityName=".ui.activity.AccountListActivity">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.AccountListActivity" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.activity.AccountAddActivity"
+            android:label="@string/account_add"
+            android:parentActivityName=".ui.activity.AccountListActivity">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.AccountListActivity" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.activity.ConferenceAddActivity"
+            android:label="@string/muc_add"
+            android:parentActivityName=".ui.activity.ConferenceSelectActivity">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.ConferenceSelectActivity" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.activity.StatusEditActivity"
+            android:label="@string/status_editor"
+            android:parentActivityName=".ui.activity.ContactListActivity">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.ContactListActivity" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.preferences.PreferenceEditor"
+            android:label="@string/preference_editor"
+            android:parentActivityName=".ui.activity.ContactListActivity">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.ContactListActivity" />
+        </activity>
+        <activity
+            android:exported="true" android:name=".ui.activity.ContactActivity"
+            android:label="@string/contact_viewer"
+            android:parentActivityName=".ui.activity.ChatActivity">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.ChatActivity" />
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="@string/contact_viewer_mime_type" />
+                <data android:scheme="content" />
+                <data android:host="com.android.contacts" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.activity.ContactEditActivity"
+            android:label="@string/contact_viewer"
+            android:parentActivityName=".ui.activity.ChatActivity">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.ChatActivity" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.activity.AccountActivity"
+            android:parentActivityName=".ui.activity.ContactListActivity">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.AccountListActivity" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.activity.AccountInfoEditorActivity"
+            android:parentActivityName=".ui.activity.AccountActivity">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.AccountActivity" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.activity.FingerprintActivity"
+            android:label="@string/otr_verify_fingerprint"
+            android:parentActivityName=".ui.activity.ChatActivity">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.ChatActivity" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.activity.QuestionActivity"
+            android:label="@string/otr_verify_fingerprint"
+            android:parentActivityName=".ui.activity.ChatActivity">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.ChatActivity" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.preferences.PhraseList"
+            android:parentActivityName=".ui.preferences.NotificationsSettings">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.preferences.NotificationsSettings" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.preferences.PhraseEditor"
+            android:parentActivityName=".ui.preferences.PhraseList">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.preferences.PhraseList" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.preferences.PhraseAdder"
+            android:parentActivityName=".ui.preferences.PhraseList">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.preferences.PhraseList" />
+        </activity>
+        <activity android:exported="false" android:name=".ui.activity.ReconnectionActivity" />
+        <activity
+            android:exported="false" android:name=".ui.activity.ClearNotificationsActivity"
+            android:excludeFromRecents="true"
+            android:label="ClearNotifications"
+            android:launchMode="singleInstance"
+            android:noHistory="true"
+            android:stateNotNeeded="true"
+            android:taskAffinity="" />
+        <activity
+            android:exported="false" android:name=".ui.preferences.ThemeSettings"
+            android:parentActivityName=".ui.preferences.PreferenceEditor">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.preferences.PreferenceEditor" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.preferences.ContactListSettings"
+            android:parentActivityName=".ui.preferences.PreferenceEditor">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.preferences.PreferenceEditor" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.preferences.ChatGlobalSettings"
+            android:parentActivityName=".ui.preferences.PreferenceEditor">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.preferences.PreferenceEditor" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.preferences.NotificationsSettings"
+            android:parentActivityName=".ui.preferences.PreferenceEditor">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.preferences.PreferenceEditor" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.preferences.ConnectionSettings"
+            android:parentActivityName=".ui.preferences.PreferenceEditor">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.preferences.PreferenceEditor" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.preferences.SecuritySettings"
+            android:parentActivityName=".ui.preferences.PreferenceEditor">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.preferences.PreferenceEditor" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.preferences.DebugSettings"
+            android:parentActivityName=".ui.preferences.PreferenceEditor">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.preferences.PreferenceEditor" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.preferences.PresenceSettings"
+            android:parentActivityName=".ui.preferences.PreferenceEditor">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.preferences.PreferenceEditor" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.preferences.PrivacySettings"
+            android:parentActivityName=".ui.preferences.PreferenceEditor">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.preferences.PreferenceEditor" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.activity.ConferenceSelectActivity"
+            android:parentActivityName=".ui.activity.ContactListActivity">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.ContactListActivity" />
+        </activity>
+        <activity android:exported="false" android:name=".ui.activity.ConferenceFilterActivity" />
+        <activity
+            android:exported="false" android:name=".ui.activity.BlockedListActivity"
+            android:parentActivityName=".ui.activity.AccountActivity">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.AccountActivity" />
+        </activity>
+
+        <service android:name=".service.XabberService" android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-enabled persistent XMPP connection to receive messages from the user's selected server without a proprietary push service; shown by an ongoing connection notification." />
+        </service>
+        <service android:name=".service.DownloadService" android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <service android:name=".service.UploadService" android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <receiver android:exported="true" android:name=".receiver.BootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+        <receiver android:exported="true" android:name=".receiver.ShutDownReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.ACTION_SHUTDOWN" />
+            </intent-filter>
+        </receiver>
+        <receiver android:exported="false" android:name=".receiver.NotificationReceiver" />
+
+        <activity android:exported="false" android:name="com.soundcloud.android.crop.CropImageActivity" />
+
+        <receiver android:exported="false" android:name=".receiver.GoAwayReceiver" />
+        <receiver android:exported="false" android:name=".receiver.GoXaReceiver" />
+        <receiver android:exported="false" android:name=".receiver.ComposingPausedReceiver" />
+        <receiver android:exported="false" android:name=".receiver.NotificationCancelReceiver" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.provider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/provider_paths" />
+        </provider>
+
+        <activity
+            android:exported="false" android:name=".ui.activity.LogActivity"
+            android:parentActivityName=".ui.preferences.DebugSettings">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.preferences.DebugSettings" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.activity.ServerInfoActivity"
+            android:parentActivityName=".ui.activity.AccountActivity">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.AccountActivity" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.activity.BookmarksActivity"
+            android:parentActivityName=".ui.activity.AccountActivity">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.AccountActivity" />
+        </activity>
+
+        <activity
+            android:exported="false" android:name=".ui.activity.AccountSettingsActivity"
+            android:parentActivityName=".ui.activity.AccountActivity">
+
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.AccountActivity" />
+        </activity>
+        <activity
+            android:exported="false" android:name=".ui.activity.AccountHistorySettingsActivity"
+            android:parentActivityName=".ui.activity.AccountActivity">
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.AccountActivity" />
+        </activity>
+        <activity android:exported="false" android:name=".ui.activity.ImageViewerActivity"
+            android:theme="@style/ThemeDark"
+            android:parentActivityName=".ui.activity.ChatActivity">
+            <!-- Parent activity meta-data to support 4.0 and lower -->
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.ChatActivity" />
+        </activity>
+        <activity android:exported="false" android:name=".ui.activity.TutorialActivity"
+            android:theme="@style/ThemeDark"/>
+
+
+
+
+
+
+
+
+        <activity android:exported="false" android:name=".ui.activity.ForwardedActivity" >
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.ChatActivity" />
+        </activity>
+        <activity android:exported="false" android:name=".ui.preferences.CustomNotifySettings"
+            android:label="@string/custom_notifications"
+            android:parentActivityName=".ui.activity.ChatActivity">
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="com.xabber.android.ui.activity.ChatActivity" />
+        </activity>
+        <activity android:exported="false" android:name=".ui.activity.ActiveSessionsActivity" />
+    </application>
+
+</manifest>

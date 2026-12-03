@@ -1,0 +1,388 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+package com.xabber.android.data.extension.omemo;
+
+import android.util.Base64;
+import com.xabber.android.data.Application;
+import com.xabber.android.data.connection.ConnectionItem;
+import com.xabber.android.data.entity.AccountJid;
+import com.xabber.android.data.entity.UserJid;
+import com.xabber.android.data.message.AbstractChat;
+import com.xabber.android.data.message.MessageManager;
+import com.xabber.android.data.security.StorageSecurityException;
+import com.xabber.xmpp.security.MessageTrust;
+import org.jivesoftware.smack.AbstractConnectionListener;
+import org.jivesoftware.smack.XMPPConnection;
+import org.jivesoftware.smack.packet.Message;
+import org.jivesoftware.smack.packet.Stanza;
+import org.jivesoftware.smackx.carbons.packet.CarbonExtension;
+import org.jivesoftware.smackx.delay.packet.DelayInformation;
+import org.jivesoftware.smackx.eme.element.ExplicitMessageEncryptionElement;
+import org.jivesoftware.smackx.hints.element.StoreHint;
+import org.jivesoftware.smackx.omemo.OmemoConfiguration;
+import org.jivesoftware.smackx.omemo.OmemoManager;
+import org.jivesoftware.smackx.omemo.OmemoMessage;
+import org.jivesoftware.smackx.omemo.OmemoService;
+import org.jivesoftware.smackx.omemo.element.OmemoElement;
+import org.jivesoftware.smackx.omemo.element.OmemoElement_VAxolotl;
+import org.jivesoftware.smackx.omemo.internal.OmemoDevice;
+import org.jivesoftware.smackx.omemo.listener.OmemoMessageListener;
+import org.jivesoftware.smackx.omemo.signal.SignalOmemoService;
+import org.jivesoftware.smackx.omemo.trust.OmemoFingerprint;
+import org.jivesoftware.smackx.omemo.trust.OmemoTrustCallback;
+import org.jivesoftware.smackx.omemo.trust.TrustState;
+import org.jivesoftware.smackx.sid.element.OriginIdElement;
+import org.jxmpp.jid.BareJid;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * OMEMO 0.3 compatibility (eu.siacs.conversations.axolotl) with explicit device trust.
+ * This is not an implementation of the newer urn:xmpp:omemo:2 protocol.
+ * Disk/network methods run on connection or background workers. Required messages
+ * are never returned as cleartext if initialization, trust or encryption fails.
+ */
+public final class OmemoSessions implements com.xabber.android.data.OnWipeListener, com.xabber.android.data.account.listeners.OnAccountRemovedListener {
+    private static final OmemoSessions INSTANCE = new OmemoSessions();
+    private static final String NAMESPACE = OmemoElement_VAxolotl.NAMESPACE;
+    private final Map<XMPPConnection, Session> connections = new WeakHashMap<>();
+    private final Map<String, Session> accounts = new HashMap<>();
+    private final Map<String, Boolean> required = new HashMap<>();
+    private final java.util.Set<String> pendingRequired = new java.util.HashSet<>();
+    private static final Map<Message, Boolean> decrypted = Collections.synchronizedMap(new WeakHashMap<>());
+    private EncryptedOmemoStore store;
+    private boolean serviceReady;
+    private volatile boolean terminal;
+    private OmemoSessions() { }
+    public static OmemoSessions getInstance() { return INSTANCE; }
+    private static String encode(String value) {
+        return Base64.encodeToString(value.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP | Base64.NO_PADDING | Base64.URL_SAFE);
+    }
+    private static String accountKey(AccountJid account) { return account.getFullJid().asBareJid().toString(); }
+    private static String setting(AccountJid account, UserJid user) {
+        return "settings/" + encode(accountKey(account)) + "/required/" + encode(user.getBareJid().toString());
+    }
+    private synchronized EncryptedOmemoStore store() {
+        if (terminal) throw new StorageSecurityException("OMEMO storage is closed after a full wipe");
+        if (store == null) store = new EncryptedOmemoStore(Application.getInstance());
+        return store;
+    }
+    /** Persistent policy is read even when the account is offline after a restart. */
+    public synchronized boolean isRequired(AccountJid account, UserJid user) {
+        if (terminal || Application.getInstance().isClosing()) return true;
+        String key = setting(account,user);
+        if (required.containsKey(key)) return required.get(key);
+        try {
+            byte[] value = store().read(key);
+            if (value != null && (value.length != 1 || (value[0] != 0 && value[0] != 1))) throw new IOException("Invalid encryption policy");
+            boolean result = value != null && value[0] == 1;
+            required.put(key,result);
+            return result;
+        } catch (IOException | StorageSecurityException e) {
+            // Corrupt local policy cannot authorize a plaintext downgrade.
+            return true;
+        }
+    }
+    public void setRequired(AccountJid account, UserJid user, boolean enabled) throws IOException {
+        synchronized (this) {
+            String key = setting(account,user);
+            store().write(key,new byte[]{(byte) (enabled ? 1 : 0)});
+            required.put(key,enabled);
+            pendingRequired.remove(key);
+        }
+        if (enabled) com.xabber.android.service.UploadService.cancelForChat(account,user);
+        org.greenrobot.eventbus.EventBus.getDefault().post(new OmemoPolicyChangedEvent(account,user));
+    }
+    /** Protect messages immediately while the durable preference write is queued. */
+    public void beginRequire(AccountJid account,UserJid user) {
+        synchronized(this) { required.put(setting(account,user),true);pendingRequired.add(setting(account,user)); }
+        com.xabber.android.service.UploadService.cancelForChat(account,user);
+        org.greenrobot.eventbus.EventBus.getDefault().post(new OmemoPolicyChangedEvent(account,user));
+    }
+    private void protectTrustedLiveReply(Session session,Message original,Message plain,CarbonExtension.Direction direction) {
+        if (!Boolean.TRUE.equals(decrypted.get(plain))) return;
+        try {
+            UserJid peer=UserJid.from(direction==CarbonExtension.Direction.sent?original.getTo():original.getFrom()).getBareUserJid();
+            String key=setting(session.item.getAccount(),peer);
+            synchronized(this) { if(Boolean.TRUE.equals(required.get(key))&&!pendingRequired.contains(key))return; }
+            beginRequire(session.item.getAccount(),peer);
+            try { setRequired(session.item.getAccount(),peer,true); }
+            catch(IOException | StorageSecurityException e) {
+                // The live session remains protected, and new queued messages
+                // snapshot that protection even if persistent storage is full.
+                Application.getInstance().onError(com.xabber.android.R.string.omemo_storage_error);
+            }
+        } catch(UserJid.UserJidCreateException e) { /* Already validated entity JIDs. */ }
+    }
+    private synchronized void setup() {
+        if (serviceReady) return;
+        SignalOmemoService.acknowledgeLicense(); // xabber-ng and this binding are GPLv3.
+        SignalOmemoService.setup();
+        ((SignalOmemoService) OmemoService.getInstance()).setOmemoStoreBackend(store());
+        OmemoConfiguration.setIgnoreReadOnlyDevices(false);
+        OmemoConfiguration.setDeleteStaleDevices(false);
+        serviceReady = true;
+    }
+    /** Attach before login so offline stanzas cannot pass through as cleartext hints. */
+    public synchronized void attach(final ConnectionItem item) throws IOException {
+        XMPPConnection connection = item.getConnection();
+        if (terminal || Application.getInstance().isClosing()) throw new IOException("Connection cancelled");
+        if (connections.containsKey(connection)) return;
+        Session owner = accounts.get(accountKey(item.getAccount()));
+        if (owner != null && !owner.stopped) throw new IOException("OMEMO supports one active connection per Jabber address. Remove the duplicate account before connecting.");
+        setup();
+        String key = "settings/" + encode(accountKey(item.getAccount())) + "/device";
+        byte[] record = store().read(key);
+        int deviceId;
+        if (record == null) {
+            if (!store().localDeviceIdsOf(item.getAccount().getFullJid().asBareJid()).isEmpty()) throw new IOException("OMEMO device identity is missing; existing keys were preserved");
+            deviceId = 1 + new SecureRandom().nextInt(Integer.MAX_VALUE - 1);
+            store().write(key,ByteBuffer.allocate(4).putInt(deviceId).array());
+        } else {
+            if (record.length != 4 || (deviceId = ByteBuffer.wrap(record).getInt()) <= 0) throw new IOException("Invalid OMEMO device identity");
+        }
+        OmemoManager manager = OmemoManager.getInstanceFor(connection,deviceId);
+        final Session session = new Session(item,manager);
+        manager.setTrustCallback(session.trust);
+        manager.addOmemoMessageListener(new OmemoMessageListener() {
+            @Override public void onOmemoMessageReceived(Stanza stanza, OmemoMessage.Received content) {
+                if (!(stanza instanceof Message) || !MessageTrust.isAcknowledgementFor(item.getAccount().getFullJid(), (Message) stanza)) return;
+                Message plain = session.materialize((Message) stanza,content);
+                if (plain != null) {
+                    protectTrustedLiveReply(session,(Message)stanza,plain,CarbonExtension.Direction.received);
+                    Application.getInstance().runOnUiThread(() -> {
+                        if (!terminal && !session.stopped && !Application.getInstance().isClosing()) MessageManager.getInstance().onStanza(item,plain);
+                    });
+                }
+            }
+            @Override public void onOmemoCarbonCopyReceived(CarbonExtension.Direction direction,
+                    Message carbon, Message wrapper, OmemoMessage.Received content) {
+                if (!MessageTrust.isCarbonFor(item.getAccount().getFullJid(),wrapper,carbon,direction)) return;
+                Message plain = session.materialize(carbon,content);
+                if (plain != null) {
+                    protectTrustedLiveReply(session,carbon,plain,direction);
+                    Application.getInstance().runOnUiThread(() -> {
+                        if (!terminal && !session.stopped && !Application.getInstance().isClosing()) MessageManager.getInstance().processCarbonsMessage(item.getAccount(),plain,direction);
+                    });
+                }
+            }
+        });
+        connection.addConnectionListener(new AbstractConnectionListener() {
+            @Override public void authenticated(XMPPConnection connection, boolean resumed) {
+                if (terminal || session.stopped || Application.getInstance().isClosing() || (resumed && session.ready)) return;
+                Application.getInstance().runInBackground(() -> {
+                    try {
+                        session.initialize();
+                        Application.getInstance().runOnUiThread(() -> {
+                            if (terminal || session.stopped || Application.getInstance().isClosing()) return;
+                            for (AbstractChat chat : MessageManager.getInstance().getChats(item.getAccount())) chat.sendMessages();
+                        });
+                    } catch (Exception e) { session.lastError = "OMEMO initialization failed; check server PEP support and reconnect."; }
+                });
+            }
+        });
+        connections.put(connection,session);
+        accounts.put(accountKey(item.getAccount()),session);
+    }
+    private synchronized Session session(AccountJid account) throws IOException {
+        Session result = accounts.get(accountKey(account));
+        if (terminal || Application.getInstance().isClosing() || result == null || result.stopped || !result.connection.isAuthenticated()) throw new IOException("Connect this account to use OMEMO.");
+        return result;
+    }
+    public Message encrypt(AccountJid account, UserJid user, Message plain) throws IOException {
+        try {
+            Session session = session(account);
+            session.initialize();
+            BareJid peer = user.getJid().asBareJid();
+            synchronized (session.manager) {
+                session.manager.requestDeviceListUpdateFor(peer);
+                session.manager.requestDeviceListUpdateFor(session.manager.getOwnJid());
+                if (session.manager.getDevicesOf(peer).isEmpty()) throw new IOException("No OMEMO device was published by the recipient.");
+                Map<OmemoDevice,OmemoFingerprint> currentIdentities = new HashMap<>();
+                java.util.Set<OmemoDevice> active = session.manager.getDevicesOf(peer);
+                active.addAll(session.manager.getDevicesOf(session.manager.getOwnJid()));
+                active.remove(session.manager.getOwnDevice());
+                for (OmemoDevice device : active) {
+                    OmemoFingerprint published=OmemoIdentityResolver.fetch(session.connection,device);
+                    OmemoFingerprint stored=cachedFingerprint(session,device);
+                    if(stored!=null && !stored.equals(published)) {
+                        session.trust.setTrust(device,stored,TrustState.untrusted);
+                        session.trust.setTrust(device,published,TrustState.undecided);
+                        throw new IOException("A device identity changed. Refresh devices and verify the new fingerprint before sending.");
+                    }
+                    currentIdentities.put(device,published);
+                }
+                OmemoMessage.Sent content = session.manager.encrypt(peer,plain.getBody());
+                // Reject partial encryptions, including explicitly untrusted active devices.
+                // The user must verify/remove stale devices at their origin, never silently omit them.
+                if (content.isMissingRecipients()) throw new IOException("A recipient device is untrusted or unavailable. Verify all active devices before sending.");
+                if (content.getIntendedDevices().isEmpty()) throw new IOException("No other OMEMO device can receive this message.");
+                for (OmemoDevice device : content.getIntendedDevices()) {
+                    OmemoFingerprint actual=session.manager.getFingerprint(device);
+                    if (actual == null || !actual.equals(currentIdentities.get(device))) {
+                        if(actual!=null)session.trust.setTrust(device,actual,TrustState.undecided);
+                        throw new IOException("A device identity changed during encryption. Verify its current fingerprint; the message was not sent.");
+                    }
+                }
+                return OmemoEnvelope.outgoing(plain,content.getElement());
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("OMEMO operation interrupted. Message was not sent.");
+        } catch (IOException e) { throw e;
+        } catch (Exception e) { throw new IOException("OMEMO could not encrypt. Connect, refresh devices and verify every fingerprint; no plaintext was sent."); }
+    }
+    public static boolean containsEncrypted(Stanza stanza) { return stanza.hasExtension(OmemoElement.NAME_ENCRYPTED,NAMESPACE); }
+    public static boolean isDecrypted(Message message) { return decrypted.containsKey(message); }
+    /** Only call after the MAM carrier and archive identity have been authenticated. */
+    public Message decryptArchived(AccountJid account, Message message) {
+        if (!containsEncrypted(message)) return message;
+        try {
+            Session session = session(account);
+            session.initialize();
+            OmemoElement element = message.getExtension(OmemoElement.NAME_ENCRYPTED,NAMESPACE);
+            synchronized (session.manager) { return session.materialize(message,session.manager.decrypt(message.getFrom().asBareJid(),element)); }
+        } catch (InterruptedException e) { Thread.currentThread().interrupt(); return null;
+        } catch (Exception e) { return null; } // Preserve existing local history on replay or missing old keys.
+    }
+    public Snapshot devices(AccountJid account, UserJid user) throws Exception {
+        Session session = session(account); session.initialize();
+        List<Device> devices = new ArrayList<>();
+        synchronized (session.manager) {
+            BareJid peer = user.getJid().asBareJid();
+            session.manager.requestDeviceListUpdateFor(peer);
+            session.manager.requestDeviceListUpdateFor(session.manager.getOwnJid());
+            addDevices(session,peer,devices);
+            if (!peer.equals(session.manager.getOwnJid())) addDevices(session,session.manager.getOwnJid(),devices);
+            return new Snapshot(session.manager.getDeviceId(),session.manager.getOwnFingerprint().toString(),devices);
+        }
+    }
+    private static OmemoFingerprint cachedFingerprint(Session session,OmemoDevice device) throws Exception {
+        try { return INSTANCE.store().getFingerprint(session.manager.getOwnDevice(),device); }
+        catch (org.jivesoftware.smackx.omemo.exceptions.NoIdentityKeyException missing) { return null; }
+    }
+    private static void addDevices(Session session, BareJid jid, List<Device> target) throws Exception {
+        for (OmemoDevice device : session.manager.getDevicesOf(jid)) {
+            if (device.equals(session.manager.getOwnDevice())) continue;
+            OmemoFingerprint published=OmemoIdentityResolver.fetch(session.connection,device);
+            OmemoFingerprint stored=cachedFingerprint(session,device);
+            boolean changed=stored!=null&&!stored.equals(published);
+            if(changed) {
+                session.trust.setTrust(device,stored,TrustState.untrusted);
+                if(session.trust.getTrust(device,published)==TrustState.trusted)session.trust.setTrust(device,published,TrustState.undecided);
+            }
+            target.add(new Device(device,published,session.trust.getTrust(device,published),changed));
+        }
+        Collections.sort(target,(a,b) -> a.address.toString().compareTo(b.address.toString()));
+    }
+    public void setTrust(AccountJid account, Device device, boolean trusted) throws Exception {
+        Session session = session(account);
+        synchronized (session.manager) {
+            // Re-fetch the actual published bundle, not Smack's cached fingerprint.
+            if (!device.fingerprint.equals(OmemoIdentityResolver.fetch(session.connection,device.address)))
+                throw new IOException("Device identity changed; refresh and verify its new fingerprint.");
+            OmemoFingerprint previous=cachedFingerprint(session,device.address);
+            if(previous!=null && !previous.equals(device.fingerprint))session.trust.setTrust(device.address,previous,TrustState.untrusted);
+            if(!trusted) {session.trust.setTrust(device.address,device.fingerprint,TrustState.untrusted);return;}
+            if(previous==null || !previous.equals(device.fingerprint)) {
+                session.manager.rebuildSessionWith(device.address);
+                OmemoFingerprint actual=session.manager.getFingerprint(device.address);
+                if(!device.fingerprint.equals(actual)) {
+                    if(actual!=null)session.trust.setTrust(device.address,actual,TrustState.undecided);
+                    throw new IOException("Device identity changed during session creation; no trust was transferred.");
+                }
+            }
+            session.trust.setTrust(device.address,device.fingerprint,TrustState.trusted);
+        }
+    }
+    public static final class Snapshot {
+        public final int deviceId; public final String fingerprint; public final List<Device> devices;
+        Snapshot(int deviceId,String fingerprint,List<Device> devices) { this.deviceId=deviceId; this.fingerprint=fingerprint; this.devices=Collections.unmodifiableList(devices); }
+    }
+    public static final class Device {
+        public final OmemoDevice address; public final OmemoFingerprint fingerprint; public final TrustState trust; public final boolean changed;
+        Device(OmemoDevice address,OmemoFingerprint fingerprint,TrustState trust,boolean changed) { this.address=address;this.fingerprint=fingerprint;this.trust=trust;this.changed=changed; }
+    }
+    /** Stop retaining a connection after an account resource/transport is rebuilt. */
+    public void detach(XMPPConnection connection) {
+        final Session old;
+        synchronized (this) {
+            old=connections.remove(connection);
+            if(old!=null) {
+                old.stopped=true;
+                if(accounts.get(accountKey(old.item.getAccount()))==old) accounts.remove(accountKey(old.item.getAccount()));
+            }
+        }
+        if(old!=null) synchronized(old.manager) { old.manager.stopStanzaAndPEPListeners(); }
+    }
+    @Override public void onAccountRemoved(com.xabber.android.data.account.AccountItem account) {
+        Application.getInstance().runInBackground(() -> detach(account.getConnection()));
+    }
+    @Override public void onWipe() {
+        final List<Session> sessions;
+        final EncryptedOmemoStore existing;
+        synchronized(this) {
+            terminal=true;
+            sessions=new ArrayList<>(connections.values());
+            existing=store;
+        }
+        for(Session session:sessions) synchronized(session.manager) { session.manager.stopStanzaAndPEPListeners(); session.ready=false; }
+        if(existing!=null) existing.wipe();
+        else new EncryptedOmemoStore(Application.getInstance()).wipe();
+        synchronized(this) { connections.clear();accounts.clear();required.clear();pendingRequired.clear();decrypted.clear(); }
+    }
+
+    private final class Session {
+        final ConnectionItem item; final XMPPConnection connection; final OmemoManager manager; volatile boolean ready; volatile boolean stopped; volatile String lastError;
+        final OmemoTrustCallback trust;
+        Session(ConnectionItem item,OmemoManager manager) {
+            this.item=item;this.connection=item.getConnection();this.manager=manager;
+            trust=new OmemoTrustCallback() {
+                private String key(OmemoDevice d,OmemoFingerprint fingerprint) {
+                    return "trust/"+encode(accountKey(item.getAccount()))+"/"+encode(d.getJid().toString())+"/"+d.getDeviceId()+"/"+encode(fingerprint.toString());
+                }
+                @Override public TrustState getTrust(OmemoDevice device,OmemoFingerprint fingerprint) {
+                    try {
+                        byte[] value=store().read(key(device,fingerprint));
+                        if(value==null) return TrustState.undecided;
+                        return TrustState.valueOf(new String(value,StandardCharsets.US_ASCII));
+                    } catch(Exception e) { throw new StorageSecurityException("Device trust could not be authenticated; sending is blocked"); }
+                }
+                @Override public void setTrust(OmemoDevice device,OmemoFingerprint fingerprint,TrustState state) {
+                    try { store().write(key(device,fingerprint),state.name().getBytes(StandardCharsets.US_ASCII)); }
+                    catch(IOException e) { throw new StorageSecurityException("Device trust could not be stored; sending is blocked"); }
+                }
+            };
+        }
+        void initialize() throws Exception {
+            synchronized(manager) {
+                if(terminal || stopped || Application.getInstance().isClosing()) throw new IOException("OMEMO is closing");
+                if(ready) return;
+                manager.initialize();
+                store().markInitialized(manager.getOwnDevice());
+                ready=true; lastError=null;
+            }
+        }
+        Message materialize(Message original,OmemoMessage.Received content) {
+            if(terminal || stopped || Application.getInstance().isClosing()) return null;
+            if(content.isKeyTransportMessage() || original.getFrom()==null || !original.getFrom().asBareJid().equals(content.getSenderDevice().getJid())) return null;
+            final TrustState trustState;
+            try { trustState=trust.getTrust(content.getSenderDevice(),content.getSendersFingerprint()); }
+            catch(StorageSecurityException e) { return null; }
+            if(trustState==TrustState.untrusted) return null;
+            // Never interpret unauthenticated attachments, references, markup or actions
+            // from the cleartext envelope as content authenticated by OMEMO.
+            Message result=OmemoEnvelope.incoming(original,
+                    (trustState==TrustState.trusted ? "" : "[OMEMO: device fingerprint not verified]\n")+content.getBody());
+            decrypted.put(result,trustState==TrustState.trusted);
+            return result;
+        }
+    }
+}

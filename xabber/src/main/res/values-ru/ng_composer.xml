@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ng_composer_omemo_required">OMEMO обязательно</string>
+    <string name="ng_composer_omemo_detail">Только текст · Проверьте устройства</string>
+    <string name="ng_composer_plain">Без сквозного шифрования</string>
+    <string name="ng_composer_plain_detail">Нажмите, чтобы защитить исходящие сообщения</string>
+    <string name="ng_composer_otr_verified">OTR · Отпечаток проверен</string>
+    <string name="ng_composer_otr_encrypted">OTR · Отпечаток не проверен</string>
+    <string name="ng_composer_otr_required">OTR обязательно</string>
+    <string name="ng_composer_otr_required_detail">Ожидание защищённого сеанса OTR</string>
+    <string name="ng_composer_otr_finished">Сеанс OTR завершён</string>
+    <string name="ng_composer_otr_finished_detail">Проверьте защиту перед отправкой</string>
+    <string name="ng_composer_otr_detail">OMEMO в этом чате не обязательно</string>
+    <string name="ng_composer_open_devices">Настройки OMEMO и отпечатки устройств</string>
+    <string name="ng_composer_send_omemo">Отправить с обязательным шифрованием OMEMO</string>
+    <string name="ng_composer_send_plain">Отправить без сквозного шифрования</string>
+    <string name="ng_composer_send_otr">Отправить через OTR</string>
+    <string name="ng_composer_files_unavailable">Шифрование вложений пока не поддерживается. В этом чате через OMEMO отправляется только текст.</string>
+</resources>

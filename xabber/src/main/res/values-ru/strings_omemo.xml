@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="omemo_title">Устройства OMEMO</string>
+    <string name="omemo_close">Закрыть</string>
+    <string name="omemo_explanation">Сквозное шифрование текста в личной переписке. Проверьте отпечаток каждого активного устройства по другому доверенному каналу связи. Поддерживается прежний OMEMO (eu.siacs.conversations.axolotl). OMEMO 2, шифрование файлов и групп пока не поддерживаются.</string>
+    <string name="omemo_required">Требовать OMEMO в этом чате</string>
+    <string name="omemo_loading">Проверяем устройства…</string>
+    <string name="omemo_refresh">Обновить список устройств</string>
+    <string name="omemo_disable_title">Отключить обязательное шифрование?</string>
+    <string name="omemo_disable_warning">Новые сообщения смогут отправляться без сквозного шифрования. Уже поставленные в очередь сообщения OMEMO останутся защищёнными: отправка открытым текстом для них запрещена.</string>
+    <string name="omemo_disable">Отключить</string>
+    <string name="omemo_storage_error">Не удалось сохранить настройку. Действующая защита сохранена.</string>
+    <string name="omemo_refresh_error">Не удалось получить устройства. Подключите аккаунт и проверьте поддержку PEP сервером. Сообщения с обязательным OMEMO остаются неотправленными.</string>
+    <string name="omemo_device_count">Других активных устройств: %1$d. Перед отправкой необходимо проверить каждое из них.</string>
+    <string name="omemo_own_device">Это устройство · %1$d</string>
+    <string name="omemo_compare_own">Собеседник должен сравнить этот отпечаток с отпечатком вашего устройства в своём клиенте.</string>
+    <string name="omemo_trusted">Отпечаток проверен</string>
+    <string name="omemo_undecided">Отпечаток не проверен · отправка заблокирована</string>
+    <string name="omemo_blocked">Доверие отозвано · отправка заблокирована</string>
+    <string name="omemo_remove_trust">Отозвать доверие</string>
+    <string name="omemo_verify">Проверить отпечаток</string>
+    <string name="omemo_verified">Отпечаток совпадает</string>
+    <string name="omemo_no_devices">Другие устройства OMEMO не найдены. Попросите собеседника включить совместимый OMEMO и обновите список.</string>
+    <string name="omemo_verify_warning">Сравните этот отпечаток с собеседником по другому доверенному каналу связи. Подтверждайте только точное совпадение. Новый или изменённый ключ требует повторной проверки.</string>
+    <string name="omemo_remove_warning">Сообщения этого устройства будут игнорироваться. Пока оно активно, исходящие сообщения OMEMO будут оставаться заблокированными.</string>
+    <string name="omemo_trust_error">Не удалось сохранить доверие или ключ изменился. Обновите список и проверьте актуальный отпечаток.</string>
+    <string name="omemo_identity_changed">Это устройство опубликовало другой ключ. Проверьте новый отпечаток. Для старых архивных сообщений могут понадобиться прежние ключи сеанса.</string>
+</resources>

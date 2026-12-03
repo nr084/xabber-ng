@@ -1,0 +1,16 @@
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 1970-01-01 00:00:00.000
+  package: org.xabber.ng
+    Historical Process Exit for uid=10230
+        ApplicationExitInfo #0:
+          timestamp=2026-12-02 23:06:32.099 pid=3004 realUid=10230 packageUid=10230 definingUid=10230 user=0 startSeq=48
+          process=org.xabber.ng reason=6 (ANR) subreason=34 (BIND APPLICATION ANR) status=0
+          importance=400 pss=0.00 rss=0.00 state=empty trace=/data/system/procexitstore/anr_2026-12-02-23-06-23-761.gz
+          description=bg anr: Process ProcessRecord{6de7b5e 3004:org.xabber.ng/u0a230} failed to complete startup
+          anrInfo=AnrInfo(anrId=1088073492, anrType=10, timeoutMillis=0, isUserPerceptible=false)
+        ApplicationExitInfo #1:
+          timestamp=2026-12-02 23:04:33.956 pid=1944 realUid=10230 packageUid=10230 definingUid=10230 user=0 startSeq=23
+          process=org.xabber.ng reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=0.00 state=empty trace=null
+          description=stop org.xabber.ng due to start instr
+          anrInfo=AnrInfo(anrId=-472849409, anrType=10, timeoutMillis=0, isUserPerceptible=false)

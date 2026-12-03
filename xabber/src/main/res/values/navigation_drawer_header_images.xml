@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <array name="navigation_drawer_header_images">
+        <item>@drawable/ng_drawer_background</item>
+        <item>@drawable/ng_drawer_background</item>
+        <item>@drawable/ng_drawer_background</item>
+        <item>@drawable/ng_drawer_background</item>
+        <item>@drawable/ng_drawer_background</item>
+        <item>@drawable/ng_drawer_background</item>
+        <item>@drawable/ng_drawer_background</item>
+        <item>@drawable/ng_drawer_background</item>
+        <item>@drawable/ng_drawer_background</item>
+        <item>@drawable/ng_drawer_background</item>
+        <item>@drawable/ng_drawer_background</item>
+        <item>@drawable/ng_drawer_background</item>
+        <item>@drawable/ng_drawer_background</item>
+        <item>@drawable/ng_drawer_background</item>
+        <item>@drawable/ng_drawer_background</item>
+        <item>@drawable/ng_drawer_background</item>
+        <item>@drawable/ng_drawer_background</item>
+    </array>
+</resources>

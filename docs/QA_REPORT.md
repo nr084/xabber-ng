@@ -1,0 +1,133 @@
+# Отчёт проверки xabber-ng 0.1.0-alpha01
+
+Дата: **3 декабря 2026 года**. Проверялся вариант **openProdDebug**.
+Это отчёт об исполненных проверках, а не утверждение о полной XMPP-совместимости
+или независимый аудит криптографии.
+
+## Подтверждённые результаты
+
+| Проверка | Результат |
+|---|---|
+| Gradle wrapper 9.6.0 | Distribution скачан штатным wrapper, SHA-256 проверен wrapper |
+| Основной APK | `assembleOpenProdDebug` — PASS |
+| Unit tests | **67 tests / 15 suites; 0 failures, 0 errors, 0 skipped** |
+| Instrumentation APK | `assembleOpenProdDebugAndroidTest` — PASS |
+| Установка на Android API 37.2 | Основной и тестовый APK: `adb install` — Success; x86_64, `PAGE_SIZE=16384` |
+| Instrumented tests на эмуляторе | **Не пройдены:** процессы завершены до начала тестовых методов, см. ниже |
+| Первый запуск UI | Отрисован `LoadActivity`; полный сценарий первого входа пока не подтверждён |
+| Android Lint | **0 errors/fatal, 1833 warnings, 1 hint** |
+| Подпись APK | `apksigner verify` — PASS, APK Signature Scheme v2 |
+| ZIP alignment | `zipalign -c -P 16 -v 4` — PASS |
+| ELF alignment | Все PT_LOAD сегменты Realm JNI имеют alignment ≥16384 и совместимые offsets |
+| Native ABI | arm64-v8a, armeabi-v7a, x86, x86_64; `.so` лежат без сжатия |
+| Установочный ID / label | `org.xabber.ng` / `xabber-ng` |
+| Manifest SDK | min SDK 26, target SDK 37; compile SDK 37.2 |
+| Прямое выполнение wrapper | `./scripts/verify.sh --stacktrace` — BUILD SUCCESSFUL |
+
+Точная конфигурация: Microsoft OpenJDK 21.0.13.1, Java 17 source/target,
+Gradle 9.6.0, AGP 9.4.0, Android SDK Platform 37.2, Build Tools 37.0.0.
+Финальный build завершился успешно за 1 мин 45 с. Это время инкрементального прогона,
+не benchmark холодной сборки.
+
+## Unit tests
+
+| Набор | Пройдено | Ошибок |
+|---|---:|---:|
+| `CustomDomainVerifierTest` | 3 | 0 |
+| `OmemoEnvelopeTest` | 5 | 0 |
+| `RefFileTest` | 2 | 0 |
+| `RefMediaTest` | 1 | 0 |
+| `ReferencesManagerTest` | 9 | 0 |
+| `ReferencesProviderTest` | 10 | 0 |
+| `SessionsProviderTest` | 2 | 0 |
+| `XTokenProviderTest` | 1 | 0 |
+| `SerialExecutorTest` | 2 | 0 |
+| `SealedDataTest` | 9 | 0 |
+| `AttachmentStorageTest` | 4 | 0 |
+| `PlaintextUploadGuardTest` | 4 | 0 |
+| `TransferPolicyTest` | 5 | 0 |
+| `LocalNetworkAccessTest` | 4 | 0 |
+| `MessageTrustTest` | 6 | 0 |
+
+Тесты проверяют в том числе AEAD tampering/AAD, отказ небезопасных TLS names,
+контекст аккаунта и адресата в receipts/carbons/MAM, XML unknown-child handling,
+очистку OMEMO envelope, последовательность очереди, safe filenames, HTTPS slot
+headers и запрет plaintext upload после изменения обязательной политики.
+Robolectric применяется к тестам Android HTML/Pair, а parser tests используют
+реальный JVM StAX. Dummy returnValues для Android methods не включались.
+
+## Lint и технический долг
+
+Исправлены все ошибки текущего настроенного lint-прогона без создания baseline,
+скрывающего новые ошибки. В конфигурации явно отключены `MissingTranslation` и
+`InvalidPackage`; остальные найденные ошибки не подавлялись глобально.
+Оставшиеся предупреждения включают legacy RTL layout, unused resources,
+accessibility descriptions, typography и deprecated APIs. Их число не выдается
+за ноль. Trust-all warnings в Smack/BC относятся к классам зависимостей;
+приложение использует обязательную системную проверку цепочки и имени сервера.
+
+Устаревший Realm Gradle plugin ещё требует `android.newDsl=false`; Gradle сообщает
+о deprecated APIs перед Gradle 10. RxJava 1 и часть старых Android Views остаются.
+Release/R8 и публикация в магазине в этой поставке не проверялись.
+
+## Запуск и интеграция
+
+Основной и тестовый APK установлены на **Android 17 QPR2 / API 37.2,
+x86_64, 16 КБ**: обе команды установки вернули `Success`, Package Manager
+показал оба пакета, `getconf PAGE_SIZE` вернул `16384`.
+
+Доступный стенд работает через программную эмуляцию TCG, без KVM. Два запуска
+`am instrument` завершились сообщением `Process crashed` **до результатов
+первого тестового метода**. История завершения Android показывает:
+
+- При 2 ГБ RAM: `LOW_MEMORY`, status 9.
+- При 3 ГБ RAM: `ANR / BIND APPLICATION ANR`, `failed to complete startup`.
+
+Это **неуспешные прогоны**, а не два пройденных теста. Исключение/assertion
+самого теста не получены. Журнал показывает очень медленную верификацию классов
+ART, в том числе в AndroidX Test; результаты этого стенда не дают оценки
+производительности на телефоне и не позволяют объявить приложение полностью
+проверенным во время работы.
+
+При обычном запуске завершился `Application.onCreate`, отрисован собственный
+экран `LoadActivity`, запущен foreground service и продолжилась фоновая загрузка
+Smack providers. Переход через весь первый запуск, ввод аккаунта и чат пока
+не подтверждены. `am start -W` сообщил timeout; это не записано как успешный
+полный UI smoke test. Последнее наблюдение показало системный диалог
+`System UI isn't responding`; дальнейший прогон на этом стенде остановлен.
+Сырые результаты, причины завершения и снимки экрана сохранены в
+`docs/validation/`.
+
+Не выполнена живая проверка XMPP-обмена между двумя устройствами/клиентами,
+OMEMO identity rotation на реальном сервере, MAM после переустановки, переходов
+между сетями и длительной работы в Doze. Нет результатов физического устройства.
+Описание реализации и ограничений находится в `PROTOCOL.md` и `SECURE_STORAGE.md`.
+
+## Подпись и целостность
+
+APK **debuggable**, подписан тестовым Android Debug key, а не production key
+владельца проекта. Это устанавливаемая alpha для проверки. Для публичного релиза
+нужны постоянная закрытая подпись, отдельный release build и интеграционные проверки.
+Приватные ключи подписи в source ZIP не входят.
+
+APK SHA-256:
+
+```text
+81f28b26c21076a875f9faa24a51eb7066e308ac0b45d72abe03f9a0ab1d976b
+```
+
+Размер APK: **61633010 bytes**. Машинные данные и вывод подписи лежат в
+`docs/validation/`. Итоговые SHA-256 файлов поставки публикуются отдельно в
+`SHA256SUMS.txt`.
+
+## Повторение проверок
+
+```sh
+./scripts/verify.sh
+./gradlew --no-daemon :xabber:connectedOpenProdDebugAndroidTest
+```
+
+Вторая команда требует готовое подключённое Android-устройство/эмулятор.
+`REALM_DISABLE_ANALYTICS=true` задаётся wrapper до Gradle. Для IDE/system Gradle
+нужно задать эту переменную самостоятельно; settings.gradle прервёт build, если
+analytics opt-out/CI/offline mode отсутствуют.

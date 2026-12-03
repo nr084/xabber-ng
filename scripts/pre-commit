@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+
+blocked=0
+ignored=$(git ls-files --cached --ignored --exclude-standard)
+if [ -n "$ignored" ]; then
+    printf 'Blocked ignored files in the Git index:\n%s\n' "$ignored" >&2
+    blocked=1
+fi
+
+pattern='-----BEGIN ([A-Z]+ )*PRIVATE KEY-----|AIza[0-9A-Za-z_-]{35}|(AKIA|ASIA)[A-Z0-9]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[baprs]-[A-Za-z0-9-]{15,}'
+if git grep --cached -IlE -e "$pattern" -- . ':!scripts/pre-commit'; then
+    printf 'Blocked possible credentials in the Git index. Review the paths above.\n' >&2
+    blocked=1
+else
+    status=$?
+    if [ "$status" -ne 1 ]; then exit "$status"; fi
+fi
+exit "$blocked"

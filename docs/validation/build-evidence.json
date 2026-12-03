@@ -1,0 +1,327 @@
+{
+  "date": "2026-12-03",
+  "version": "0.1.0-alpha01",
+  "variant": "openProdDebug",
+  "build": "BUILD SUCCESSFUL",
+  "command": "./scripts/verify.sh --stacktrace",
+  "compile_sdk": "37.2",
+  "target_sdk": 37,
+  "min_sdk": 26,
+  "unit_suites": [
+    {
+      "name": "com.xabber.android.data.connection.CustomDomainVerifierTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.xabber.android.data.extension.omemo.OmemoEnvelopeTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.xabber.android.data.extension.references.RefFileTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.xabber.android.data.extension.references.RefMediaTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.xabber.android.data.extension.references.ReferencesManagerTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.xabber.android.data.extension.references.ReferencesProviderTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.xabber.android.data.extension.xtoken.SessionsProviderTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.xabber.android.data.extension.xtoken.XTokenProviderTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.xabber.android.data.message.SerialExecutorTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.xabber.android.data.security.SealedDataTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.xabber.android.service.AttachmentStorageTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.xabber.android.service.PlaintextUploadGuardTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.xabber.android.service.TransferPolicyTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.xabber.android.utils.LocalNetworkAccessTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.xabber.xmpp.security.MessageTrustTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "unit_totals": {
+    "tests": 67,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "lint": {
+    "Warning": 1833,
+    "Hint": 1
+  },
+  "lint_warning_counts": {
+    "InconsistentArrays": 7,
+    "ScrollViewSize": 4,
+    "ApplySharedPref": 5,
+    "CustomViewStyleable": 1,
+    "DefaultLocale": 9,
+    "DuplicateIncludedIds": 5,
+    "ExifInterface": 2,
+    "SimpleDateFormat": 2,
+    "UnusedAttribute": 7,
+    "InflateParams": 11,
+    "RedundantLabel": 1,
+    "UseSwitchCompatOrMaterialCode": 3,
+    "UseSwitchCompatOrMaterialXml": 4,
+    "VectorRaster": 1,
+    "GradleDependency": 1,
+    "NewerVersionAvailable": 6,
+    "PrivateResource": 1,
+    "Deprecated": 5,
+    "UseCompatLoadingForColorStateLists": 2,
+    "UseCompatLoadingForDrawables": 28,
+    "UseCompatTextViewDrawableXml": 14,
+    "MissingQuantity": 5,
+    "Typos": 8,
+    "PluralsCandidate": 6,
+    "StringFormatCount": 12,
+    "UnusedQuantity": 1,
+    "TrustAllX509TrustManager": 3,
+    "WakelockTimeout": 1,
+    "NotifyDataSetChanged": 23,
+    "ObsoleteLayoutParam": 7,
+    "ObsoleteSdkInt": 62,
+    "UseCompoundDrawables": 5,
+    "VectorPath": 2,
+    "ViewHolder": 1,
+    "DisableBaselineAlignment": 8,
+    "InefficientWeight": 3,
+    "NestedWeights": 11,
+    "Overdraw": 48,
+    "UnusedResources": 358,
+    "UselessParent": 11,
+    "RedundantNamespace": 26,
+    "UnusedNamespace": 1,
+    "TypographyEllipsis": 140,
+    "IconXmlAndPng": 2,
+    "MonochromeLauncherIcon": 1,
+    "IconDipSize": 2,
+    "IconLocation": 25,
+    "IconDuplicates": 3,
+    "ButtonOrder": 4,
+    "ButtonStyle": 7,
+    "TextFields": 24,
+    "SmallSp": 13,
+    "AlwaysShowAction": 3,
+    "Autofill": 54,
+    "ButtonCase": 1,
+    "ClickableViewAccessibility": 7,
+    "ContentDescription": 155,
+    "LabelFor": 7,
+    "SetTextI18n": 9,
+    "HardcodedText": 89,
+    "RelativeOverlap": 7,
+    "RtlSymmetry": 46,
+    "RtlHardcoded": 513
+  },
+  "apk_sha256": "81f28b26c21076a875f9faa24a51eb7066e308ac0b45d72abe03f9a0ab1d976b",
+  "apk_size_bytes": 61633010,
+  "runtime_instrumentation": {
+    "status": "not_passed",
+    "test_methods_reported": 0,
+    "attempts": [
+      {
+        "guest_memory_mib": 2048,
+        "reported_result": "Process crashed",
+        "android_exit_reason": "LOW_MEMORY",
+        "android_exit_status": 9
+      },
+      {
+        "guest_memory_mib": 3072,
+        "reported_result": "Process crashed",
+        "android_exit_reason": "ANR",
+        "android_exit_subreason": "BIND APPLICATION ANR"
+      }
+    ],
+    "environment": {
+      "emulator": "37.3.10",
+      "api": "37.2",
+      "abi": "x86_64",
+      "page_size_bytes": 16384,
+      "hardware_acceleration": false
+    },
+    "installation": {
+      "app": "Success",
+      "test_apk": "Success"
+    },
+    "ui": "LoadActivity rendered; complete onboarding not confirmed; am start -W timed out",
+    "emulator_ui_status": "System UI isn't responding dialog observed; complete onboarding not confirmed"
+  },
+  "native_16k": [
+    {
+      "file": "lib/arm64-v8a/librealm-jni.so",
+      "uncompressed": true,
+      "segments": [
+        {
+          "align": 16384,
+          "offset": 0,
+          "virtual_address": 0,
+          "passes_16k": true
+        },
+        {
+          "align": 16384,
+          "offset": 7965552,
+          "virtual_address": 7981936,
+          "passes_16k": true
+        },
+        {
+          "align": 16384,
+          "offset": 8480544,
+          "virtual_address": 8513312,
+          "passes_16k": true
+        }
+      ],
+      "passes": true
+    },
+    {
+      "file": "lib/armeabi-v7a/librealm-jni.so",
+      "uncompressed": true,
+      "segments": [
+        {
+          "align": 16384,
+          "offset": 0,
+          "virtual_address": 0,
+          "passes_16k": true
+        },
+        {
+          "align": 16384,
+          "offset": 5467840,
+          "virtual_address": 5484224,
+          "passes_16k": true
+        },
+        {
+          "align": 16384,
+          "offset": 5734688,
+          "virtual_address": 5767456,
+          "passes_16k": true
+        }
+      ],
+      "passes": true
+    },
+    {
+      "file": "lib/x86/librealm-jni.so",
+      "uncompressed": true,
+      "segments": [
+        {
+          "align": 16384,
+          "offset": 0,
+          "virtual_address": 0,
+          "passes_16k": true
+        },
+        {
+          "align": 16384,
+          "offset": 8896720,
+          "virtual_address": 8913104,
+          "passes_16k": true
+        },
+        {
+          "align": 16384,
+          "offset": 9162464,
+          "virtual_address": 9195232,
+          "passes_16k": true
+        }
+      ],
+      "passes": true
+    },
+    {
+      "file": "lib/x86_64/librealm-jni.so",
+      "uncompressed": true,
+      "segments": [
+        {
+          "align": 16384,
+          "offset": 0,
+          "virtual_address": 0,
+          "passes_16k": true
+        },
+        {
+          "align": 16384,
+          "offset": 9275424,
+          "virtual_address": 9291808,
+          "passes_16k": true
+        },
+        {
+          "align": 16384,
+          "offset": 9801504,
+          "virtual_address": 9834272,
+          "passes_16k": true
+        }
+      ],
+      "passes": true
+    }
+  ]
+}

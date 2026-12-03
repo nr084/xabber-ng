@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- New xabber-ng resources. SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ng_welcome_title">Ваши разговоры.\nВаш выбор.</string>
+    <string name="ng_welcome_description">Подключите Jabber / XMPP-аккаунт и общайтесь в открытой сети.</string>
+    <string name="ng_welcome_feature_accounts">Ваш сервер, ваш аккаунт</string>
+    <string name="ng_welcome_feature_accounts_detail">Используйте свой XMPP-адрес. Добавляйте другие аккаунты, когда они понадобятся.</string>
+    <string name="ng_welcome_feature_chat">Всё общение в одном месте</string>
+    <string name="ng_welcome_feature_chat_detail">Личные сообщения, групповые чаты и обмен файлами.</string>
+    <string name="ng_add_account">Добавить XMPP-аккаунт</string>
+    <string name="ng_learn_xmpp">Что такое XMPP?</string>
+    <string name="ng_settings">Настройки</string>
+    <string name="ng_preview_label">ПРЕДВАРИТЕЛЬНАЯ ВЕРСИЯ</string>
+    <string name="ng_preview_description">Независимое продолжение Xabber. Обновление части функций ещё продолжается.</string>
+    <string name="ng_cannot_open_link">Нет приложения для открытия этой ссылки.</string>
+    <string name="ng_about_description">xabber-ng — независимое продолжение Xabber для Android с открытым исходным кодом. Клиент подключается к серверам Jabber / XMPP и сохраняет свободу выбора провайдера.</string>
+    <string name="ng_about_upstream_title">На основе Xabber</string>
+    <string name="ng_about_upstream_description">Исходный Android-клиент создан Redsolution и участниками проекта Xabber. Их код, переводы и сведения об авторских правах сохранены. Этот форк не является официальным релизом Redsolution.</string>
+    <string name="ng_about_source">Исходники оригинального Xabber</string>
+    <string name="ng_about_license_title">Открытые лицензии</string>
+    <string name="ng_about_license_description">Исходный код приложения: GNU GPL версии 3. Для части унаследованной графики и переводов действует CC BY-NC-SA согласно исходному файлу LICENSE. Оригинальные знаки Xabber и Redsolution принадлежат их владельцам. Иконка xabber-ng создана заново для этого форка.</string>
+    <string name="ng_about_release_title">Версия для тестирования</string>
+    <string name="ng_about_release_description">В архиве исходников находятся инструкция по сборке, список возможностей, изменений и известных ограничений. Эта версия не заявляет полной поддержки всех стандартов XMPP.</string>
+    <string name="ng_account_intro">Вход на ваш сервер</string>
+    <string name="ng_account_description">Введите полный XMPP-адрес, например name@example.org, и пароль от аккаунта на сервере.</string>
+    <string name="ng_tls_required">Требуется шифрование и проверка сертификата сервера.</string>
+    <string name="ng_account_help">Нужен аккаунт? Сначала зарегистрируйтесь у XMPP-провайдера, затем вернитесь сюда для входа.</string>
+    <string name="ng_jid_label">XMPP-адрес</string>
+    <string name="ng_back">Назад</string>
+</resources>

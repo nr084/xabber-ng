@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ng_connecting_notification">Подключение к вашим XMPP-аккаунтам</string>
+    <string name="ng_transfer_channel">Передача файлов</string>
+    <string name="ng_transfer_notification">Передача вложения</string>
+    <string name="ng_notification_title">Будьте на связи</string>
+    <string name="ng_notification_permission">Разрешите уведомления, чтобы xabber-ng сообщал о новых сообщениях, когда приложение находится в фоне.</string>
+    <string name="ng_notification_allow">Продолжить</string>
+    <string name="ng_notification_later">Позже</string>
+    <string name="ng_local_network_title">Подключение к локальному серверу</string>
+    <string name="ng_local_network_permission">Вы указали собственный XMPP-сервер. Если он находится в домашней или рабочей сети, Android 17 требует разрешение на доступ к локальной сети. Разрешите доступ, если используете локальный сервер.</string>
+    <string name="ng_push_unavailable">Push-доставка: недоступна в этой сборке; сообщения поступают по постоянному XMPP-соединению</string>
+    <string name="ng_vendor_account_unavailable">Используйте XMPP-аккаунт напрямую. Облачные аккаунты Xabber в xabber-ng не используются.</string>
+    <string name="ng_storage_title">Ваши данные защищены</string>
+    <string name="ng_storage_explanation">xabber-ng не удалось открыть зашифрованное хранилище. База и ключи сохранены. Подключения приостановлены, чтобы не изменять ваши данные.</string>
+    <string name="ng_storage_instructions">Разблокируйте устройство, остановите xabber-ng в настройках Android и откройте снова. Если проблема остаётся, сохраните приложение и его данные для восстановления. Не очищайте хранилище и не удаляйте приложение: это может безвозвратно удалить ключ шифрования.</string>
+    <string name="ng_storage_settings">Открыть настройки приложения</string>
+    <string name="ng_storage_close">Закрыть</string>
+    <string name="ng_omemo_devices_menu">Устройства OMEMO</string>
+    <string name="ng_wipe_failed">Полное удаление данных не завершено. Закройте приложение и повторите попытку, прежде чем передавать устройство другому человеку.</string>
+    <string name="ng_export_saved">История чата сохранена в выбранный документ.</string>
+    <string name="ng_export_failed">Не удалось экспортировать историю чата. Проверьте выбранное место и повторите попытку.</string>
+    <string name="ng_export_name_required">Введите имя файла</string>
+</resources>

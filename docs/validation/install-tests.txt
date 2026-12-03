@@ -1,0 +1,3 @@
+/workspace/scratch/ecdcbac6c24f/deliverables/xabber-ng-0.1.0-alpha01-androidTest.apk: 1 file pushed, 0 skipped. 154.0 MB/s (400266 bytes in 0.002s)
+Performing Push Install
+Success

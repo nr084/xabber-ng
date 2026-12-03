@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- API 31 splash attributes extend the shared themes without changing API 26–30. -->
+<resources>
+    <style name="Theme" parent="Base.XabberNg.Light">
+        <item name="android:windowSplashScreenBackground">@color/ng_icon_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ng_logo</item>
+    </style>
+
+    <style name="ThemeDark" parent="Base.ThemeDark">
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground">@color/ng_icon_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ng_logo</item>
+    </style>
+</resources>

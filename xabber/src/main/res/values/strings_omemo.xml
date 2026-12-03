@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="omemo_title">OMEMO devices</string>
+    <string name="omemo_close">Close</string>
+    <string name="omemo_explanation">End-to-end encryption for one-to-one text. Verify every active device fingerprint over another trusted channel. This version supports legacy OMEMO (eu.siacs.conversations.axolotl); OMEMO 2, encrypted files and group chats are not supported.</string>
+    <string name="omemo_required">Require OMEMO in this chat</string>
+    <string name="omemo_loading">Checking devices…</string>
+    <string name="omemo_refresh">Refresh device list</string>
+    <string name="omemo_disable_title">Turn off required encryption?</string>
+    <string name="omemo_disable_warning">New messages can be sent without end-to-end encryption. Messages already queued with OMEMO will remain protected and will never fall back to plaintext.</string>
+    <string name="omemo_disable">Turn off</string>
+    <string name="omemo_storage_error">Encryption policy could not be saved. Existing protection remains in effect.</string>
+    <string name="omemo_refresh_error">Could not load devices. Connect this account and check server support for PEP. Messages requiring OMEMO remain unsent.</string>
+    <string name="omemo_device_count">%1$d other active devices. Every device must be verified before sending.</string>
+    <string name="omemo_own_device">This device · %1$d</string>
+    <string name="omemo_compare_own">Let your contact compare this fingerprint with the one shown for your device in their client.</string>
+    <string name="omemo_trusted">Fingerprint verified</string>
+    <string name="omemo_undecided">Fingerprint not verified · sending blocked</string>
+    <string name="omemo_blocked">Trust removed · sending blocked</string>
+    <string name="omemo_remove_trust">Remove trust</string>
+    <string name="omemo_verify">Verify fingerprint</string>
+    <string name="omemo_verified">Fingerprint matches</string>
+    <string name="omemo_no_devices">No other OMEMO device was found. Ask your contact to enable compatible OMEMO, then refresh.</string>
+    <string name="omemo_verify_warning">Compare this exact fingerprint with your contact over another trusted channel. Confirm only if it matches. A new or changed identity requires a new verification.</string>
+    <string name="omemo_remove_warning">Messages from this device will be ignored. Outgoing OMEMO messages will remain blocked while it is active.</string>
+    <string name="omemo_trust_error">Trust could not be saved, or the identity changed. Refresh the list and verify the current fingerprint.</string>
+    <string name="omemo_identity_changed">This device published a different identity. Verify the new fingerprint. Old archived messages may require the previous session keys.</string>
+</resources>
