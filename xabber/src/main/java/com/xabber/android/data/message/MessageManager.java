@@ -125,7 +125,12 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
         return instance;
     }
 
+    public static final String REPLY_NAMESPACE = "urn:xmpp:reply:0";
+
     private MessageManager() {
+        org.jivesoftware.smack.XMPPConnectionRegistry.addConnectionCreationListener(connection ->
+                org.jivesoftware.smackx.disco.ServiceDiscoveryManager.getInstanceFor(connection)
+                        .addFeature(REPLY_NAMESPACE));
         chats = new NestedMap<>();
 
         mucPrivateChatRequestProvider = new EntityNotificationProvider<>
@@ -265,14 +270,18 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
      * @param text
      */
     public void sendMessage(AccountJid account, UserJid user, String text) {
+        sendMessage(account, user, text, null, null);
+    }
+
+    public void sendMessage(AccountJid account, UserJid user, String text, String replyId, String replyTo) {
         AbstractChat chat = getOrCreateChat(account, user);
-        sendMessage(text, chat);
+        sendMessage(text, chat, replyId, replyTo);
 
         // stop grace period
         AccountManager.getInstance().stopGracePeriod(account);
     }
 
-    private void sendMessage(final String text, final AbstractChat chat) {
+    private void sendMessage(final String text, final AbstractChat chat, String replyId, String replyTo) {
         // Capture intent at the user action, before Realm's asynchronous queue.
         final boolean requiredAtSend = chat.getType() == Message.Type.chat && !chat.isPrivateMucChat()
                 && !chat.isGroupchat() && OmemoSessions.getInstance().isRequired(chat.getAccount(),chat.getUser());
@@ -283,6 +292,8 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
                 if (Application.getInstance().isClosing()) return;
                 MessageItem newMessageItem = chat.createNewMessageItem(text);
                 if (newMessageItem == null) return;
+                newMessageItem.setReplyId(replyId);
+                newMessageItem.setReplyTo(replyTo);
                 newMessageItem.setOmemoRequired(newMessageItem.isOmemoRequired() || requiredAtSend);
                 realm.copyToRealm(newMessageItem);
                 if (chat.canSendMessage())
@@ -679,7 +690,7 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
         }
         if (!processed && stanza instanceof Message) {
             final Message message = (Message) stanza;
-            final String body = message.getBody();
+            final String body = HttpFileUploadManager.bodyIncludingFileMessages(message);
             if (body == null) {
                 return;
             }
@@ -795,7 +806,7 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
             if (chat == null) {
                 chat = createChat(account, companion);
             }
-            final String body = message.getBody();
+            final String body = HttpFileUploadManager.bodyIncludingFileMessages(message);
             if (body == null) {
                 return;
             }
@@ -879,7 +890,7 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
         if (processed) {
             return;
         }
-        final String body = message.getBody();
+        final String body = HttpFileUploadManager.bodyIncludingFileMessages(message);
         if (body == null) {
             return;
         }

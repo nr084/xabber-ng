@@ -33,8 +33,11 @@ import com.xabber.android.service.UploadService;
 
 import org.jivesoftware.smack.SmackException;
 import org.jivesoftware.smack.XMPPConnection;
+import org.jivesoftware.smack.XMPPConnectionRegistry;
 import org.jivesoftware.smack.XMPPException;
 import org.jivesoftware.smack.packet.Stanza;
+import org.jivesoftware.smack.packet.ExtensionElement;
+import org.jivesoftware.smack.packet.StandardExtensionElement;
 import org.jivesoftware.smackx.disco.ServiceDiscoveryManager;
 import org.jivesoftware.smackx.xdata.FormField;
 import org.jivesoftware.smackx.mediaelement.element.MediaElement;
@@ -45,7 +48,6 @@ import org.jxmpp.jid.Jid;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -58,11 +60,17 @@ import rx.subjects.PublishSubject;
 public class HttpFileUploadManager implements OnLoadListener, OnAccountRemovedListener {
 
     private static final String LOG_TAG = HttpFileUploadManager.class.getSimpleName();
+    public static final String OOB_NAMESPACE = "jabber:x:oob";
 
     private static HttpFileUploadManager instance;
     private Map<BareJid, Jid> uploadServers = new ConcurrentHashMap<>();
     private PublishSubject<ProgressData> progressSubscribe = PublishSubject.create();
     private boolean isUploading;
+
+    private HttpFileUploadManager() {
+        XMPPConnectionRegistry.addConnectionCreationListener(connection ->
+                ServiceDiscoveryManager.getInstanceFor(connection).addFeature(OOB_NAMESPACE));
+    }
 
     public static HttpFileUploadManager getInstance() {
         if (instance == null) {
@@ -82,7 +90,9 @@ public class HttpFileUploadManager implements OnLoadListener, OnAccountRemovedLi
 
     @Override
     public void onAccountRemoved(AccountItem accountItem) {
-        removeFromRealm(accountItem.getAccount().getFullJid().asBareJid());
+        BareJid account = accountItem.getAccount().getFullJid().asBareJid();
+        uploadServers.remove(account);
+        removeFromRealm(account);
     }
 
     public boolean isFileUploadSupported(AccountJid account) {
@@ -205,17 +215,20 @@ public class HttpFileUploadManager implements OnLoadListener, OnAccountRemovedLi
 
         List<DomainBareJid> services;
         try {
-            services = discoManager.findServices(org.jivesoftware.smackx.httpfileupload.element.SlotRequest.NAMESPACE, true, true);
+            services = discoManager.findServices(org.jivesoftware.smackx.httpfileupload.element.SlotRequest.NAMESPACE, true, false);
         } catch (ClassCastException e) {
-            services = Collections.emptyList();
             LogManager.exception(this, e);
+            return;
         }
 
-        if (!services.isEmpty()) {
+        BareJid bareAccount = account.getFullJid().asBareJid();
+        if (services.isEmpty()) {
+            if (uploadServers.remove(bareAccount) != null) removeFromRealm(bareAccount);
+        } else {
             final DomainBareJid uploadServerUrl = services.get(0);
             LogManager.i(this, "Http file upload server: " + uploadServerUrl);
-            uploadServers.put(account.getFullJid().asBareJid(), uploadServerUrl);
-            saveOrUpdateToRealm(account.getFullJid().asBareJid(), uploadServerUrl);
+            uploadServers.put(bareAccount, uploadServerUrl);
+            saveOrUpdateToRealm(bareAccount, uploadServerUrl);
         }
     }
 
@@ -266,6 +279,46 @@ public class HttpFileUploadManager implements OnLoadListener, OnAccountRemovedLi
         return type == null ? "application/octet-stream" : type;
     }
 
+    public static String bodyIncludingFileMessages(org.jivesoftware.smack.packet.Message message) {
+        String text = message.getBody();
+        if (!message.hasExtension("file-sharing", "urn:xmpp:sfs:0")) return text;
+        RealmList<Attachment> files = parseFileMessage(message);
+        if (files.isEmpty()) return text;
+        if (text == null) return "";
+        java.util.Set<String> urls = new java.util.HashSet<>();
+        for (Attachment file : files) urls.add(file.getFileUrl());
+        String namespace = "urn:xmpp:fallback:0";
+        for (ExtensionElement extension : message.getExtensions("fallback", namespace)) {
+            if (extension instanceof com.xabber.android.data.message.MessageFallback)
+                extension = ((com.xabber.android.data.message.MessageFallback) extension).element;
+            if (!(extension instanceof StandardExtensionElement)) continue;
+            StandardExtensionElement fallback = (StandardExtensionElement) extension;
+            if (!"urn:xmpp:sfs:0".equals(fallback.getAttributeValue("for"))) continue;
+            for (StandardExtensionElement body : fallback.getElements()) {
+                if (!"body".equals(body.getElementName()) || !namespace.equals(body.getNamespace())) continue;
+                String first = body.getAttributeValue("start");
+                String last = body.getAttributeValue("end");
+                int start = 0;
+                int end = text.length();
+                if (first != null || last != null) {
+                    if (first == null || last == null) continue;
+                    try {
+                        start = text.offsetByCodePoints(0, Integer.parseInt(first));
+                        end = text.offsetByCodePoints(0, Integer.parseInt(last));
+                    } catch (NumberFormatException | IndexOutOfBoundsException ignored) {
+                        continue;
+                    }
+                }
+                if (end <= start) continue;
+                String[] links = text.substring(start, end).trim().split("\\s+");
+                if (urls.containsAll(java.util.Arrays.asList(links))) {
+                    return text.substring(0, start) + text.substring(end);
+                }
+            }
+        }
+        return text;
+    }
+
     public static RealmList<Attachment> parseFileMessage(Stanza packet) {
         RealmList<Attachment> attachments = new RealmList<>();
 
@@ -291,7 +344,72 @@ public class HttpFileUploadManager implements OnLoadListener, OnAccountRemovedLi
                 }
             }
         }
+        java.util.Set<String> knownUrls = new java.util.HashSet<>();
+        for (Attachment attachment : attachments) knownUrls.add(attachment.getFileUrl());
+        for (ExtensionElement extension : packet.getExtensions("file-sharing", "urn:xmpp:sfs:0")) {
+            if (!(extension instanceof StandardExtensionElement)) continue;
+            Attachment file = readSharedFile((StandardExtensionElement) extension);
+            if (file != null && knownUrls.add(file.getFileUrl())) attachments.add(file);
+        }
+        for (ExtensionElement extension : packet.getExtensions("x", OOB_NAMESPACE)) {
+            if (!(extension instanceof StandardExtensionElement)) continue;
+            StandardExtensionElement child = ((StandardExtensionElement) extension).getFirstElement("url", OOB_NAMESPACE);
+            if (child == null) continue;
+            String url = child.getText();
+            if (url == null || !knownUrls.add(url)) continue;
+            Uri uri = Uri.parse(url);
+            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null) continue;
+            String name = uri.getLastPathSegment();
+            if (name == null || name.isEmpty() || name.contains("/") || name.contains("\\")
+                    || name.equals(".") || name.equals("..")) continue;
+            Attachment attachment = new Attachment();
+            attachment.setFileUrl(url);
+            attachment.setTitle(name);
+            attachment.setMimeType(getMimeType(name));
+            attachment.setIsImage(FileManager.isImageUrl(url));
+            attachments.add(attachment);
+        }
         return attachments;
+    }
+
+    private static Attachment readSharedFile(StandardExtensionElement sharing) {
+        StandardExtensionElement metadata = sharing.getFirstElement("file", "urn:xmpp:file:metadata:0");
+        StandardExtensionElement sources = sharing.getFirstElement("sources", "urn:xmpp:sfs:0");
+        if (metadata == null || sources == null) return null;
+        for (StandardExtensionElement source : sources.getElements()) {
+            if (!"url-data".equals(source.getElementName())
+                    || !"http://jabber.org/protocol/url-data".equals(source.getNamespace())) continue;
+            String url = source.getAttributeValue("target");
+            if (url == null) continue;
+            Uri uri = Uri.parse(url);
+            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null) continue;
+            String name = metadataText(metadata, "name");
+            if (name == null || name.isEmpty()) name = uri.getLastPathSegment();
+            if (name == null || name.isEmpty() || name.contains("/") || name.contains("\\")
+                    || name.equals(".") || name.equals("..") || name.indexOf(0) >= 0) continue;
+            Attachment attachment = new Attachment();
+            attachment.setFileUrl(url);
+            attachment.setTitle(name);
+            String mime = metadataText(metadata, "media-type");
+            attachment.setMimeType(mime == null || mime.isEmpty() ? getMimeType(name) : mime);
+            attachment.setIsImage(attachment.getMimeType().startsWith("image/"));
+            String size = metadataText(metadata, "size");
+            if (size != null) {
+                try {
+                    long bytes = Long.parseLong(size);
+                    if (bytes >= 0) attachment.setFileSize(bytes);
+                } catch (NumberFormatException ignored) {
+                    // The size is optional. The source remains usable without it.
+                }
+            }
+            return attachment;
+        }
+        return null;
+    }
+
+    private static String metadataText(StandardExtensionElement metadata, String name) {
+        StandardExtensionElement child = metadata.getFirstElement(name, metadata.getNamespace());
+        return child == null ? null : child.getText();
     }
 
     private static Attachment refMediaToAttachment(RefMedia media) {

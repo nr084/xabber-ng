@@ -54,6 +54,7 @@ import org.greenrobot.eventbus.EventBus;
 import org.jivesoftware.smack.SmackException;
 import org.jivesoftware.smack.StanzaListener;
 import org.jivesoftware.smack.packet.Message;
+import org.jivesoftware.smack.packet.StandardExtensionElement;
 import org.jivesoftware.smack.packet.Message.Type;
 import org.jivesoftware.smack.packet.Stanza;
 import org.jivesoftware.smack.util.StringUtils;
@@ -598,19 +599,37 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
         message.setThread(threadId);
         if (stanzaId != null) message.setStanzaId(stanzaId);
 
-        StringBuilder builder = new StringBuilder(body);
+        final String sharing = "urn:xmpp:sfs:0";
+        StringBuilder builder = new StringBuilder(body == null ? "" : body);
+        int captionLength = builder.codePointCount(0, builder.length());
         for (Attachment attachment : attachments) {
-            StringBuilder rowBuilder = new StringBuilder();
-            if (builder.length() > 0) rowBuilder.append("\n");
-            rowBuilder.append(attachment.getFileUrl());
-
-            int begin = getSizeOfEncodedChars(builder.toString());
-            builder.append(rowBuilder);
-            ReferenceElement reference = ReferencesManager.createMediaReferences(attachment,
-                    begin, getSizeOfEncodedChars(builder.toString()) - 1);
-            message.addExtension(reference);
+            if (builder.length() > 0) builder.append('\n');
+            builder.append(attachment.getFileUrl());
+            StandardExtensionElement.Builder file = StandardExtensionElement.builder("file", "urn:xmpp:file:metadata:0");
+            if (attachment.getMimeType() != null) file.addElement("media-type", attachment.getMimeType());
+            if (attachment.getTitle() != null) file.addElement("name", attachment.getTitle());
+            if (attachment.getFileSize() != null) file.addElement("size", attachment.getFileSize().toString());
+            if (attachment.getImageWidth() != null) file.addElement("width", attachment.getImageWidth().toString());
+            if (attachment.getImageHeight() != null) file.addElement("height", attachment.getImageHeight().toString());
+            StandardExtensionElement source = StandardExtensionElement.builder("url-data", "http://jabber.org/protocol/url-data")
+                    .addAttribute("target", attachment.getFileUrl()).build();
+            message.addExtension(StandardExtensionElement.builder("file-sharing", sharing)
+                    .addElement(file.build())
+                    .addElement(StandardExtensionElement.builder("sources", sharing).addElement(source).build()).build());
+            message.addExtension(StandardExtensionElement.builder("x", HttpFileUploadManager.OOB_NAMESPACE)
+                    .addElement("url", attachment.getFileUrl()).build());
         }
 
+        if (!attachments.isEmpty()) {
+            String fallback = "urn:xmpp:fallback:0";
+            StandardExtensionElement.Builder range = StandardExtensionElement.builder("body", fallback);
+            if (captionLength > 0) {
+                range.addAttribute("start", Integer.toString(captionLength));
+                range.addAttribute("end", Integer.toString(builder.codePointCount(0, builder.length())));
+            }
+            message.addExtension(StandardExtensionElement.builder("fallback", fallback)
+                    .addAttribute("for", sharing).addElement(range.build()).build());
+        }
         message.setBody(builder);
         return message;
     }
@@ -736,6 +755,11 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
         }
         String text = requireOmemo ? messageItem.getText() : prepareText(messageItem.getText());
         messageItem.setEncrypted(!requireOmemo && OTRManager.getInstance().isEncrypted(text));
+        if (messageItem.getReplyId() != null && (requireOmemo || messageItem.isEncrypted())) {
+            messageItem.setError(true);
+            messageItem.setErrorDescription(Application.getInstance().getString(com.xabber.android.R.string.ng_reply_encrypted));
+            return false;
+        }
         Long timestamp = messageItem.getTimestamp();
 
         Date currentTime = new Date(System.currentTimeMillis());
@@ -781,6 +805,12 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
 
         } else if (text != null) {
             message = createMessagePacket(text, messageItem.getStanzaId());
+            if (messageItem.getReplyId() != null && !requireOmemo && !messageItem.isEncrypted()) {
+                StandardExtensionElement.Builder reply = StandardExtensionElement.builder("reply", MessageManager.REPLY_NAMESPACE)
+                        .addAttribute("id", messageItem.getReplyId());
+                if (messageItem.getReplyTo() != null) reply.addAttribute("to", messageItem.getReplyTo());
+                message.addExtension(reply.build());
+            }
         }
 
         if (message != null) {

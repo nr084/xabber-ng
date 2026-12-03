@@ -62,6 +62,12 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
     private static final int PERMISSIONS_REQUEST_CAMERA = 23;
     private static final int PERMISSIONS_REQUEST_DOWNLOAD_FILE = 24;
 
+    private static final int REQUEST_MICROPHONE = 26;
+    private android.media.MediaRecorder voiceRecorder;
+    private File voiceFile;
+    private AlertDialog voiceDialog;
+    private AlertDialog playbackDialog;
+
     private int clickedAttachmentPos;
     private String clickedMessageUID;
     private String currentPicturePath;
@@ -168,6 +174,10 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
                 else Toast.makeText(getActivity(), R.string.no_permission_to_read_files, Toast.LENGTH_SHORT).show();
                 break;
 
+            case REQUEST_MICROPHONE:
+                if (PermissionsRequester.isPermissionGranted(grantResults) && isAdded() && !requireActivity().isFinishing()) startVoiceRecording();
+                else if (isAdded()) Toast.makeText(requireContext(), R.string.ng_voice_permission, Toast.LENGTH_SHORT).show();
+                break;
             case PERMISSIONS_REQUEST_CAMERA:
                 if (PermissionsRequester.isPermissionGranted(grantResults))
                     startCamera();
@@ -285,6 +295,68 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
                 PERMISSIONS_REQUEST_CAMERA)) startCamera();
     }
 
+    @Override public void onVoiceClick() {
+        if (requireContext().checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED) startVoiceRecording();
+        else requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQUEST_MICROPHONE);
+    }
+
+    private void startVoiceRecording() {
+        if (voiceRecorder != null) return;
+        AccountJid recordingAccount = account;
+        UserJid recordingUser = user;
+        try {
+            voiceFile = File.createTempFile("voice-", ".m4a", requireContext().getCacheDir());
+            voiceRecorder = new android.media.MediaRecorder();
+            voiceRecorder.setAudioSource(android.media.MediaRecorder.AudioSource.MIC);
+            voiceRecorder.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4);
+            voiceRecorder.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC);
+            voiceRecorder.setAudioSamplingRate(44100);
+            voiceRecorder.setAudioEncodingBitRate(64000);
+            voiceRecorder.setOutputFile(voiceFile.getPath());
+            voiceRecorder.prepare();
+            voiceRecorder.start();
+            voiceDialog = new AlertDialog.Builder(requireContext())
+                    .setTitle(R.string.ng_recording_voice)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.ng_send_voice, (dialog, which) -> {
+                        if (!recordingAccount.equals(account) || !recordingUser.equals(user)) return;
+                        try {
+                            voiceRecorder.stop();
+                            uploadFile(voiceFile.getPath());
+                            voiceFile = null;
+                        } catch (RuntimeException error) { showVoiceError(); }
+                    }).create();
+            voiceDialog.setOnDismissListener(dialog -> releaseVoiceRecording());
+            voiceDialog.show();
+        } catch (java.io.IOException | RuntimeException error) {
+            releaseVoiceRecording();
+            showVoiceError();
+        }
+    }
+
+    private void showVoiceError() {
+        Toast.makeText(requireContext(), R.string.ng_voice_error, Toast.LENGTH_SHORT).show();
+    }
+
+    private void releaseVoiceRecording() {
+        if (voiceRecorder != null) voiceRecorder.release();
+        voiceRecorder = null;
+        if (voiceFile != null) voiceFile.delete();
+        voiceFile = null;
+        voiceDialog = null;
+    }
+
+    @Override public void onStop() {
+        if (voiceDialog != null) {
+            voiceDialog.setOnDismissListener(null);
+            voiceDialog.dismiss();
+        }
+        releaseVoiceRecording();
+        if (playbackDialog != null) playbackDialog.dismiss();
+        super.onStop();
+    }
+
     /** Forwarded Listener */
 
     @Override
@@ -391,6 +463,39 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
         Toast.makeText(getActivity(), R.string.toast_link_copied, Toast.LENGTH_SHORT).show();
     }
 
+    private void playAudioAttachment(File file) {
+        if (playbackDialog != null) playbackDialog.dismiss();
+        android.media.MediaPlayer player = new android.media.MediaPlayer();
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.ng_play_audio)
+                .setMessage(file.getName())
+                .setNegativeButton(android.R.string.cancel, null).create();
+        try (java.io.FileInputStream input = new java.io.FileInputStream(file)) {
+            player.setAudioAttributes(new android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build());
+            player.setDataSource(input.getFD());
+            dialog.setOnDismissListener(ignored -> {
+                player.release();
+                if (playbackDialog == dialog) playbackDialog = null;
+            });
+            player.setOnPreparedListener(ready -> { if (dialog.isShowing()) ready.start(); });
+            player.setOnCompletionListener(done -> dialog.dismiss());
+            player.setOnErrorListener((failed, what, extra) -> {
+                dialog.dismiss();
+                if (isAdded()) Toast.makeText(requireContext(), R.string.toast_could_not_open_file, Toast.LENGTH_SHORT).show();
+                return true;
+            });
+            playbackDialog = dialog;
+            dialog.show();
+            player.prepareAsync();
+        } catch (java.io.IOException | RuntimeException error) {
+            if (dialog.isShowing()) dialog.dismiss();
+            else player.release();
+            Toast.makeText(requireContext(), R.string.toast_could_not_open_file, Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private void openFileOrDownload(String messageUID, int attachmentPosition) {
         MessageItem messageItem = MessageDatabaseManager.getInstance().getRealmUiThread().where(MessageItem.class)
                 .equalTo(MessageItem.Fields.UNIQUE_ID, messageUID).findFirst();
@@ -417,6 +522,11 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
                     return;
                 }
 
+                String mime = attachment.getMimeType();
+                if ((mime != null && mime.startsWith("audio/")) || file.getName().endsWith(".m4a")) {
+                    playAudioAttachment(file);
+                    return;
+                }
                 Intent i = new Intent(Intent.ACTION_VIEW);
                 String path = attachment.getFilePath();
                 i.setDataAndType(FileProvider.getUriForFile(getActivity(),

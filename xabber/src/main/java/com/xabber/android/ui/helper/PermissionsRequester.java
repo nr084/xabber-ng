@@ -22,7 +22,8 @@ public class PermissionsRequester {
 
     public static boolean offerNotificationPermission(Activity activity) {
         if (Build.VERSION.SDK_INT < 33 || activity.isFinishing()
-                || AccountManager.getInstance().getEnabledAccounts().isEmpty()
+                  || (!(activity instanceof com.xabber.android.ui.activity.AccountAddActivity)
+                      && AccountManager.getInstance().getEnabledAccounts().isEmpty())
                 || checkPermission(Manifest.permission.POST_NOTIFICATIONS)) return false;
         SharedPreferences preferences = activity.getSharedPreferences("ng_permission_prompts", Context.MODE_PRIVATE);
         if (preferences.getBoolean("notifications_offered", false)) return false;

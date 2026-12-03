@@ -143,4 +143,11 @@
 
     </LinearLayout>
 
+    <Button
+        android:id="@+id/attach_voice_button"
+        style="@style/NgTextButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:text="@string/ng_record_voice" />
 </LinearLayout>

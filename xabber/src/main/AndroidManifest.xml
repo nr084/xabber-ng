@@ -30,6 +30,8 @@
         android:name="android.hardware.camera"
         android:required="false" />
 
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -70,16 +72,20 @@
         <activity android:name=".ui.activity.OmemoDevicesActivity" android:exported="false" />
 
 
+        <activity android:name=".ui.activity.CrashRecoveryLauncher" android:exported="true"
+            android:process=":diagnostics" android:taskAffinity="org.xabber.ng.diagnostics"
+            android:excludeFromRecents="true" android:label="@string/ng_launcher_label"
+            android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <activity
             android:exported="true" android:name=".ui.activity.ContactListActivity"
             android:label="@string/ng_launcher_label"
             android:icon="@mipmap/ic_launcher"
             android:launchMode="singleTop">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
 
@@ -431,6 +437,8 @@
                 android:value="com.xabber.android.ui.activity.AccountActivity" />
         </activity>
 
+        <service android:name=".service.ReleaseCheckJob" android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <service android:name=".service.XabberService" android:exported="false"
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"

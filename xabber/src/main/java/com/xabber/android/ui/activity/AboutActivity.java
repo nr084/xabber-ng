@@ -84,6 +84,8 @@ public class AboutActivity extends ManagedActivity {
                 .setText(getString(R.string.ng_about_build_date, buildDate));
         findViewById(R.id.about_home).setOnClickListener(v -> open(getString(R.string.ng_homepage_url)));
         findViewById(R.id.about_update).setOnClickListener(v -> checkForUpdate());
+        if (savedInstanceState == null && com.xabber.android.service.ReleaseCheckJob.REVIEW.equals(getIntent().getAction()))
+            checkForUpdate();
         findViewById(R.id.about_github).setOnClickListener(v -> open("https://github.com/redsolution/xabber-android"));
     }
 

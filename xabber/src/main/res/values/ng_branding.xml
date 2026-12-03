@@ -110,4 +110,26 @@
     <string name="ng_upload_foreground">Open Xabber-NG to start this upload.</string>
     <string name="ng_upload_cancelled">Upload cancelled.</string>
     <string name="ng_system_app_name" translatable="false">Xabber</string>
+    <string name="ng_upload_server_limit">Your upload service accepts files up to %1$s. Choose a smaller file.</string>
+    <string name="ng_upload_attachment_failed">Could not upload this attachment securely. Check your connection and upload service.</string>
+    <string name="ng_record_voice">Record voice message</string>
+    <string name="ng_recording_voice">Recording voice message…</string>
+    <string name="ng_send_voice">Send recording</string>
+    <string name="ng_voice_permission">Allow microphone access to record voice messages.</string>
+    <string name="ng_voice_error">Could not save the recording. Try recording again.</string>
+    <string name="ng_play_audio">Playing audio</string>
+    <string name="ng_voice_message">Voice message</string>
+    <string name="ng_retry_audio">Download failed. Tap to retry.</string>
+    <string name="ng_contact_oob">Supports file links (XEP-0066)</string>
+    <string name="ng_reply_original">Go to original message</string>
+    <string name="ng_reply_action">Reply</string>
+    <string name="ng_reply_encrypted">Encrypted replies are not available yet.</string>
+    <string name="ng_reactions">Reactions</string>
+    <string name="ng_reaction_failed">Could not send reactions</string>
+    <string name="ng_peer_audio">Device supports audio calls</string>
+    <string name="ng_peer_video">Device supports video calls</string>
+    <string name="ng_peer_av">Device supports audio and video calls</string>
+    <string name="ng_last_crash">Previous Xabber crash</string>
+    <string name="ng_retry_launch">Open Xabber</string>
+    <string name="ng_auto_theme">Auto (system theme)</string>
 </resources>

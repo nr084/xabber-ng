@@ -77,6 +77,21 @@
             android:visibility="gone"
             android:textSize="@dimen/vcard_secondary_text"
             android:id="@+id/contact_info_item_secondary_forth_line" />
+        <TextView
+            android:id="@+id/contact_info_oob"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/ng_contact_oob"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="@dimen/vcard_secondary_text"
+            android:visibility="gone" />
+        <TextView
+            android:id="@+id/contact_info_media"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="@dimen/vcard_secondary_text"
+            android:visibility="gone" />
     </LinearLayout>
 
     <ImageView

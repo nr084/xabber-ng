@@ -52,7 +52,9 @@ public class BackpressureMessageSaver {
                         realm.executeTransactionAsync(new Realm.Transaction() {
                             @Override
                             public void execute(Realm realm) {
-                                realm.copyToRealm(messageItems);
+                                for (MessageItem item : messageItems) {
+                                    if (!isEchoOfOwnMessage(realm, item)) realm.copyToRealm(item);
+                                }
                             }
                         }, new Realm.Transaction.OnSuccess() {
                             @Override
@@ -74,4 +76,17 @@ public class BackpressureMessageSaver {
             });
     }
 
+    private static boolean isEchoOfOwnMessage(Realm realm, MessageItem item) {
+        if (!item.isIncoming() || item.getParentMessageId() != null || item.getStanzaId() == null
+                || item.getStanzaId().isEmpty() || item.getOriginalFrom() == null
+                || !item.getAccount().getFullJid().asBareJid().equals(item.getUser().getBareJid())) return false;
+        return realm.where(MessageItem.class)
+                .equalTo(MessageItem.Fields.ACCOUNT, item.getAccount().toString())
+                .equalTo(MessageItem.Fields.USER, item.getUser().toString())
+                .equalTo(MessageItem.Fields.ORIGINAL_FROM, item.getOriginalFrom())
+                .equalTo(MessageItem.Fields.STANZA_ID, item.getStanzaId())
+                .equalTo(MessageItem.Fields.INCOMING, false)
+                .isNull(MessageItem.Fields.PARENT_MESSAGE_ID)
+                .count() > 0;
+    }
 }

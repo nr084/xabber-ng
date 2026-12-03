@@ -1,33 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-
-    <path
-        android:fillColor="#fff"
-        android:fillType="evenOdd"
-        android:strokeWidth="1"
-        android:pathData="M13.4146471,22.5 L14.009222,22.5 C14.5490248,22.5 15,22.0522847 15,21.5
-C15,20.9438648 14.5564136,20.5 14.009222,20.5 L9.99077797,20.5 C9.45097518,20.5
-9,20.9477153 9,21.5 C9,22.0561352 9.44358641,22.5 9.99077797,22.5
-L10.5853529,22.5 C10.7912711,23.0825962 11.3468906,23.5 12,23.5 C12.6531094,23.5
-13.2087289,23.0825962 13.4146471,22.5 Z" />
-    <path
-        android:fillColor="#fff"
-        android:fillType="evenOdd"
-        android:strokeWidth="1"
-        android:pathData="M 9 17.75 L 15 17.75 Q 16 17.75 16 18.75 L 16 18.75 Q 16 19.75 15 19.75 L 9 19.75 Q 8 19.75 8 18.75 L 8 18.75 Q 8 17.75 9 17.75 Z" />
-    <path
-        android:fillColor="#fff"
-        android:fillType="evenOdd"
-        android:strokeWidth="1"
-        android:pathData="M17.5099945,14.8015103 L17.5099945,14.8000192 C19.0437712,13.3424727
-20,11.282906 20,9 C20,4.581722 16.418278,1 12,1 C7.581722,1 4,4.581722 4,9
-C4,11.282906 4.95622884,13.3424727 6.49000549,14.8000192 L6.49000549,14.8015163
-C6.80338616,15.10494 6.99861167,15.5296664 6.99998649,16 C7,16.5561352
-7.44565467,17 7.99539757,17 L16.0046024,17 C16.5443356,17 17,16.5522847 17,16
-C17.0013821,15.5296633 17.1966102,15.1049344 17.5099945,14.8015103
-L17.5099945,14.8015103 Z" />
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <!-- Keep the silhouette and the two screw threads distinct at status-bar size. -->
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+        android:pathData="M12,2.4 C7.95,2.4 4.7,5.48 4.7,9.3 C4.7,11.86 6.05,13.55 7.72,15.03 Q8.45,15.67 8.64,16.45 H15.36 Q15.56,15.65 16.28,15.03 C17.96,13.55 19.3,11.86 19.3,9.3 C19.3,5.48 16.05,2.4 12,2.4 Z M7.25,7.3 L8.6,5.55 L10.8,4.87 L10.4,6.45 L9.05,7.15 L9.35,8.35 L8.42,9.45 L7.15,8.9 Z M11.4,9.3 L13.05,8.48 L15.35,9.48 L15.02,11 L13.78,11.8 L12.88,14.23 L11.67,13.53 L11.15,11.73 L10.3,10.6 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M8.8,17.65 H15.2 V19.1 H8.8 Z M9.4,20.15 H14.6 L13.05,21.6 H10.95 Z" />
 </vector>

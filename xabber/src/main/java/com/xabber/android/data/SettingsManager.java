@@ -632,7 +632,9 @@ public class SettingsManager implements OnInitializedListener,
         } else if (Application.getInstance().getString(R.string.interface_theme_normal_value).equals(value)) {
             return InterfaceTheme.light;
         } else {
-            throw new IllegalStateException();
+            int mode = Application.getInstance().getResources().getConfiguration().uiMode;
+            return (mode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                    == android.content.res.Configuration.UI_MODE_NIGHT_YES ? InterfaceTheme.dark : InterfaceTheme.light;
         }
     }
 

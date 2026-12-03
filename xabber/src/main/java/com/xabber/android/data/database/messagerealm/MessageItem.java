@@ -217,6 +217,16 @@ public class MessageItem extends RealmObject {
     /** Message forwarding */
 
     private String originalStanza;
+    private String replyId;
+    private String reactions;
+    public String getReactions() { return reactions; }
+    public void setReactions(String value) { reactions = value; }
+    private String replyTo;
+
+    public String getReplyId() { return replyId; }
+    public void setReplyId(String id) { replyId = id; }
+    public String getReplyTo() { return replyTo; }
+    public void setReplyTo(String jid) { replyTo = jid; }
 
     /** If message was forwarded contains jid of original message author */
     private String originalFrom;

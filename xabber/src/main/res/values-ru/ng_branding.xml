@@ -46,4 +46,26 @@
     <string name="ng_upload_no_service">Не удалось найти сервис загрузки файлов для этого аккаунта.</string>
     <string name="ng_upload_foreground">Откройте Xabber-NG, чтобы начать загрузку.</string>
     <string name="ng_upload_cancelled">Загрузка отменена.</string>
+    <string name="ng_upload_server_limit">Сервис загрузки принимает файлы размером до %1$s. Выберите файл поменьше.</string>
+    <string name="ng_upload_attachment_failed">Не удалось безопасно загрузить вложение. Проверьте подключение и доступность сервиса загрузки.</string>
+    <string name="ng_record_voice">Записать голосовое сообщение</string>
+    <string name="ng_recording_voice">Идёт запись голоса…</string>
+    <string name="ng_send_voice">Отправить запись</string>
+    <string name="ng_voice_permission">Для записи голосовых сообщений разрешите доступ к микрофону.</string>
+    <string name="ng_voice_error">Не удалось сохранить запись. Попробуйте записать ещё раз.</string>
+    <string name="ng_play_audio">Воспроизведение аудио</string>
+    <string name="ng_voice_message">Голосовое сообщение</string>
+    <string name="ng_retry_audio">Ошибка скачивания. Нажмите, чтобы повторить.</string>
+    <string name="ng_contact_oob">Поддерживает ссылки на файлы (XEP-0066)</string>
+    <string name="ng_reply_original">Перейти к исходному сообщению</string>
+    <string name="ng_reply_action">Ответить</string>
+    <string name="ng_reply_encrypted">Ответы с шифрованием пока недоступны.</string>
+    <string name="ng_reactions">Реакции</string>
+    <string name="ng_reaction_failed">Не удалось отправить реакции</string>
+    <string name="ng_peer_audio">Устройство поддерживает аудиозвонки</string>
+    <string name="ng_peer_video">Устройство поддерживает видеозвонки</string>
+    <string name="ng_peer_av">Устройство поддерживает аудио- и видеозвонки</string>
+    <string name="ng_last_crash">Предыдущий сбой Xabber</string>
+    <string name="ng_retry_launch">Открыть Xabber</string>
+    <string name="ng_auto_theme">Авто (как в системе)</string>
 </resources>

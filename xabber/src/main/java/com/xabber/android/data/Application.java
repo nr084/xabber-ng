@@ -190,6 +190,7 @@ public class Application extends android.app.Application {
     @Override
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(base);
+        if (!LocalCrashReport.diagnosticProcess(base)) LocalCrashReport.install(base);
     }
 
     @NonNull
@@ -337,6 +338,9 @@ public class Application extends android.app.Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        if (LocalCrashReport.diagnosticProcess(this)) return;
+        if ("open".equals(BuildConfig.FLAVOR_destribution))
+            com.xabber.android.service.ReleaseCheckJob.schedule(this);
 
         if (BuildConfig.DEBUG) {
             /** Strict Mode */

@@ -40,7 +40,7 @@ import io.realm.annotations.RealmModule;
 
 public class MessageDatabaseManager {
     private static final String REALM_MESSAGE_DATABASE_NAME = "xabber.realm";
-    static final int REALM_MESSAGE_DATABASE_VERSION = 25;
+    static final int REALM_MESSAGE_DATABASE_VERSION = 27;
     private volatile RealmConfiguration realmConfiguration;
 
     private static MessageDatabaseManager instance;
@@ -399,6 +399,17 @@ public class MessageDatabaseManager {
                         if (oldVersion == 24) {
                             schema.get(MessageItem.class.getSimpleName())
                                     .addField(MessageItem.Fields.OMEMO_REQUIRED, boolean.class);
+                            oldVersion++;
+                        }
+
+                        if (oldVersion == 25) {
+                            schema.get(MessageItem.class.getSimpleName())
+                                    .addField("replyId", String.class)
+                                    .addField("replyTo", String.class);
+                            oldVersion++;
+                        }
+                        if (oldVersion == 26) {
+                            schema.get(MessageItem.class.getSimpleName()).addField("reactions", String.class);
                             oldVersion++;
                         }
 

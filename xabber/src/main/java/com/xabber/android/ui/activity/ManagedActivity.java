@@ -82,6 +82,10 @@ public abstract class ManagedActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         if (Build.VERSION.SDK_INT >= 35) {
             WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+            boolean light = com.xabber.android.data.SettingsManager.interfaceTheme()
+                    == com.xabber.android.data.SettingsManager.InterfaceTheme.light;
+            WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
+                    .setAppearanceLightStatusBars(light);
         }
     }
 
@@ -120,7 +124,9 @@ public abstract class ManagedActivity extends AppCompatActivity {
         EventBus.getDefault().register(this);
         ActivityManager.getInstance().onResume(this);
         super.onResume();
-        if (this instanceof ContactListActivity || this instanceof AccountActivity) {
+        if (this instanceof AccountAddActivity) {
+            PermissionsRequester.offerNotificationPermission(this);
+        } else if (this instanceof ContactListActivity || this instanceof AccountActivity) {
             if (!PermissionsRequester.offerNotificationPermission(this)) {
                 PermissionsRequester.offerLocalNetworkPermission(this);
             }

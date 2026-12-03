@@ -179,12 +179,14 @@ public class RegularChat extends AbstractChat {
             if (OmemoSessions.containsEncrypted(message)) return true;
             if (message.getType() == Message.Type.error)
                 return true;
+            if (message.getType() == Message.Type.chat && MessageReactions.receive(account, user, message, false))
+                return true;
 
             MUCUser mucUser = MUCUser.from(message);
             if (mucUser != null && mucUser.getInvite() != null)
                 return true;
 
-            String text = message.getBody();
+            String text = HttpFileUploadManager.bodyIncludingFileMessages(message);
             if (text == null)
                 return true;
 
@@ -203,7 +205,7 @@ public class RegularChat extends AbstractChat {
             boolean omemoDecrypted = OmemoSessions.isDecrypted(message);
             boolean encrypted = omemoDecrypted || OTRManager.getInstance().isEncrypted(text);
 
-            if (!isCarbons && !omemoDecrypted) {
+            if (!isCarbons && !omemoDecrypted && !text.isEmpty()) {
                 try {
                     text = OTRManager.getInstance().transformReceiving(account, user, text);
                 } catch (OtrException e) {
@@ -238,7 +240,7 @@ public class RegularChat extends AbstractChat {
             if (forwardComment != null) text = forwardComment;
 
             // System message received.
-            if ((text == null || text.trim().equals("")) && (forwardIds == null || forwardIds.isEmpty()))
+            if ((text == null || text.trim().equals("")) && (forwardIds == null || forwardIds.isEmpty()) && attachments.isEmpty())
                 return true;
 
             // modify body with references
@@ -276,7 +278,7 @@ public class RegularChat extends AbstractChat {
         final Jid fromJid = message.getFrom();
         Resourcepart resource = null;
         if (fromJid != null) resource = fromJid.getResourceOrNull();
-        String text = message.getBody();
+        String text = HttpFileUploadManager.bodyIncludingFileMessages(message);
         if (text == null) return null;
 
         boolean encrypted = OTRManager.getInstance().isEncrypted(text);

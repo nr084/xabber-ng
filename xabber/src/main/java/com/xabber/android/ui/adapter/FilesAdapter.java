@@ -50,11 +50,17 @@ public class FilesAdapter extends RecyclerView.Adapter<FilesAdapter.FileViewHold
         holder.attachmentId = attachment.getUniqueId();
 
         // set file icon
-        holder.tvFileName.setText(attachment.getTitle());
+        FileCategory category = FileCategory.determineFileCategory(attachment.getMimeType());
+        String title = attachment.getTitle();
+        holder.audio = category == FileCategory.audio || (title != null && title.endsWith(".m4a"));
+        holder.audioAvailable = attachment.getFilePath() != null;
+        boolean voice = holder.audio && title != null && title.startsWith("voice-") && title.endsWith(".m4a");
+        holder.tvFileName.setText(voice ? holder.itemView.getResources().getString(R.string.ng_voice_message) : title);
         Long size = attachment.getFileSize();
-        holder.tvFileSize.setText(FileUtils.byteCountToDisplaySize(size != null ? size : 0));
+        holder.tvFileSize.setVisibility(size == null ? View.GONE : View.VISIBLE);
+        holder.tvFileSize.setText(size == null ? null : FileUtils.byteCountToDisplaySize(size));
         holder.ivFileIcon.setImageResource(attachment.getFilePath() != null
-                ? getFileIconByCategory(FileCategory.determineFileCategory(attachment.getMimeType()))
+                ? (holder.audio ? R.drawable.ng_play_audio : getFileIconByCategory(category))
                 : R.drawable.ic_download);
 
         holder.itemView.setOnClickListener(new View.OnClickListener() {
@@ -85,7 +91,7 @@ public class FilesAdapter extends RecyclerView.Adapter<FilesAdapter.FileViewHold
             }
         });
 
-        holder.showProgress(false);
+        holder.restoreProgress();
     }
 
     @Override public void onViewAttachedToWindow(FileViewHolder holder) {
@@ -135,6 +141,8 @@ public class FilesAdapter extends RecyclerView.Adapter<FilesAdapter.FileViewHold
 
         private CompositeSubscription subscriptions = new CompositeSubscription();
         String attachmentId;
+        boolean audio;
+        boolean audioAvailable;
 
         final TextView tvFileName;
         final TextView tvFileSize;
@@ -155,6 +163,15 @@ public class FilesAdapter extends RecyclerView.Adapter<FilesAdapter.FileViewHold
             subscriptions.clear();
         }
 
+        private void restoreProgress() {
+            DownloadManager.ProgressData active = DownloadManager.getInstance().activeProgress(attachmentId);
+            if (active == null) {
+                updateAudioIcon();
+                showProgress(false);
+            }
+            else setUpProgress(active);
+        }
+
         public void subscribeForDownloadProgress() {
             subscriptions.clear();
             subscriptions.add(DownloadManager.getInstance().subscribeForProgress()
@@ -164,20 +181,35 @@ public class FilesAdapter extends RecyclerView.Adapter<FilesAdapter.FileViewHold
                         setUpProgress(progressData);
                     }
                 }).subscribe());
+            restoreProgress();
         }
 
         private void setUpProgress(DownloadManager.ProgressData progressData) {
             if (progressData != null && java.util.Objects.equals(progressData.getAttachmentId(), attachmentId)) {
                 if (progressData.isCompleted()) {
+                    audioAvailable = true;
+                    updateAudioIcon();
                     showProgress(false);
                 } else if (progressData.getError() != null) {
                     showProgress(false);
+                    updateAudioIcon();
                     listener.onDownloadError(progressData.getError());
                 } else {
                     progressBar.setProgress(progressData.getProgress());
                     showProgress(true);
                 }
-            } else showProgress(false);
+            }
+        }
+
+        private void updateAudioIcon() {
+            if (!audio) {
+                ivFileIcon.setContentDescription(null);
+                return;
+            }
+            boolean failed = !audioAvailable && DownloadManager.getInstance().hasFailed(attachmentId);
+            ivFileIcon.setImageResource(audioAvailable ? R.drawable.ng_play_audio
+                    : failed ? R.drawable.ng_audio_error : R.drawable.ic_download);
+            ivFileIcon.setContentDescription(failed ? itemView.getResources().getString(R.string.ng_retry_audio) : null);
         }
 
         private void showProgress(boolean show) {

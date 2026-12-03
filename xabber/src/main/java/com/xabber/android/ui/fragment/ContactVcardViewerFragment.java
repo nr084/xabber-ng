@@ -27,6 +27,7 @@ import com.xabber.android.data.entity.BaseEntity;
 import com.xabber.android.data.entity.UserJid;
 import com.xabber.android.data.extension.capability.CapabilitiesManager;
 import com.xabber.android.data.extension.capability.ClientInfo;
+import com.xabber.android.data.extension.httpfileupload.HttpFileUploadManager;
 import com.xabber.android.data.extension.vcard.OnVCardListener;
 import com.xabber.android.data.extension.vcard.VCardManager;
 import com.xabber.android.data.log.LogManager;
@@ -388,7 +389,23 @@ public class ContactVcardViewerFragment extends Fragment implements OnContactCha
 
             View resourceView = inflater.inflate(R.layout.item_contact_info, xmppItems, false);
 
-            resourceView.findViewById(R.id.contact_info_item_secondary);
+            CapabilitiesManager caps = CapabilitiesManager.getInstance();
+            if (presence.isAvailable() && fromJid.hasResource()
+                    && caps.isFeatureSupported(fromJid, "urn:xmpp:jingle:1")
+                    && caps.isFeatureSupported(fromJid, "urn:xmpp:jingle:apps:rtp:1")) {
+                boolean audio = caps.isFeatureSupported(fromJid, "urn:xmpp:jingle:apps:rtp:audio");
+                boolean video = caps.isFeatureSupported(fromJid, "urn:xmpp:jingle:apps:rtp:video");
+                if (audio || video) {
+                    TextView media = resourceView.findViewById(R.id.contact_info_media);
+                    media.setText(audio && video ? R.string.ng_peer_av
+                            : audio ? R.string.ng_peer_audio : R.string.ng_peer_video);
+                    media.setVisibility(View.VISIBLE);
+                }
+            }
+
+            if (CapabilitiesManager.getInstance().isFeatureSupported(fromJid, HttpFileUploadManager.OOB_NAMESPACE)) {
+                resourceView.findViewById(R.id.contact_info_oob).setVisibility(View.VISIBLE);
+            }
 
             ((TextView)resourceView.findViewById(R.id.contact_info_item_secondary)).setText(client);
             ((TextView)resourceView.findViewById(R.id.contact_info_item_main)).setText(status);

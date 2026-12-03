@@ -300,7 +300,8 @@ public class UploadService extends ForegroundTransferService {
                 notUploadedFilesPaths.add(filePath);
                 notUploadedFiles.add(new File(filePath));
                 // A library exception may contain a signed URL, bearer token or stanza.
-                errors.add("Could not securely upload this attachment. Check the connection and upload service.");
+                errors.add(e instanceof UploadSizeException ? e.getMessage()
+                        : getString(com.xabber.android.R.string.ng_upload_attachment_failed));
             }
 
             publishProgress(fileMessageId, uploadedFilesUrls.size(), filePaths.size());
@@ -365,12 +366,27 @@ public class UploadService extends ForegroundTransferService {
         LogManager.e(this, error);
     }
 
+    private static final class UploadSizeException extends IOException {
+        UploadSizeException(String message) { super(message); }
+    }
+
     private Slot requestSlot(AccountItem accountItem, File file, DomainBareJid uploadServerUrl, String messageId)
             throws InterruptedException, XMPPException.XMPPErrorException, SmackException, IOException {
         checkPlaintextPolicy(messageId, true);
-        return org.jivesoftware.smackx.httpfileupload.HttpFileUploadManager
-                .getInstanceFor(accountItem.getConnection())
-                .requestSlot(file.getName(), file.length(), contentType(file).toString(), uploadServerUrl);
+        org.jivesoftware.smackx.httpfileupload.HttpFileUploadManager manager =
+                org.jivesoftware.smackx.httpfileupload.HttpFileUploadManager.getInstanceFor(accountItem.getConnection());
+        org.jivesoftware.smackx.httpfileupload.UploadService service = manager.getDefaultUploadService();
+        long size = file.length();
+        checkServerSize(this, service, uploadServerUrl, size);
+        return manager.requestSlot(file.getName(), size, contentType(file).toString(), uploadServerUrl);
+    }
+
+    static void checkServerSize(android.content.Context context, org.jivesoftware.smackx.httpfileupload.UploadService service,
+                                DomainBareJid uploadServerUrl, long size) throws IOException {
+        if (service != null && uploadServerUrl.equals(service.getAddress()) && !service.acceptsFileOfSize(size)) {
+            String limit = android.text.format.Formatter.formatFileSize(context, service.getMaxFileSize());
+            throw new UploadSizeException(context.getString(com.xabber.android.R.string.ng_upload_server_limit, limit));
+        }
     }
 
     private Response uploadFileToSlot(final AccountJid account, final Slot slot, final File file, String messageId)

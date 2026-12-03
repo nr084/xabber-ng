@@ -5,6 +5,7 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
 
+    <group android:pivotX="12" android:pivotY="12" android:scaleX="0.85" android:scaleY="0.85">
     <path
         android:fillColor="#fff"
         android:fillType="evenOdd"
@@ -34,4 +35,5 @@ L17.5099945,14.8015103 Z M8.86088543,15 L15.1391084,15 C15.3021338,14.4253123
 C18,5.6862915 15.3137085,3 12,3 C8.6862915,3 6,5.6862915 6,9 C6,10.7769996
 6.77250128,12.3735719 8,13.472213 C8.39851111,13.8950917 8.69786083,14.4253152
 8.86088543,15 Z" />
+    </group>
 </vector>

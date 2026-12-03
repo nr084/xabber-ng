@@ -72,6 +72,7 @@ import com.xabber.android.data.message.AbstractChat;
 import com.xabber.android.data.message.ClipManager;
 import com.xabber.android.data.message.ForwardManager;
 import com.xabber.android.data.message.MessageManager;
+import com.xabber.android.data.message.MessageReactions;
 import com.xabber.android.data.message.MessageUpdateEvent;
 import com.xabber.android.data.message.NewIncomingMessageEvent;
 import com.xabber.android.data.message.NewMessageEvent;
@@ -188,6 +189,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
     private ForwardPanel forwardPanel;
     private List<String> forwardIds = new ArrayList<>();
+    private String pendingReplyId;
+    private String pendingReplyTo;
 
     public static ChatFragment newInstance(AccountJid account, UserJid user) {
         ChatFragment fragment = new ChatFragment();
@@ -810,11 +813,16 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     private void sendMessage() {
         updateComposerSecurity();
         String text = inputView.getText().toString().trim();
+        if (pendingReplyId != null && text.isEmpty()) return;
         clearInputText();
         scrollDown();
         playMessageSound();
 
-        if (forwardIds != null && !forwardIds.isEmpty()) {
+        if (pendingReplyId != null) {
+            MessageManager.getInstance().sendMessage(account, user, text, pendingReplyId, pendingReplyTo);
+            hideForwardPanel();
+            setFirstUnreadMessageId(null);
+        } else if (forwardIds != null && !forwardIds.isEmpty()) {
             sendForwardMessage(forwardIds, text);
         } else if (!text.isEmpty()) {
             sendMessage(text);
@@ -1207,8 +1215,88 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         } else interactionView.setVisibility(View.GONE);
     }
 
+    private String[] replyReference(MessageItem item) {
+        if (item.getOriginalStanza() == null) return null;
+        try {
+            org.jivesoftware.smack.packet.Message original =
+                    org.jivesoftware.smack.util.PacketParserUtils.parseStanza(item.getOriginalStanza());
+            boolean room = original.getType() == org.jivesoftware.smack.packet.Message.Type.groupchat;
+            String id = room ? com.xabber.xmpp.sid.UniqStanzaHelper.getStanzaId(original)
+                    : com.xabber.xmpp.sid.UniqStanzaHelper.getOriginId(original);
+            if (id == null && !room) id = original.getStanzaId();
+            if (id == null || id.isEmpty()) return null;
+            org.jxmpp.jid.Jid author = original.getFrom();
+            if (author == null && !room && !item.isIncoming()) author = account.getFullJid().asBareJid();
+            return new String[]{id, author == null ? null : author.toString()};
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private boolean allowsPlainReactions() {
+        AbstractChat chat = getChat();
+        return chat != null && !chat.isPrivateMucChat() && !requiresOmemo()
+                && (chat instanceof RoomChat || !chat.isGroupchat())
+                && OTRManager.getInstance().getSecurityLevel(account, user) == SecurityLevel.plain;
+    }
+
+    private void chooseReactions(MessageItem item) {
+        String[] reference = replyReference(item);
+        if (reference == null || item.isEncrypted() || !allowsPlainReactions()) return;
+        final boolean allowStorage;
+        try {
+            org.jivesoftware.smack.packet.Message original =
+                    org.jivesoftware.smack.util.PacketParserUtils.parseStanza(item.getOriginalStanza());
+            allowStorage = !original.hasExtension("no-store", "urn:xmpp:hints");
+        } catch (Exception unreadable) {
+            return;
+        }
+        AbstractChat chat = getChat();
+        boolean room = chat instanceof RoomChat;
+        if (room && ((RoomChat) chat).getNickname() == null) return;
+        AccountJid sender = account;
+        UserJid recipient = user;
+        String author = room ? recipient.getBareJid() + "/" + ((RoomChat) chat).getNickname()
+                : sender.getFullJid().asBareJid().toString();
+        java.util.LinkedHashSet<String> selected = MessageReactions.selectedBy(item.getReactions(), author);
+        java.util.LinkedHashSet<String> choices = new java.util.LinkedHashSet<>(
+                java.util.Arrays.asList("👍", "❤️", "😂", "🎉", "😮", "😢", "👎"));
+        choices.addAll(selected);
+        String[] emojis = choices.toArray(new String[0]);
+        boolean[] checked = new boolean[emojis.length];
+        for (int i = 0; i < emojis.length; i++) checked[i] = selected.contains(emojis[i]);
+        new AlertDialog.Builder(requireContext()).setTitle(R.string.ng_reactions)
+                .setMultiChoiceItems(emojis, checked, (dialog, index, enabled) -> {
+                    if (enabled) selected.add(emojis[index]);
+                    else selected.remove(emojis[index]);
+                }).setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    if (chat != getChat() || !allowsPlainReactions()) return;
+                    org.jivesoftware.smack.packet.Message stanza = MessageReactions.create(
+                            recipient.getBareJid(), chat.getType(), reference[0], selected, allowStorage);
+                    Application app = Application.getInstance();
+                    app.runInBackground(() -> {
+                        try {
+                            com.xabber.android.data.connection.StanzaSender.sendStanza(sender, stanza);
+                            if (!room) app.runOnUiThread(() -> MessageReactions.store(sender, recipient,
+                                    reference[0], author, selected, false));
+                        } catch (com.xabber.android.data.NetworkException e) {
+                            app.runOnUiThread(() -> Toast.makeText(app, R.string.ng_reaction_failed,
+                                    Toast.LENGTH_SHORT).show());
+                        }
+                    });
+                }).show();
+    }
+
     public void showCustomMenu(View anchor) {
         menuItems = new ArrayList<HashMap<String, String>>();
+        if (!requiresOmemo() && !clickedMessageItem.isEncrypted() && replyReference(clickedMessageItem) != null)
+            CustomMessageMenu.addMenuItem(menuItems, "action_reply", getString(R.string.ng_reply_action));
+        if (allowsPlainReactions() && !clickedMessageItem.isEncrypted() && replyReference(clickedMessageItem) != null)
+            CustomMessageMenu.addMenuItem(menuItems, "action_reactions", getString(R.string.ng_reactions));
+        if (chatMessageAdapter.findReplyTarget(clickedMessageItem) >= 0) {
+            CustomMessageMenu.addMenuItem(menuItems, "action_reply_original", getString(R.string.ng_reply_original));
+        }
 
         if (clickedMessageItem.isError()) {
             CustomMessageMenu.addMenuItem(menuItems, "action_message_repeat", getString(R.string.message_repeat));
@@ -1273,6 +1361,26 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                     break;
                 case "action_message_quote":
                     setInputTextAtCursor("> " + clickedMessageItem.getText() + "\n");
+                    break;
+                case "action_reactions":
+                    chooseReactions(clickedMessageItem);
+                    break;
+                case "action_reply":
+                    String[] reference = replyReference(clickedMessageItem);
+                    if (reference != null) {
+                        setForwardIds(new ArrayList<>(java.util.Collections.singletonList(clickedMessageItem.getUniqueId())));
+                        pendingReplyId = reference[0];
+                        pendingReplyTo = reference[1];
+                        inputView.requestFocus();
+                    }
+                    break;
+                case "action_reply_original":
+                    int target = chatMessageAdapter.findReplyTarget(clickedMessageItem);
+                    if (target >= 0) realmRecyclerView.post(() -> {
+                        realmRecyclerView.stopScroll();
+                        realmRecyclerView.requestFocus();
+                        layoutManager.scrollToPositionWithOffset(target, 0);
+                    });
                     break;
                 case "action_message_remove":
                     MessageManager.getInstance().removeMessage(clickedMessageItem.getUniqueId());
@@ -1521,6 +1629,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     private void hideForwardPanel() {
+        pendingReplyId = pendingReplyTo = null;
         forwardIds.clear();
         setUpInputViewButtons();
 
@@ -1534,6 +1643,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     public void setForwardIds(List<String> forwardIds) {
+        pendingReplyId = pendingReplyTo = null;
         this.forwardIds = forwardIds;
         setUpInputViewButtons();
         showForwardPanel(forwardIds);

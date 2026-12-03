@@ -20,6 +20,7 @@ import com.xabber.android.data.groupchat.GroupchatUser;
 import com.xabber.android.data.groupchat.GroupchatUserManager;
 import com.xabber.android.data.log.LogManager;
 import com.xabber.android.data.message.AbstractChat;
+import com.xabber.android.data.message.MessageManager;
 import com.xabber.android.data.roster.RosterManager;
 import com.xabber.android.ui.color.ColorManager;
 import com.xabber.android.utils.Utils;
@@ -229,6 +230,26 @@ public class MessagesAdapter extends RealmRecyclerViewAdapter<MessageItem, Basic
                 context, userName, colorStateList, groupchatUser, accountMainColor, mentionColor, isMUC,
                 showOriginalOTR, unread, checked, needTail, needDate);
 
+        android.widget.TextView preview = holder.itemView.findViewById(R.id.reply_preview);
+        android.widget.TextView reactions = holder.itemView.findViewById(R.id.message_reactions);
+        if (reactions != null) {
+            String summary = com.xabber.android.data.message.MessageReactions.describe(messageItem.getReactions());
+            reactions.setText(summary);
+            reactions.setVisibility(summary.isEmpty() ? View.GONE : View.VISIBLE);
+        }
+        if (preview != null) {
+            int target = findReplyTarget(messageItem);
+            MessageItem original = target < 0 ? null : getMessageItem(target);
+            String quote = original == null ? null : original.getText();
+            if (android.text.TextUtils.isEmpty(quote) && original != null && original.haveAttachments())
+                quote = original.getAttachments().get(0).getTitle();
+            preview.setText(quote);
+            preview.setVisibility(android.text.TextUtils.isEmpty(quote) ? View.GONE : View.VISIBLE);
+            preview.setOnClickListener(original == null ? null : view -> {
+                int current = findReplyTarget(messageItem);
+                if (current >= 0) listener.scrollTo(current);
+            });
+        }
         switch (viewType) {
             case VIEW_TYPE_ACTION_MESSAGE:
                 ((ActionMessageVH)holder).bind(messageItem, context, account, isMUC);
@@ -272,6 +293,40 @@ public class MessagesAdapter extends RealmRecyclerViewAdapter<MessageItem, Basic
     }
 
     @Nullable
+    public int findReplyTarget(MessageItem reply) {
+        String xml = reply.getOriginalStanza();
+        if (xml == null || !xml.contains(MessageManager.REPLY_NAMESPACE)) return -1;
+        try {
+            org.jivesoftware.smack.packet.Message message = org.jivesoftware.smack.util.PacketParserUtils.parseStanza(xml);
+            org.jivesoftware.smack.packet.ExtensionElement element = message.getExtension("reply", MessageManager.REPLY_NAMESPACE);
+            if (!(element instanceof org.jivesoftware.smack.packet.StandardExtensionElement)) return -1;
+            org.jivesoftware.smack.packet.StandardExtensionElement reference = (org.jivesoftware.smack.packet.StandardExtensionElement) element;
+            String id = reference.getAttributeValue("id");
+            String to = reference.getAttributeValue("to");
+            if (id == null || id.isEmpty()) return -1;
+            int match = -1;
+            for (int i = 0; i < getItemCount(); i++) {
+                MessageItem item = getMessageItem(i);
+                if (item == null || !id.equals(item.getStanzaId()) || item.getOriginalStanza() == null) continue;
+                org.jivesoftware.smack.packet.Message original = org.jivesoftware.smack.util.PacketParserUtils.parseStanza(item.getOriginalStanza());
+                boolean room = original.getType() == org.jivesoftware.smack.packet.Message.Type.groupchat;
+                String originalId = room ? com.xabber.xmpp.sid.UniqStanzaHelper.getStanzaId(original)
+                        : com.xabber.xmpp.sid.UniqStanzaHelper.getOriginId(original);
+                if (!room && originalId == null) originalId = original.getStanzaId();
+                if (!id.equals(originalId)) continue;
+                org.jxmpp.jid.Jid author = original.getFrom();
+                if (author == null && !room && !item.isIncoming()) author = account.getFullJid();
+                if (to != null && (author == null || !(to.equals(author.toString())
+                        || (!room && to.equals(author.asBareJid().toString()))))) continue;
+                if (match >= 0) return -1;
+                match = i;
+            }
+            return match;
+        } catch (Exception ignored) {
+            return -1;
+        }
+    }
+
     public MessageItem getMessageItem(int position) {
         if (position == RecyclerView.NO_POSITION) return null;
 

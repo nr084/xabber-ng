@@ -709,14 +709,11 @@ public class OTRManager implements OtrEngineHost, OtrEngineListener,
                 LogManager.i(this, "KeyPair generation started for " + accountItem.getAccount());
                 final KeyPair keyPair;
                 try {
-                    keyPair = KeyPairGenerator.getInstance("DSA").genKeyPair();
-                } catch (final NoSuchAlgorithmException e) {
-                    Application.getInstance().runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            throw new RuntimeException(e);
-                        }
-                    });
+                    KeyPairGenerator generator = new org.bouncycastle.jcajce.provider.asymmetric.dsa.KeyPairGeneratorSpi();
+                    generator.initialize(1024, new java.security.SecureRandom());
+                    keyPair = generator.generateKeyPair();
+                } catch (RuntimeException e) {
+                    LogManager.exception(this, e);
                     return;
                 }
                 Application.getInstance().runOnUiThread(new Runnable() {

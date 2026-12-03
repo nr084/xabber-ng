@@ -236,6 +236,8 @@ public class RoomChat extends AbstractChat {
                 return true;
             }
             MUCUser mucUser = MUCUser.from(stanza);
+            if (message.getType() == Message.Type.groupchat &&
+                    com.xabber.android.data.message.MessageReactions.receive(account, user, message, true)) return true;
             if (mucUser != null && mucUser.getDecline() != null) {
                 onInvitationDeclined(mucUser.getDecline().getFrom(), mucUser.getDecline().getReason());
                 return true;
@@ -245,7 +247,7 @@ public class RoomChat extends AbstractChat {
                     // 'This room is not anonymous'
                     return true;
             }
-            String text = message.getBody();
+            String text = HttpFileUploadManager.bodyIncludingFileMessages(message);
             final String subject = message.getSubject();
             if (text == null && subject == null) {
                 return true;
@@ -278,9 +280,13 @@ public class RoomChat extends AbstractChat {
                 String originalFrom = stanza.getFrom().toString();
 
                 String messageUId = getMessageIdIfInHistory(getStanzaId(message), text);
+                if (messageUId == null && isSelf(resource)) {
+                    String origin = com.xabber.xmpp.sid.UniqStanzaHelper.getOriginId(message);
+                    messageUId = findLocalOutgoing(origin != null ? origin : message.getStanzaId(), text);
+                }
                 if (messageUId != null) {
                     if (isSelf(resource)) {
-                        markMessageAsDelivered(messageUId, originalFrom);
+                        markMessageAsDelivered(messageUId, originalFrom, message);
                     }
                     return true;
                 }
@@ -412,22 +418,46 @@ public class RoomChat extends AbstractChat {
         return uid;
     }
 
-        private void markMessageAsDelivered(final String messageUId, final String originalFrom) {
+    private void markMessageAsDelivered(final String messageUId, final String originalFrom, Message echo) {
+        String roomId = com.xabber.xmpp.sid.UniqStanzaHelper.getStanzaId(echo);
+        String roomXml = echo.toXML().toString();
         Application.getInstance().runInBackground(new Runnable() {
             @Override
             public void run() {
-                Realm realm = MessageDatabaseManager.getInstance().getNewBackgroundRealm();
+                try (Realm realm = MessageDatabaseManager.getInstance().getNewBackgroundRealm()) {
                 realm.executeTransaction(new Realm.Transaction() {
                     @Override
                     public void execute(Realm realm) {
                         MessageItem message = realm.where(MessageItem.class)
                                 .equalTo(MessageItem.Fields.UNIQUE_ID, messageUId).findFirst();
+                        if (message == null) return;
                         message.setDelivered(true);
                         message.setOriginalFrom(originalFrom);
+                        if (roomId != null) {
+                            message.setStanzaId(roomId);
+                            message.setPacketId(echo.getStanzaId());
+                            message.setOriginalStanza(roomXml);
+                            message.setSent(true);
+                            message.setInProgress(false);
+                        }
                     }
                 });
+                }
             }
         });
+    }
+
+    @Nullable
+    private String findLocalOutgoing(String id, String body) {
+        if (id == null || id.isEmpty()) return null;
+        MessageItem item = MessageDatabaseManager.getInstance().getRealmUiThread().where(MessageItem.class)
+                .equalTo(MessageItem.Fields.ACCOUNT, account.toString())
+                .equalTo(MessageItem.Fields.USER, user.toString())
+                .equalTo(MessageItem.Fields.INCOMING, false)
+                .isNull(MessageItem.Fields.PARENT_MESSAGE_ID)
+                .equalTo(MessageItem.Fields.STANZA_ID, id)
+                .equalTo(MessageItem.Fields.TEXT, body).findFirst();
+        return item == null ? null : item.getUniqueId();
     }
 
     @Nullable
@@ -436,6 +466,9 @@ public class RoomChat extends AbstractChat {
         Realm realm = MessageDatabaseManager.getInstance().getRealmUiThread();
         MessageItem message = realm
                 .where(MessageItem.class)
+                .equalTo(MessageItem.Fields.ACCOUNT, account.toString())
+                .equalTo(MessageItem.Fields.USER, user.toString())
+                .isNull(MessageItem.Fields.PARENT_MESSAGE_ID)
                 .equalTo(MessageItem.Fields.TEXT, body)
                 .equalTo(MessageItem.Fields.STANZA_ID, stanzaId)
                 .findFirst();

@@ -25,6 +25,8 @@ public class DownloadManager {
     private PublishSubject<ProgressData> progressSubscribe = PublishSubject.create();
     private boolean isDownloading;
     private String attachmentId;
+    private int currentProgress;
+    private final java.util.Set<String> failedAttachments = new java.util.HashSet<>();
     private long generation;
 
     public static DownloadManager getInstance() {
@@ -36,23 +38,36 @@ public class DownloadManager {
         return progressSubscribe;
     }
 
+    @Nullable public ProgressData activeProgress(String id) {
+        return isDownloading && attachmentId.equals(id) ? new ProgressData(currentProgress, null, false, id) : null;
+    }
+
+    public boolean hasFailed(String id) { return failedAttachments.contains(id); }
+
+    private void reportFailure(String id, String error) {
+        failedAttachments.add(id);
+        progressSubscribe.onNext(new ProgressData(0, error, false, id));
+    }
+
     public void downloadFile(Attachment attachment, AccountJid accountJid, Context context) {
         if (attachment == null || attachment.getUniqueId() == null || accountJid == null) return;
 
         if (isDownloading) {
-            progressSubscribe.onNext(new ProgressData(0, "Downloading already started", false, attachment.getUniqueId()));
+            if (!attachmentId.equals(attachment.getUniqueId())) reportFailure(attachment.getUniqueId(), "Downloading already started");
             return;
         }
 
         attachmentId = attachment.getUniqueId();
+        failedAttachments.remove(attachmentId);
         long requestGeneration = ++generation;
         isDownloading = true;
+        currentProgress = 0;
 
         // check space
         if (attachment.getFileSize() != null && attachment.getFileSize() >= getAvailableSpace(context)) {
             Log.d(LOG_TAG, "Not enough space for downloading");
-            progressSubscribe.onNext(new ProgressData(0, "Not enough space for downloading", false, attachmentId));
             isDownloading = false;
+            reportFailure(attachmentId, "Not enough space for downloading");
             return;
         }
 
@@ -65,9 +80,10 @@ public class DownloadManager {
         intent.putExtra(DownloadService.KEY_FILE_SIZE, attachment.getFileSize());
         if (!com.xabber.android.utils.Utils.startForegroundServiceSafely(context, intent)) {
             isDownloading = false;
-            progressSubscribe.onNext(new ProgressData(0, "Open xabber-ng to start this download", false, attachmentId));
+            reportFailure(attachmentId, "Open xabber-ng to start this download");
+        } else {
+            progressSubscribe.onNext(new ProgressData(0, null, false, attachmentId));
         }
-        return;
     }
 
     public void cancelDownload(Context context) {
@@ -102,17 +118,17 @@ public class DownloadManager {
             if (requestGeneration != generation) return;
             switch (resultCode) {
                 case DownloadService.UPDATE_PROGRESS_CODE:
-                    int currentProgress = resultData.getInt(DownloadService.KEY_PROGRESS);
+                    currentProgress = resultData.getInt(DownloadService.KEY_PROGRESS);
                     progressSubscribe.onNext(new ProgressData(currentProgress, null, false, requestedAttachmentId));
                     break;
                 case DownloadService.ERROR_CODE:
                     String error = resultData.getString(DownloadService.KEY_ERROR);
-                    progressSubscribe.onNext(new ProgressData(0, error, false, requestedAttachmentId));
                     isDownloading = false;
+                    reportFailure(requestedAttachmentId, error);
                     break;
                 case DownloadService.COMPLETE_CODE:
-                    progressSubscribe.onNext(new ProgressData(100, null, true, requestedAttachmentId));
                     isDownloading = false;
+                    progressSubscribe.onNext(new ProgressData(100, null, true, requestedAttachmentId));
                     break;
             }
         }

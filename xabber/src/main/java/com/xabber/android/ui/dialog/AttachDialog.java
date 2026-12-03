@@ -35,6 +35,7 @@ public class AttachDialog extends BottomSheetDialogFragment implements RecentIma
         void onGalleryClick();
         void onFilesClick();
         void onCameraClick();
+        void onVoiceClick();
     }
 
     public static AttachDialog newInstance(Listener listener) {
@@ -56,6 +57,7 @@ public class AttachDialog extends BottomSheetDialogFragment implements RecentIma
 
         view.findViewById(R.id.attach_send_button).setOnClickListener(this);
         view.findViewById(R.id.attach_file_button).setOnClickListener(this);
+        view.findViewById(R.id.attach_voice_button).setOnClickListener(this);
         view.findViewById(R.id.attach_camera_button).setOnClickListener(this);
         view.findViewById(R.id.attach_gallery_button).setOnClickListener(this);
 
@@ -102,6 +104,9 @@ public class AttachDialog extends BottomSheetDialogFragment implements RecentIma
         }
         else if ((view.getId()) == R.id.attach_camera_button) {
             listener.onCameraClick();
+        }
+        else if (view.getId() == R.id.attach_voice_button) {
+            listener.onVoiceClick();
         }
         else if ((view.getId()) == R.id.attach_file_button) {
             listener.onFilesClick();

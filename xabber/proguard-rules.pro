@@ -96,3 +96,7 @@
 # Smack installs the bundled BC provider, which resolves these classes by name.
 -keep class org.bouncycastle.jcajce.provider.keystore.BC$Mappings { *; }
 -keep class org.bouncycastle.jcajce.provider.keystore.bc.BcKeyStoreSpi$Std { *; }
+
+# OTR keys are created and decoded through JCA's name-based DSA lookup.
+-keep class org.bouncycastle.jcajce.provider.asymmetric.DSA$Mappings { *; }
+-keep class org.bouncycastle.jcajce.provider.asymmetric.dsa.** { *; }

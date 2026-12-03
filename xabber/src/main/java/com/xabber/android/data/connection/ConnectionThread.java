@@ -137,6 +137,8 @@ class ConnectionThread {
 
         LogManager.i(this, "Use DNS Java resolver");
         ExtDNSJavaResolver.setup();
+        ProviderManager.addExtensionProvider("fallback", "urn:xmpp:fallback:0",
+                new com.xabber.android.data.message.MessageFallback.Provider());
 
         ProviderManager.addExtensionProvider(ForwardComment.ELEMENT,
                 ForwardComment.NAMESPACE, new ForwardCommentProvider());
@@ -144,6 +146,8 @@ class ConnectionThread {
         ProviderManager.addExtensionProvider(ReferenceElement.ELEMENT,
                 ReferenceElement.NAMESPACE, new ReferencesProvider());
 
+        ProviderManager.addIQProvider("services", com.xabber.android.data.call.ExternalIceServices.NAMESPACE,
+                new com.xabber.android.data.call.ExternalIceServices.Provider());
         ProviderManager.addIQProvider(XTokenIQ.ELEMENT,
                 XTokenIQ.NAMESPACE, new XTokenProvider());
 

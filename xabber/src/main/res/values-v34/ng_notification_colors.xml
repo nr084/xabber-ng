@@ -1,0 +1,3 @@
+<resources>
+    <color name="ng_notification_surface">@android:color/system_surface_container_light</color>
+</resources>
