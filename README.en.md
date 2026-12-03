@@ -36,6 +36,8 @@ Installation requires Android 8.0 or later. Open About to check GitHub Releases 
 2. Allow notifications for background connectivity. On Android 17, connecting to a local XMPP server can also require local network permission.
 3. To encrypt a chat, open **OMEMO devices**, verify the fingerprints through a separate channel, and turn on **Require OMEMO**. This release blocks attachments while encryption is required.
 
+<p align="center"><a href="docs/assets/chat-0.5.png"><img src="docs/assets/chat-0.5.png" width="230" alt="Direct messages"></a> <a href="docs/assets/contacts-0.5.png"><img src="docs/assets/contacts-0.5.png" width="230" alt="Contacts by group"></a></p>
+
 ## 🗺️ Roadmap
 
 Plans for 0.6 include voice messages, audio and video calls, reactions and encrypted attachments. File transfers should take account of server and recipient capabilities. For 0.6 we plan to update all pinned third-party components to their latest stable versions. [Full roadmap (Russian)](docs/ROADMAP.md)
