@@ -23,6 +23,12 @@ On Android 8, use the download button above to upgrade from 0.5.0. Install the A
 - Legacy OMEMO in one-to-one text chats with per-device trust. When a chat requires encryption, the client blocks plaintext sending.
 - Encrypted local Realm databases with keys protected by Android Keystore.
 
+## In development · 0.6
+
+<a href="docs/assets/welcome-0.6-en.png"><img src="docs/assets/welcome-0.6-en.png" width="200" alt="Welcome"></a> <a href="docs/assets/about-0.6-en.png"><img src="docs/assets/about-0.6-en.png" width="200" alt="About"></a>
+
+[Light notification](docs/assets/notification-0.6-light.png) · [Dark notification](docs/assets/notification-0.6-dark.png)
+
 ## 💡 New in 0.5.1
 
 The globe bulb sits directly on the Welcome and About screens. Notifications use a separate teal background. This release fixes update installation on Android 8.
