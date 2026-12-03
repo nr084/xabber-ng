@@ -1,4 +1,4 @@
-module github.com/nr084/xabber-ng/omemo2
+module github.com/nr084/xabber-ng/third_party/omemo2
 
 go 1.26.4
 

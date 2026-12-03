@@ -71,7 +71,7 @@ android {
 
 def omemoArchive = layout.buildDirectory.file('generated/omemo2/xabber-omemo2.aar')
 def bindOmemo = tasks.register('bindOmemo2', Exec) {
-    workingDir rootProject.file('omemo2')
+    workingDir rootProject.file('third_party/omemo2')
     inputs.files(fileTree(workingDir) { include '*.go', 'go.mod', 'go.sum' })
     outputs.file omemoArchive
     doFirst { omemoArchive.get().asFile.parentFile.mkdirs() }
@@ -81,7 +81,7 @@ def bindOmemo = tasks.register('bindOmemo2', Exec) {
 
 dependencies {
     implementation files(omemoArchive).builtBy(bindOmemo)
-    implementation project(':xabber:emojicon')
+    implementation project(':third_party:emojicon')
     implementation project(':third_party:textdrawable')
     implementation project(':third_party:maskededittext')
     implementation project(':third_party:otr4j')

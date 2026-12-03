@@ -262,7 +262,7 @@ public class OTRManager implements OtrEngineHost, OtrEngineListener,
     }
 
     private void injectMessage(String account, String user, String msg) throws OtrException {
-        LogManager.i(this, "injectMessage. user: " + user + " message: " + msg);
+        LogManager.i(this, "Sending OTR protocol message");
         AbstractChat abstractChat = getChat(account, user);
         SSNManager.getInstance().setSessionOtrMode(account, user, abstractChat.getThreadId(), OtrMode.prefer);
         Message message = abstractChat.createMessagePacket(msg);
@@ -298,7 +298,7 @@ public class OTRManager implements OtrEngineHost, OtrEngineListener,
 
     @Override
     public void unencryptedMessageReceived(SessionID sessionID, String msg) throws OtrException {
-        LogManager.i(this, "unencrypted Message Received. " + msg);
+        LogManager.i(this, "Received unencrypted message in OTR session");
         throw new OtrException(new OTRUnencryptedException(msg));
     }
 
@@ -474,13 +474,11 @@ public class OTRManager implements OtrEngineHost, OtrEngineListener,
      * Transform incoming message after receiving.
      */
     public String transformReceiving(AccountJid account, UserJid user, String content) throws OtrException {
-        LogManager.i(this, "transform incoming message... " + content, "transform incoming message... ***");
+        LogManager.i(this, "Processing incoming OTR message");
         Session session = getOrCreateSession(account.toString(), user.toString());
         try {
             String s = session.transformReceiving(content);
-            LogManager.i(this,
-                    "transformed incoming message: " + s + " session status: " + session.getSessionStatus(),
-                    "transformed incoming message: " + "***" + " session status: " + session.getSessionStatus());
+            LogManager.i(this, "OTR session status: " + session.getSessionStatus());
             return s;
         } catch (UnsupportedOperationException e) {
             throw new OtrException(e);
@@ -488,15 +486,13 @@ public class OTRManager implements OtrEngineHost, OtrEngineListener,
     }
 
     public String transformReceivingIfSessionExist(AccountJid account, UserJid user, String content) throws OtrException {
-        LogManager.i(this, "transform incoming message... " + content, "transform incoming message... ***");
+        LogManager.i(this, "Processing incoming OTR message");
         Session session = getSession(account.toString(), user.toString());
         SecurityLevel securityLevel = OTRManager.getInstance().getSecurityLevel(account, user);
         if (session != null && (securityLevel == SecurityLevel.encrypted || securityLevel == SecurityLevel.verified)) {
             try {
                 String s = ((SessionImpl)session).transformReceivingWithoutInject(content);
-                LogManager.i(this,
-                        "transformed incoming message: " + s + " session status: " + session.getSessionStatus(),
-                        "transformed incoming message: " + "***" + " session status: " + session.getSessionStatus());
+                LogManager.i(this, "OTR session status: " + session.getSessionStatus());
                 return s;
             } catch (UnsupportedOperationException e) {
                 throw new OtrException(e);

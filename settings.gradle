@@ -5,5 +5,5 @@ if (System.getenv('REALM_DISABLE_ANALYTICS') == null &&
     throw new GradleException('Set REALM_DISABLE_ANALYTICS=true, or build with ./gradlew. See README.md.')
 }
 rootProject.name = 'xabber-ng'
-include ':xabber', ':xabber:emojicon'
+include ':xabber', ':third_party:emojicon'
 include ':third_party:textdrawable', ':third_party:maskededittext', ':third_party:otr4j'
