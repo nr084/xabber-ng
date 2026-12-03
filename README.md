@@ -23,6 +23,12 @@
 - Legacy OMEMO в личных текстовых чатах с доверием к отдельным устройствам. Если для чата требуется шифрование, клиент блокирует отправку открытого текста.
 - Зашифрованные локальные базы Realm с ключами под защитой Android Keystore.
 
+## 💡 Что нового в 0.5.1
+
+Лампочка на экранах приветствия и «О приложении» теперь видна на фоне страницы. В уведомлениях у неё отдельный серо-бирюзовый фон. Исправлена установка обновлений на Android 8.
+
+<p><a href="docs/assets/welcome-ru-RU.png"><img src="docs/assets/welcome-ru-RU.png" width="180" alt="Первый запуск"></a> <a href="docs/assets/about-0.5.1-ru.png"><img src="docs/assets/about-0.5.1-ru.png" width="180" alt="О приложении · 0.5.1"></a> <a href="docs/assets/notification-0.5.1.png"><img src="docs/assets/notification-0.5.1.png" width="180" alt="Уведомление о сообщении"></a></p>
+
 ## ✨ Что нового в 0.5.0
 
 - Личные текстовые чаты поддерживают OMEMO2 наряду с legacy OMEMO.
