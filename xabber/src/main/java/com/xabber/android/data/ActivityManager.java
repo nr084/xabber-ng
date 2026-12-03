@@ -68,6 +68,10 @@ public class ActivityManager implements OnUnloadListener {
     private OnErrorListener onErrorListener;
     private java.lang.ref.WeakReference<Activity> resumedActivity = new java.lang.ref.WeakReference<>(null);
 
+    public Activity getResumedActivity() {
+        return resumedActivity.get();
+    }
+
     public void showStorageRecovery() {
         Activity activity = resumedActivity.get();
         if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {

@@ -44,42 +44,48 @@ public final class ReleaseCheckJob extends JobService {
         active.timeout().timeout(20, TimeUnit.SECONDS);
         active.enqueue(new Callback() {
             @Override public void onFailure(Call call, IOException error) {
-                finish(call, params, null, false);
+                finish(call, params, 0, false);
             }
             @Override public void onResponse(Call call, Response response) {
                 try (Response received = response) {
                     if (!received.isSuccessful() || received.body() == null) {
-                        finish(call, params, null, false);
+                        finish(call, params, 0, false);
                         return;
                     }
                     String asset = GithubRelease.findUpdate(received.body().string(), BuildConfig.VERSION_NAME);
-                    finish(call, params, asset, true);
+                    finish(call, params, asset == null ? 0 : R.string.ng_update_install, true);
+                } catch (GithubRelease.MissingVariantException missing) {
+                    finish(call, params, R.string.ng_update_variant_missing, true);
                 } catch (IOException | RuntimeException error) {
-                    finish(call, params, null, false);
+                    finish(call, params, 0, false);
                 }
             }
         });
         return true;
     }
 
-    private void finish(Call call, JobParameters params, String asset, boolean checked) {
+    private void finish(Call call, JobParameters params, int notificationText, boolean checked) {
         new android.os.Handler(getMainLooper()).post(() -> {
             if (active != call) return;
             active = null;
-            NotificationManager notifications = getSystemService(NotificationManager.class);
-            if (checked && asset == null) notifications.cancel(CHANNEL, ID);
-            if (asset != null && notifications.areNotificationsEnabled()) {
-                notifications.createNotificationChannel(new NotificationChannel(CHANNEL,
-                        getString(R.string.ng_about_update), NotificationManager.IMPORTANCE_DEFAULT));
-                Intent review = new Intent(this, AboutActivity.class).setAction(REVIEW);
-                PendingIntent open = PendingIntent.getActivity(this, ID, review, PendingIntent.FLAG_IMMUTABLE);
-                notifications.notify(CHANNEL, ID, new Notification.Builder(this, CHANNEL)
-                        .setSmallIcon(R.drawable.ic_stat_online).setContentTitle(getString(R.string.ng_update_available))
-                        .setContentText(getString(R.string.ng_update_install)).setContentIntent(open)
-                        .setOnlyAlertOnce(true).setAutoCancel(true).build());
-            }
+            if (checked) updateNotification(this, notificationText);
             jobFinished(params, false);
         });
+    }
+
+    static void updateNotification(Context context, int notificationText) {
+        NotificationManager notifications = context.getSystemService(NotificationManager.class);
+        if (notificationText == 0) notifications.cancel(CHANNEL, ID);
+        if (notificationText != 0 && notifications.areNotificationsEnabled()) {
+            notifications.createNotificationChannel(new NotificationChannel(CHANNEL,
+                context.getString(R.string.ng_about_update), NotificationManager.IMPORTANCE_DEFAULT));
+            Intent review = new Intent(context, AboutActivity.class).setAction(REVIEW);
+            PendingIntent open = PendingIntent.getActivity(context, ID, review, PendingIntent.FLAG_IMMUTABLE);
+            notifications.notify(CHANNEL, ID, new Notification.Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_online).setContentTitle(context.getString(R.string.ng_update_available))
+                .setContentText(context.getString(notificationText)).setContentIntent(open)
+                .setOnlyAlertOnce(true).setAutoCancel(true).build());
+        }
     }
 
     @Override public boolean onStopJob(JobParameters params) {

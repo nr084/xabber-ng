@@ -1,0 +1,7 @@
+<resources>
+    <string name="ng_error_timeout">The server did not respond in time. Check the host and port.</string>
+    <string name="ng_error_dns">The server name could not be resolved. Check the domain and your network connection.</string>
+    <string name="ng_error_connect">Could not reach the server. Check the network, host and port.</string>
+    <string name="ng_error_cert">Android could not verify the server certificate.</string>
+    <string name="ng_error_expired">The server certificate has expired. Contact your server administrator.</string>
+</resources>

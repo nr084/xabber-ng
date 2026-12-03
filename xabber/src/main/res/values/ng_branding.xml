@@ -132,4 +132,46 @@
     <string name="ng_last_crash">Previous Xabber crash</string>
     <string name="ng_retry_launch">Open Xabber</string>
     <string name="ng_auto_theme">Auto (system theme)</string>
+    <string name="ng_call_channel">Calls</string>
+    <string name="ng_incoming_video">Incoming video call</string>
+    <string name="ng_incoming_audio">Incoming audio call</string>
+    <string name="ng_call_decline">Decline</string>
+    <string name="ng_presence_unknown">Presence unknown</string>
+    <string name="ng_audio_call">Audio call</string>
+    <string name="ng_video_call">Video call</string>
+    <string name="ng_calling_peer">Calling %1$s…</string>
+    <string name="ng_cancel_call">Cancel call</string>
+    <string name="ng_call_ringing">Ringing…</string>
+    <string name="ng_call_declined">Call declined</string>
+    <string name="ng_apk_universal">APK (universal)</string>
+    <string name="ng_about_version_variant" translatable="false">%1$s · %2$s</string>
+    <string name="ng_update_variant_missing">A new version is available. The APK for your installed variant has not been published yet.</string>
+    <string name="ng_presence_pending">Awaiting permission to see status</string>
+    <string name="ng_send_policy_changed">Encryption settings changed during sending. Tap Retry to send with OMEMO.</string>
+    <string name="ng_send_unsupported_omemo">This message requires OMEMO. This version supports OMEMO for text in one-to-one chats.</string>
+    <string name="ng_send_prepare_failed">Could not prepare this message. Try sending it again.</string>
+    <string name="ng_call_connect_first">Connect your account to start a call.</string>
+    <string name="ng_call_unanswered">No answer</string>
+    <string name="ng_audio_permissions">Allow microphone access to start an audio call.</string>
+    <string name="ng_video_permissions">Allow camera and microphone access to start a video call.</string>
+    <string name="ng_call_ended">Call ended</string>
+    <string name="ng_call_disconnected">Call interrupted. The account disconnected.</string>
+    <string name="ng_call_connecting_media">Call accepted. Waiting for the media connection…</string>
+    <string name="ng_call_setup_timeout">The media connection timed out.</string>
+    <string name="ng_media_connected">Call connected</string>
+    <string name="ng_call_media_failed">Media connection failed. Try calling again.</string>
+    <string name="ng_answer_call">Answer</string>
+    <string name="ng_clear_logs_title">Clear logs</string>
+    <string name="ng_clear_old_logs">Delete old log files and keep the active log?</string>
+    <string name="ng_clear_all_logs">Delete all saved log files?</string>
+    <string name="ng_clear_logs_failed">Some log files could not be deleted.</string>
+    <string name="ng_camera_off">Turn video off</string>
+    <string name="ng_camera_on">Turn video on</string>
+    <string name="ng_camera_switch">Switch camera</string>
+    <string name="ng_camera_error">Could not change the camera.</string>
+    <string name="ng_notification_sender">Sender in direct message notifications</string>
+    <string-array name="ng_notification_sender_labels"><item>Contact name</item><item>XMPP address (JID)</item><item>Name and address</item></string-array>
+    <string-array name="ng_notification_sender_values" translatable="false"><item>name</item><item>jid</item><item>both</item></string-array>
+    <string name="ng_update_download_again">The downloaded APK is no longer available. Check for updates to download it again.</string>
+    <string name="ng_update_permission_denied">Installation permission was not granted. You can try again from this screen.</string>
 </resources>

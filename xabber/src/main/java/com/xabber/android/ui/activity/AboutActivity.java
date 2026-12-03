@@ -35,7 +35,6 @@ import androidx.appcompat.widget.Toolbar;
 import com.xabber.android.BuildConfig;
 import com.xabber.android.R;
 import com.xabber.android.data.SettingsManager;
-import com.xabber.android.data.Application;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -75,8 +74,11 @@ public class AboutActivity extends ManagedActivity {
         }
         toolbar.setNavigationContentDescription(R.string.ng_back);
         toolbar.setNavigationOnClickListener(view -> finish());
+        String apkVariant = BuildConfig.APK_SUFFIX.isEmpty()
+                ? getString(R.string.ng_apk_universal)
+                : "APK" + BuildConfig.APK_SUFFIX.toUpperCase(java.util.Locale.ROOT);
         ((TextView) findViewById(R.id.about_version))
-                .setText(Application.getInstance().getVersionName());
+                .setText(getString(R.string.ng_about_version_variant, BuildConfig.VERSION_NAME, apkVariant));
         String buildDate = LocalDate.parse(BuildConfig.BUILD_DATE).format(
                 DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
                         .withLocale(getResources().getConfiguration().getLocales().get(0)));
@@ -104,19 +106,21 @@ public class AboutActivity extends ManagedActivity {
         updateCall.enqueue(new Callback() {
             @Override public void onFailure(Call call, IOException error) {
                 if (!call.isCanceled()) logTransferFailure(error);
-                showUpdate(null, true);
+                showUpdate(null, R.string.ng_update_failed);
             }
             @Override public void onResponse(Call call, Response response) {
                 try (Response received = response) {
                     if (!received.isSuccessful() || received.body() == null) {
                         android.util.Log.w("XabberUpdate", "Release feed HTTP " + received.code());
-                        showUpdate(null, true);
+                        showUpdate(null, R.string.ng_update_failed);
                         return;
                     }
                     String asset = GithubRelease.findUpdate(received.body().string(), BuildConfig.VERSION_NAME);
-                    showUpdate(asset, false);
+                    showUpdate(asset, R.string.ng_update_current);
+                } catch (GithubRelease.MissingVariantException error) {
+                    showUpdate(null, R.string.ng_update_variant_missing);
                 } catch (IOException | RuntimeException error) {
-                    showUpdate(null, true);
+                    showUpdate(null, R.string.ng_update_failed);
                 }
             }
         });
@@ -133,13 +137,13 @@ public class AboutActivity extends ManagedActivity {
         android.util.Log.w("XabberUpdate", types.toString());
     }
 
-    private void showUpdate(String asset, boolean failed) {
+    private void showUpdate(String asset, int statusText) {
         runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) return;
             ((android.widget.Button) findViewById(R.id.about_update)).setText(R.string.ng_about_update);
             findViewById(R.id.about_update).setEnabled(true);
             if (asset == null) {
-                Toast.makeText(this, failed ? R.string.ng_update_failed : R.string.ng_update_current,
+                Toast.makeText(this, statusText,
                         Toast.LENGTH_LONG).show();
                 return;
             }
@@ -159,7 +163,7 @@ public class AboutActivity extends ManagedActivity {
         updateCall.enqueue(new Callback() {
             @Override public void onFailure(Call call, IOException error) {
                 if (!call.isCanceled()) logTransferFailure(error);
-                showUpdate(null, true);
+                showUpdate(null, R.string.ng_update_failed);
             }
 
             @Override public void onResponse(Call call, Response response) {
@@ -187,7 +191,7 @@ public class AboutActivity extends ManagedActivity {
                             || candidate.versionCode <= installed.versionCode || candidate.signatures == null
                             || candidate.signatures.length != 1
                             || !Arrays.equals(candidate.signatures, installed.signatures)
-                            || !asset.endsWith("/xabber-ng-" + candidate.versionName + "-apk.apk")) {
+                            || !asset.endsWith("/" + GithubRelease.assetName(candidate.versionName))) {
                         throw new IOException("Unexpected update package");
                     }
                     File ready = apk;
@@ -201,12 +205,12 @@ public class AboutActivity extends ManagedActivity {
                             try {
                                 startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                                         Uri.parse("package:" + getPackageName())), INSTALL_PERMISSION);
-                            } catch (ActivityNotFoundException e) { discardPending(); showUpdate(null, true); }
+                            } catch (ActivityNotFoundException | SecurityException e) { discardPending(); showUpdate(null, R.string.ng_update_failed); }
                         }
                     });
                 } catch (IOException | RuntimeException | PackageManager.NameNotFoundException error) {
                     if (apk != null) apk.delete();
-                    showUpdate(null, true);
+                    showUpdate(null, R.string.ng_update_failed);
                 }
             }
         });
@@ -222,7 +226,11 @@ public class AboutActivity extends ManagedActivity {
     }
 
     private void installPending() {
-        if (pendingApk == null) return;
+        if (pendingApk == null || !pendingApk.isFile()) {
+            discardPending();
+            showUpdate(null, R.string.ng_update_download_again);
+            return;
+        }
         try {
             Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".provider", pendingApk);
             Intent install = new Intent(Intent.ACTION_INSTALL_PACKAGE, uri)
@@ -239,7 +247,7 @@ public class AboutActivity extends ManagedActivity {
             startActivityForResult(install, INSTALL_PERMISSION + 1);
         } catch (ActivityNotFoundException | SecurityException error) {
             discardPending();
-            showUpdate(null, true);
+            showUpdate(null, R.string.ng_update_failed);
         }
     }
 
@@ -247,7 +255,10 @@ public class AboutActivity extends ManagedActivity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == INSTALL_PERMISSION) {
             if (getPackageManager().canRequestPackageInstalls()) installPending();
-            else discardPending();
+            else {
+                discardPending();
+                showUpdate(null, R.string.ng_update_permission_denied);
+            }
         } else if (requestCode == INSTALL_PERMISSION + 1) discardPending();
     }
 

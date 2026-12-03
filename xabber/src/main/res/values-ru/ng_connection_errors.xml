@@ -1,0 +1,7 @@
+<resources>
+    <string name="ng_error_timeout">Сервер не ответил вовремя. Проверьте адрес и порт.</string>
+    <string name="ng_error_dns">Не удалось найти сервер по имени. Проверьте домен и подключение к сети.</string>
+    <string name="ng_error_connect">Не удалось установить соединение. Проверьте сеть, адрес сервера и порт.</string>
+    <string name="ng_error_cert">Android не смог подтвердить сертификат сервера.</string>
+    <string name="ng_error_expired">Срок действия сертификата сервера истёк. Обратитесь к администратору.</string>
+</resources>

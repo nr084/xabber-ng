@@ -70,9 +70,9 @@ public class LogActivity extends ManagedActivity implements Toolbar.OnMenuItemCl
     public boolean onOptionsItemSelected(MenuItem item) {
         if ((item.getItemId()) == R.id.action_clear_log) {
             new AlertDialog.Builder(this)
-                    .setTitle("Clear old logs")
-                    .setMessage("Are you sure you want to delete all old log file (current log file will remain)?")
-                    .setPositiveButton("Clear", new DialogInterface.OnClickListener() {
+                    .setTitle(R.string.ng_clear_logs_title)
+                    .setMessage(com.xabber.android.data.SettingsManager.fileLog() ? R.string.ng_clear_old_logs : R.string.ng_clear_all_logs)
+                    .setPositiveButton(R.string.ng_clear_logs_title, new DialogInterface.OnClickListener() {
                         public void onClick(DialogInterface dialog, int which) {
                             clearLog();
                             updateFileList(logFilesAdapter);
@@ -88,7 +88,7 @@ public class LogActivity extends ManagedActivity implements Toolbar.OnMenuItemCl
     }
 
     private void clearLog() {
-        LogManager.clearLogs();
+        if (!LogManager.clearLogs()) android.widget.Toast.makeText(this, R.string.ng_clear_logs_failed, android.widget.Toast.LENGTH_LONG).show();
     }
 
     @Override

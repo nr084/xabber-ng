@@ -158,8 +158,7 @@ public class PresenceManager implements OnLoadListener, OnAccountDisabledListene
     /** Added available action to chat, to show chat in recent chats */
     private void createChatForNewContact(AccountJid account, UserJid user) {
         AbstractChat chat = MessageManager.getInstance().getOrCreateChat(account, user);
-        chat.newAction(null, Application.getInstance().getResources().getString(R.string.action_new_contact),
-                ChatAction.available, false);
+        chat.newAction(null, "", ChatAction.contact_added, false);
     }
 
     /**

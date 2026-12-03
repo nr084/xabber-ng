@@ -17,6 +17,10 @@ public final class GithubRelease {
 
     private GithubRelease() { }
 
+    public static final class MissingVariantException extends IllegalArgumentException {
+        private MissingVariantException() { super("Release lacks installed APK variant"); }
+    }
+
     private static Matcher parse(String version) {
         Matcher match = VERSION.matcher(version);
         if (!match.matches()) throw new IllegalArgumentException("Invalid release version");
@@ -45,6 +49,11 @@ public final class GithubRelease {
         return order == 0 ? number(a.group(5)).compareTo(number(b.group(5))) : order;
     }
 
+    public static String assetName(String version) {
+        parse(version);
+        return "xabber-ng-" + version + "-apk" + com.xabber.android.BuildConfig.APK_SUFFIX + ".apk";
+    }
+
     /** Returns the verified asset URL, or null when there is no newer published release. */
     public static String findUpdate(String json, String installed) {
         for (JsonElement entry : JsonParser.parseString(json).getAsJsonArray()) {
@@ -54,14 +63,15 @@ public final class GithubRelease {
             if (!tag.startsWith("v")) throw new IllegalArgumentException("Invalid release tag");
             String version = tag.substring(1);
             if (compare(version, installed) <= 0) return null;
-            String name = "xabber-ng-" + version + "-apk.apk";
+            String name = assetName(version);
             String expected = DOWNLOAD + tag + "/" + name;
             for (JsonElement element : release.getAsJsonArray("assets")) {
                 JsonObject asset = element.getAsJsonObject();
-                if (name.equals(asset.get("name").getAsString())
-                        && expected.equals(asset.get("browser_download_url").getAsString())) return expected;
+                if (!name.equals(asset.get("name").getAsString())) continue;
+                if (expected.equals(asset.get("browser_download_url").getAsString())) return expected;
+                throw new IllegalArgumentException("Invalid release APK URL");
             }
-            throw new IllegalArgumentException("Release APK unavailable");
+            throw new MissingVariantException();
         }
         return null;
     }

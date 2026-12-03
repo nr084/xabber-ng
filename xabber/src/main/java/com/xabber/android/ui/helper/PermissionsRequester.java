@@ -39,9 +39,9 @@ public class PermissionsRequester {
         return true;
     }
 
-    public static void offerLocalNetworkPermission(Activity activity) {
+    public static boolean offerLocalNetworkPermission(Activity activity) {
         if (Build.VERSION.SDK_INT < 37 || activity.isFinishing()
-                || checkPermission(LOCAL_NETWORK_PERMISSION)) return;
+                || checkPermission(LOCAL_NETWORK_PERMISSION)) return false;
         boolean usesCustomServer = false;
         for (com.xabber.android.data.entity.AccountJid account : AccountManager.getInstance().getEnabledAccounts()) {
             com.xabber.android.data.account.AccountItem item = AccountManager.getInstance().getAccount(account);
@@ -54,9 +54,9 @@ public class PermissionsRequester {
                 usesCustomServer = true;
             }
         }
-        if (!usesCustomServer) return;
+        if (!usesCustomServer) return false;
         SharedPreferences preferences = activity.getSharedPreferences("ng_permission_prompts", Context.MODE_PRIVATE);
-        if (preferences.getBoolean("local_network_offered", false)) return;
+        if (preferences.getBoolean("local_network_offered", false)) return false;
         preferences.edit().putBoolean("local_network_offered", true).apply();
         new androidx.appcompat.app.AlertDialog.Builder(activity)
                 .setTitle(R.string.ng_local_network_title)
@@ -65,6 +65,7 @@ public class PermissionsRequester {
                         activity.requestPermissions(new String[]{LOCAL_NETWORK_PERMISSION}, REQUEST_PERMISSION_LOCAL_NETWORK))
                 .setNegativeButton(R.string.ng_notification_later, null)
                 .show();
+        return true;
     }
 
     public static boolean canPostNotifications() {

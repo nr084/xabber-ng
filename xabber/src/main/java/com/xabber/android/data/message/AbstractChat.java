@@ -669,7 +669,9 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
                 if(snapshot.isInProgress() || !isStillQueued(snapshot))continue;
                 boolean completed=sendMessage(snapshot);
                 commitSendState(snapshot);
-                if(!completed)break;
+                // A failed message keeps its own encryption policy and error.
+                // Only defer the rest of the queue for a transient send failure.
+                if (!completed && !snapshot.isError()) break;
             }
         });
     }
@@ -707,7 +709,7 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
         if(requiredNow && !encryptedWithOmemo) {
             snapshot.setOmemoRequired(true);
             snapshot.setError(true);
-            snapshot.setErrorDescription("Encryption policy changed while preparing this message. Retry with OMEMO; no plaintext was sent.");
+            snapshot.setErrorDescription(Application.getInstance().getString(com.xabber.android.R.string.ng_send_policy_changed));
             return false;
         }
         return true;
@@ -750,7 +752,7 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
         messageItem.setOmemoRequired(requireOmemo);
         if (requireOmemo && (messageItem.haveAttachments() || getType() != Message.Type.chat || isPrivateMucChat || isGroupchat)) {
             messageItem.setError(true);
-            messageItem.setErrorDescription("OMEMO currently supports one-to-one text. Encrypted attachments and rooms are not available.");
+            messageItem.setErrorDescription(Application.getInstance().getString(com.xabber.android.R.string.ng_send_unsupported_omemo));
             return false;
         }
         String text = requireOmemo ? messageItem.getText() : prepareText(messageItem.getText());
@@ -868,7 +870,7 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
 
         if (message == null) {
             messageItem.setError(true);
-            messageItem.setErrorDescription("Internal error: message is null");
+            messageItem.setErrorDescription(Application.getInstance().getString(com.xabber.android.R.string.ng_send_prepare_failed));
         } else {
             message.setFrom(account.getFullJid());
             messageItem.setOriginalStanza(message.toXML().toString());

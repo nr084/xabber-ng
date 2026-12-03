@@ -19,7 +19,7 @@ public class SecuritySettings extends ManagedActivity {
 
         setContentView(R.layout.activity_with_toolbar_and_container);
 
-        String title = PreferenceSummaryHelperActivity.getPreferenceTitle(getString(R.string.preference_security));
+        String title = getString(R.string.ng_settings_encryption);
         Toolbar toolbar = ToolbarHelper.setUpDefaultToolbar(this, title);
 
         BarPainter barPainter = new BarPainter(this, toolbar);

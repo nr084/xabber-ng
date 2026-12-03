@@ -82,6 +82,7 @@ public final class OmemoDevicesActivity extends ManagedActivity {
                     own.addView(text("OMEMO 2",18));
                     own.addView(text(getString(R.string.omemo_compare_own),14));
                     fingerprint(own,ownFingerprint);
+                    addShareButton(own, "OMEMO 2\n" + account.getFullJid().asBareJid() + "\n" + groupedFingerprint(ownFingerprint));
                 });
             } catch(Exception e){show(()->devices.addView(text(getString(R.string.omemo_storage_error),14)));}
             try{OmemoSessions.Snapshot snapshot=OmemoSessions.getInstance().devices(account,user);show(()->render(snapshot));}
@@ -102,6 +103,8 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         status.setText(getString(R.string.omemo_device_count,snapshot.devices.size()));
         LinearLayout own=card();own.addView(text(getString(R.string.omemo_own_device,snapshot.deviceId),18));fingerprint(own,snapshot.fingerprint);
         own.addView(text(getString(R.string.omemo_compare_own),14));
+        String contact = legacyContactUri(account.getFullJid().asBareJid().toString(), snapshot.deviceId, snapshot.fingerprint);
+        if (contact != null) addShareButton(own, contact);
         renderDevices(snapshot.devices);
         if(snapshot.devices.isEmpty())devices.addView(text(getString(R.string.omemo_no_devices),16));
     }
@@ -128,6 +131,23 @@ public final class OmemoDevicesActivity extends ManagedActivity {
     }
     private void fingerprint(LinearLayout body,String value){
         TextView view=text(groupedFingerprint(value),15);view.setTypeface(Typeface.MONOSPACE);view.setTextIsSelectable(true);body.addView(view);
+    }
+    static String legacyContactUri(String jid, int device, String fingerprint) {
+        String hex = fingerprint.toLowerCase(java.util.Locale.ROOT);
+        if (hex.length() == 66 && hex.startsWith("05")) hex = hex.substring(2);
+        if (device <= 0 || !hex.matches("[0-9a-f]{64}")) return null;
+        return "xmpp:" + android.net.Uri.encode(jid, "@") + "?omemo-sid-" + device + "=" + hex;
+    }
+
+    private void addShareButton(LinearLayout card, String contact) {
+        AppCompatButton share = new AppCompatButton(this);
+        share.setAllCaps(false);
+        share.setText(R.string.omemo_share_contact);
+        share.setOnClickListener(v -> {
+            Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, contact);
+            startActivity(Intent.createChooser(send, getString(R.string.omemo_share_contact)));
+        });
+        card.addView(share);
     }
     private void confirmTrust(OmemoSessions.Device device,boolean trust){
         String warning=getString(trust?R.string.omemo_verify_warning:R.string.omemo_remove_warning)+"\n\n"+device.address+"\n\n"+groupedFingerprint(device.fingerprint.toString());

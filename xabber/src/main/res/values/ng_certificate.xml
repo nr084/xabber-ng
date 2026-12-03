@@ -1,0 +1,7 @@
+<resources>
+    <string name="ng_cert_title">Server certificate warning</string>
+    <string name="ng_cert_body">Android could not verify the certificate for %1$s. Compare this SHA-256 fingerprint with your server administrator before continuing.</string>
+    <string name="ng_cert_once">Ignore this time</string>
+    <string name="ng_cert_remember">Ignore and remember</string>
+    <string name="ng_cert_cancel">Cancel</string>
+</resources>

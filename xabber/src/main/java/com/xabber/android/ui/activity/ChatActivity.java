@@ -151,6 +151,8 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
 
     private AccountJid account;
     private UserJid user;
+    private static final int REQUEST_AUDIO_CALL = 4611, REQUEST_VIDEO_CALL = 4612;
+    private String pendingCallAccount, pendingCallUser;
     private int selectedPagePosition;
     private boolean exitOnSend;
 
@@ -297,6 +299,10 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            pendingCallAccount = savedInstanceState.getString("pendingCallAccount");
+            pendingCallUser = savedInstanceState.getString("pendingCallUser");
+        }
         if (isFinishing()) return;
         registerBackAction(() -> {
             if (isTaskRoot()) NavUtils.navigateUpFromSameTask(this);
@@ -545,6 +551,8 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
+        outState.putString("pendingCallAccount", pendingCallAccount);
+        outState.putString("pendingCallUser", pendingCallUser);
         outState.putInt(SAVE_SELECTED_PAGE, selectedPagePosition);
         outState.putParcelable(SAVE_SELECTED_ACCOUNT, account);
         outState.putParcelable(SAVE_SELECTED_USER, user);
@@ -894,6 +902,8 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
             }
             if (abstractChat instanceof RegularChat) {
                 inflater.inflate(R.menu.menu_chat_regular, menu);
+                menu.findItem(R.id.action_audio_call).setVisible(!abstractChat.isPrivateMucChat());
+                menu.findItem(R.id.action_video_call).setVisible(!abstractChat.isPrivateMucChat());
                 menu.findItem(R.id.action_omemo_devices).setVisible(!abstractChat.isPrivateMucChat());
                 setUpRegularChatMenu(menu, abstractChat);
                 return;
@@ -901,10 +911,48 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
         }
     }
 
+    private void startCallWithPermissions(boolean video) {
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            missing.add(android.Manifest.permission.RECORD_AUDIO);
+        if (video && checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            missing.add(android.Manifest.permission.CAMERA);
+        if (missing.isEmpty()) {
+            com.xabber.android.ui.dialog.OutgoingCallDialog.start(this, account, user, video);
+            return;
+        }
+        pendingCallAccount = account.toString();
+        pendingCallUser = user.toString();
+        requestPermissions(missing.toArray(new String[0]), video ? REQUEST_VIDEO_CALL : REQUEST_AUDIO_CALL);
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code != REQUEST_AUDIO_CALL && code != REQUEST_VIDEO_CALL) return;
+        boolean sameChat = account != null && user != null && account.toString().equals(pendingCallAccount)
+                && user.toString().equals(pendingCallUser);
+        pendingCallAccount = pendingCallUser = null;
+        if (!sameChat || results.length == 0) return;
+        for (int result : results) {
+            if (result != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                android.widget.Toast.makeText(this, code == REQUEST_VIDEO_CALL ? R.string.ng_video_permissions
+                        : R.string.ng_audio_permissions, android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+        }
+        com.xabber.android.ui.dialog.OutgoingCallDialog.start(this, account, user, code == REQUEST_VIDEO_CALL);
+    }
+
     @Override
     public boolean onMenuItemClick(MenuItem item) {
         AbstractChat abstractChat = MessageManager.getInstance().getChat(account, user);
 
+        if (item.getItemId() == R.id.action_audio_call || item.getItemId() == R.id.action_video_call) {
+            if (abstractChat instanceof RegularChat && !abstractChat.isPrivateMucChat()) {
+                startCallWithPermissions(item.getItemId() == R.id.action_video_call);
+            }
+            return true;
+        }
         if ((item.getItemId()) == R.id.action_omemo_devices) {
                 if (abstractChat instanceof RegularChat && !abstractChat.isPrivateMucChat()) {
                     startActivity(OmemoDevicesActivity.createIntent(this, account, user));

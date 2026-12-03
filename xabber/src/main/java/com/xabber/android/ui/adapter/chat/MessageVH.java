@@ -101,6 +101,8 @@ public class MessageVH extends BasicMessageVH implements View.OnClickListener, V
             messageHeader.setVisibility(View.VISIBLE);
         }
 
+        if (!extraData.showAuthor) messageHeader.setVisibility(View.GONE);
+
         if (messageItem.isEncrypted()) {
             ivEncrypted.setVisibility(View.VISIBLE);
         } else {

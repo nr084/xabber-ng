@@ -85,6 +85,35 @@
         </LinearLayout>
 
         <CheckBox
+            android:id="@+id/manual_endpoint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/account_custom" />
+        <LinearLayout
+            android:id="@+id/endpoint_fields"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+            <EditText
+                android:id="@+id/endpoint_host"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:hint="@string/account_host"
+                android:inputType="textUri"
+                android:singleLine="true" />
+            <EditText
+                android:id="@+id/endpoint_port"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:hint="@string/account_port"
+                android:inputType="number"
+                android:text="5222" />
+        </LinearLayout>
+        <CheckBox
             android:id="@+id/chkSync"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

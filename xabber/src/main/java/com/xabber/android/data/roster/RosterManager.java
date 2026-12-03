@@ -160,6 +160,12 @@ public class RosterManager implements OnDisconnectListener, OnAccountEnabledList
         }
     }
 
+    public boolean isSubscriptionPending(AccountJid account, UserJid user) {
+        Roster roster = getRoster(account);
+        RosterEntry entry = roster == null ? null : roster.getEntry(user.getJid().asBareJid());
+        return entry != null && entry.isSubscriptionPending();
+    }
+
     public Collection<RosterContact> getAccountRosterContacts(final AccountJid accountJid) {
         List<RosterContact> contactsCopy = new ArrayList<>(rosterContacts.getNested(accountJid.toString()).values());
         return Collections.unmodifiableCollection(contactsCopy);
@@ -358,11 +364,11 @@ public class RosterManager implements OnDisconnectListener, OnAccountEnabledList
         final Roster roster = getRoster(account);
 
         if (roster == null) {
-            return;
+            throw new SmackException.NotLoggedInException();
         }
 
         if (user.getBareJid() != null) {
-            roster.createEntry(user.getBareJid(), name, groups.toArray(new String[groups.size()]));
+            roster.createItem(user.getBareJid(), name, groups.toArray(new String[groups.size()]));
         }
     }
 
@@ -676,30 +682,19 @@ public class RosterManager implements OnDisconnectListener, OnAccountEnabledList
     }
 
     public static String getDisplayAuthorName(MessageItem messageItem) {
-        UserJid jid = null;
+        UserJid origin;
         try {
-            jid = UserJid.from(messageItem.getOriginalFrom());
-        } catch (UserJid.UserJidCreateException e) {
-            e.printStackTrace();
+            origin = UserJid.from(messageItem.getOriginalFrom());
+        } catch (UserJid.UserJidCreateException missingOrigin) {
+            return null;
         }
-
-        String author = null;
-        if (jid != null) {
-            EntityBareJid room = messageItem.getUser().getBareJid().asEntityBareJidIfPossible();
-            RoomChat roomChat = null;
-            if (room != null) roomChat = MUCManager.getInstance().getRoomChat(messageItem.getAccount(), room);
-
-            if (roomChat != null) {
-                if (!messageItem.isIncoming())
-                    author = MUCManager.getInstance().getNickname(messageItem.getAccount(), room).toString();
-                else author = jid.getJid().getResourceOrEmpty().toString();
-            } else {
-                if (!messageItem.getAccount().getFullJid().asBareJid().equals(jid.getBareJid()))
-                    author = RosterManager.getInstance().getNameOrBareJid(messageItem.getAccount(), jid);
-                else author = AccountManager.getInstance().getNickName(messageItem.getAccount());
-            }
-        }
-
-        return author;
+        AccountJid account = messageItem.getAccount();
+        EntityBareJid room = origin.getBareJid().asEntityBareJidIfPossible();
+        if (room != null && origin.getJid().hasResource()
+                && MUCManager.getInstance().getRoomChat(account, room) != null)
+            return origin.getJid().getResourceOrEmpty().toString();
+        if (account.getFullJid().asBareJid().equals(origin.getBareJid()))
+            return AccountManager.getInstance().getNickName(account);
+        return RosterManager.getInstance().getNameOrBareJid(account, origin);
     }
 }

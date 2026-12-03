@@ -102,7 +102,7 @@ public class ForwardedAdapter extends RealmRecyclerViewAdapter<MessageItem, Basi
                 null, null, null, this.extraData.getContext(), messageItem.getOriginalFrom(),
                 this.extraData.getColorStateList(), groupchatUser,
                 this.extraData.getAccountMainColor(), this.extraData.getMentionColor(),
-                false, false, false, false, false, false);
+                false, false, false, false, false, false, true);
 
         final int viewType = getItemViewType(position);
         switch (viewType) {

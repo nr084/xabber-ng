@@ -82,7 +82,7 @@ public class MessageNotificationCreator {
             builder.addAction(createReplyAction(chat.getNotificationId(), chat.getAccountJid()))
                     .setStyle(createMessageStyle(chat, showText));
         } else {
-            builder.setContentTitle(createTitleSingleChat(chat.getMessages().size(), chat.getChatTitle()))
+            builder.setContentTitle(createTitleSingleChat(chat.getMessages().size(), notificationTitle(chat)))
                     .setContentText(createMessageLine(chat.getLastMessage(), chat.isGroupChat(), showText))
                     .setStyle(createInboxStyle(chat, showText))
                     .setAutoCancel(true);
@@ -174,6 +174,17 @@ public class MessageNotificationCreator {
         else return false;
     }
 
+    private CharSequence notificationTitle(MessageNotificationManager.Chat chat) {
+        if (chat.isGroupChat()) return chat.getChatTitle();
+        String jid = chat.getUserJid().getBareJid().toString();
+        String mode = context.getSharedPreferences(SettingsManager.NOTIFICATION_PREFERENCES, Context.MODE_PRIVATE)
+                .getString("notification_sender_format", "name");
+        if ("jid".equals(mode)) return jid;
+        String name = RosterManager.getInstance().getBestContact(chat.getAccountJid(), chat.getUserJid()).getName();
+        if (android.text.TextUtils.isEmpty(name) || jid.equals(name)) return jid;
+        return "both".equals(mode) ? name + " (" + jid + ")" : name;
+    }
+
     private CharSequence createNewMessagesTitle(int messageCount) {
         return context.getString(R.string.new_chat_messages, messageCount,
                 StringUtils.getQuantityString(context.getResources(), R.array.chat_message_quantity, messageCount));
@@ -192,7 +203,7 @@ public class MessageNotificationCreator {
             Person person = null;
             if (message.getAuthor() != null && message.getAuthor().length() > 0) {
                 person = new Person.Builder()
-                        .setName(message.getAuthor())
+                        .setName(chat.isGroupChat() ? message.getAuthor() : notificationTitle(chat))
                         .setIcon(IconCompat.createWithBitmap(getLargeIcon(chat)))
                         .build();
             }
@@ -200,7 +211,7 @@ public class MessageNotificationCreator {
                             showText ? message.getMessageText() : messageHidden,
                             message.getTimestamp(), person));
         }
-        messageStyle.setConversationTitle(chat.getChatTitle());
+        messageStyle.setConversationTitle(notificationTitle(chat));
         messageStyle.setGroupConversation(chat.isGroupChat());
         return messageStyle;
     }
@@ -209,7 +220,7 @@ public class MessageNotificationCreator {
         StringBuilder builder = new StringBuilder();
         CharSequence divider = ", ";
         for (MessageNotificationManager.Chat chat : sortedChats) {
-            builder.append(chat.getChatTitle());
+            builder.append(notificationTitle(chat));
             builder.append(divider);
         }
         String result = builder.toString();
@@ -266,8 +277,9 @@ public class MessageNotificationCreator {
 
     private Spannable createChatLine(MessageNotificationManager.Chat chat) {
         boolean showText = isNeedShowTextInNotification(chat);
-        CharSequence chatTitle = chat.getChatTitle();
-        CharSequence author = chat.getLastMessage().getAuthor();
+        CharSequence chatTitle = notificationTitle(chat);
+        CharSequence author = !chat.isGroupChat() && !android.text.TextUtils.isEmpty(chat.getLastMessage().getAuthor())
+                ? chatTitle : chat.getLastMessage().getAuthor();
         CharSequence message = showText ? chat.getLastMessage().getMessageText() : messageHidden;
         String contactAndMessage = (chat.isGroupChat() ? chatTitle + ": " : "") + author + " " + message;
         Spannable spannable =  new SpannableString(contactAndMessage);

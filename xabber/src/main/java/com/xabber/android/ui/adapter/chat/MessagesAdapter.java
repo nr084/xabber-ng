@@ -219,6 +219,11 @@ public class MessagesAdapter extends RealmRecyclerViewAdapter<MessageItem, Basic
             needTail = getSimpleType(viewType) != getSimpleType(getItemViewType(position + 1));
         }
 
+        MessageItem following = getMessageItem(position + 1);
+        if (following == null || !Utils.isSameDay(messageItem.getTimestamp(), following.getTimestamp())
+                || Math.abs(following.getTimestamp() - messageItem.getTimestamp()) > 5 * 60_000L)
+            needTail = true;
+
         // need date
         boolean needDate;
         MessageItem previousMessage = getMessageItem(position - 1);
@@ -226,9 +231,15 @@ public class MessagesAdapter extends RealmRecyclerViewAdapter<MessageItem, Basic
             needDate = !Utils.isSameDay(messageItem.getTimestamp(), previousMessage.getTimestamp());
         } else needDate = true;
 
+        boolean showAuthor = needDate || previousMessage == null || unread
+                || previousMessage.isIncoming() != messageItem.isIncoming()
+                || !java.util.Objects.equals(previousMessage.getResource(), messageItem.getResource())
+                || !java.util.Objects.equals(previousMessage.getGroupchatUserId(), messageItem.getGroupchatUserId())
+                || getSimpleType(getItemViewType(position - 1)) != getSimpleType(viewType)
+                || Math.abs(messageItem.getTimestamp() - previousMessage.getTimestamp()) > 5 * 60_000L;
         MessageExtraData extraData = new MessageExtraData(fileListener, fwdListener, anchorHolder,
                 context, userName, colorStateList, groupchatUser, accountMainColor, mentionColor, isMUC,
-                showOriginalOTR, unread, checked, needTail, needDate);
+                showOriginalOTR, unread, checked, needTail, needDate, showAuthor);
 
         android.widget.TextView preview = holder.itemView.findViewById(R.id.reply_preview);
         android.widget.TextView reactions = holder.itemView.findViewById(R.id.message_reactions);
@@ -451,6 +462,7 @@ public class MessagesAdapter extends RealmRecyclerViewAdapter<MessageItem, Basic
         private boolean showOriginalOTR;
         private boolean unread;
         private boolean checked;
+        final boolean showAuthor;
         private boolean needTail;
         private boolean needDate;
 
@@ -460,7 +472,7 @@ public class MessagesAdapter extends RealmRecyclerViewAdapter<MessageItem, Basic
                                 Context context, String username, ColorStateList colorStateList,
                                 GroupchatUser groupchatUser, int accountMainColor, int mentionColor,
                                 boolean isMuc, boolean showOriginalOTR, boolean unread, boolean checked,
-                                boolean needTail, boolean needDate) {
+                                boolean needTail, boolean needDate, boolean showAuthor) {
             this.listener = listener;
             this.fwdListener = fwdListener;
             this.anchorHolder = anchorHolder;
@@ -473,6 +485,7 @@ public class MessagesAdapter extends RealmRecyclerViewAdapter<MessageItem, Basic
             this.showOriginalOTR = showOriginalOTR;
             this.unread = unread;
             this.checked = checked;
+            this.showAuthor = showAuthor;
             this.needTail = needTail;
             this.needDate = needDate;
             this.groupchatUser = groupchatUser;

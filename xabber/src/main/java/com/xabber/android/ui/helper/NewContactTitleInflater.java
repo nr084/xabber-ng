@@ -94,6 +94,12 @@ public class NewContactTitleInflater {
             statusText = context.getString(R.string.chat_state_composing);
         } else if (chatState == ChatState.paused) {
             statusText = context.getString(R.string.chat_state_paused);
+        } else if (abstractContact instanceof RosterContact && abstractContact.getStatusMode() == StatusMode.unavailable
+                && !com.xabber.android.data.roster.RosterManager.getInstance().isSubscribed(
+                        abstractContact.getAccount(), abstractContact.getUser())) {
+            boolean pending = com.xabber.android.data.roster.RosterManager.getInstance()
+                    .isSubscriptionPending(abstractContact.getAccount(), abstractContact.getUser());
+            statusText = context.getString(pending ? R.string.ng_presence_pending : R.string.ng_presence_unknown);
         } else {
             if (StatusMode.unavailable == abstractContact.getStatusMode())
                 statusText = getLastActivity(abstractContact);

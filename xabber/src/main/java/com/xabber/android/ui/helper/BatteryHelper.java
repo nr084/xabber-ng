@@ -35,9 +35,15 @@ public class BatteryHelper {
             intent.setData(uri);
 
             try {
-                activity.startActivityForResult(intent, 42);
-            } catch (ActivityNotFoundException e) {
-                LogManager.exception(LOG_TAG, e);
+                activity.startActivity(intent);
+            } catch (ActivityNotFoundException | SecurityException e) {
+                try {
+                    activity.startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                } catch (ActivityNotFoundException | SecurityException unavailable) {
+                    LogManager.exception(LOG_TAG, unavailable);
+                    android.widget.Toast.makeText(activity, com.xabber.android.R.string.ng_battery_settings_unavailable,
+                            android.widget.Toast.LENGTH_LONG).show();
+                }
             }
         }
     }

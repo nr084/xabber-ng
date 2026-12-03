@@ -34,4 +34,7 @@
     <string name="omemo_send_interrupt">OMEMO operation interrupted. Message was not sent.</string>
     <string name="omemo_send_failure">OMEMO could not encrypt. Connect, refresh devices and verify every fingerprint; no plaintext was sent.</string>
     <string name="omemo_unverified_prefix">[OMEMO: device fingerprint not verified]</string>
+    <string name="omemo_own_unverified_prefix">[OMEMO: your other device is unverified]</string>
+    <string name="omemo_send_verify_devices">Sending paused. Check the fingerprints of OMEMO devices with these IDs: %1$s.</string>
+    <string name="omemo_share_contact">Share my contact with fingerprint</string>
 </resources>

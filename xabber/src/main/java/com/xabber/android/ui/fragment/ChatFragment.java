@@ -115,9 +115,6 @@ import java.util.Map;
 import java.util.Timer;
 import java.util.TimerTask;
 
-import github.ankushsachdeva.emojicon.EmojiconGridView;
-import github.ankushsachdeva.emojicon.EmojiconsPopup;
-import github.ankushsachdeva.emojicon.emoji.Emojicon;
 import io.realm.RealmResults;
 
 public class ChatFragment extends FileInteractionFragment implements PopupMenu.OnMenuItemClickListener,
@@ -330,7 +327,6 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         );
 
         setUpInputView(view);
-        setUpEmoji(view);
 
         realmRecyclerView = (RecyclerView) view.findViewById(R.id.chat_messages_recycler_view);
 
@@ -539,107 +535,6 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         }, STOP_TYPING_DELAY);
     }
 
-    private void setUpEmoji(View view) {
-        final ImageButton emojiButton = (ImageButton) view.findViewById(R.id.button_emoticon);
-        final View rootView = view.findViewById(R.id.root_view);
-
-
-        // Give the topmost view of your activity layout hierarchy. This will be used to measure soft keyboard height
-        final EmojiconsPopup popup = new EmojiconsPopup(rootView, getActivity());
-
-        //Will automatically set size according to the soft keyboard size
-        popup.setSizeForSoftKeyboard();
-
-        //If the emoji popup is dismissed, change emojiButton to smiley icon
-        popup.setOnDismissListener(new PopupWindow.OnDismissListener() {
-
-            @Override
-            public void onDismiss() {
-                changeEmojiKeyboardIcon(emojiButton, R.drawable.ic_mood_black_24dp);
-            }
-        });
-
-        //If the text keyboard closes, also dismiss the emoji popup
-        popup.setOnSoftKeyboardOpenCloseListener(new EmojiconsPopup.OnSoftKeyboardOpenCloseListener() {
-
-            @Override
-            public void onKeyboardOpen(int keyBoardHeight) {
-
-            }
-
-            @Override
-            public void onKeyboardClose() {
-                if (popup.isShowing())
-                    popup.dismiss();
-            }
-        });
-
-        //On emoji clicked, add it to edittext
-        popup.setOnEmojiconClickedListener(new EmojiconGridView.OnEmojiconClickedListener() {
-
-            @Override
-            public void onEmojiconClicked(Emojicon emojicon) {
-                if (inputView == null || emojicon == null) {
-                    return;
-                }
-
-                int start = inputView.getSelectionStart();
-                int end = inputView.getSelectionEnd();
-                if (start < 0) {
-                    inputView.append(emojicon.getEmoji());
-                } else {
-                    inputView.getText().replace(Math.min(start, end),
-                            Math.max(start, end), emojicon.getEmoji(), 0,
-                            emojicon.getEmoji().length());
-                }
-            }
-        });
-
-        //On backspace clicked, emulate the KEYCODE_DEL key event
-        popup.setOnEmojiconBackspaceClickedListener(new EmojiconsPopup.OnEmojiconBackspaceClickedListener() {
-
-            @Override
-            public void onEmojiconBackspaceClicked(View v) {
-                KeyEvent event = new KeyEvent(
-                        0, 0, 0, KeyEvent.KEYCODE_DEL, 0, 0, 0, 0, KeyEvent.KEYCODE_ENDCALL);
-                inputView.dispatchKeyEvent(event);
-            }
-        });
-
-        // To toggle between text keyboard and emoji keyboard keyboard(Popup)
-        emojiButton.setOnClickListener(new View.OnClickListener() {
-
-            @Override
-            public void onClick(View v) {
-
-                //If popup is not showing => emoji keyboard is not visible, we need to show it
-                if(!popup.isShowing()){
-
-                    //If keyboard is visible, simply show the emoji popup
-                    if(popup.isKeyBoardOpen()){
-                        popup.showAtBottom();
-                        changeEmojiKeyboardIcon(emojiButton, R.drawable.ic_keyboard_black_24dp);
-                    }
-
-                    //else, open the text keyboard first and immediately after that show the emoji popup
-                    else{
-                        inputView.setFocusableInTouchMode(true);
-                        inputView.requestFocus();
-                        popup.showAtBottomPending();
-                        final InputMethodManager inputMethodManager = (InputMethodManager) getActivity().getSystemService(Context.INPUT_METHOD_SERVICE);
-                        inputMethodManager.showSoftInput(inputView, InputMethodManager.SHOW_IMPLICIT);
-                        changeEmojiKeyboardIcon(emojiButton, R.drawable.ic_keyboard_black_24dp);
-                    }
-                }
-
-                //If popup is showing, simply dismiss it to show the undelying text keyboard
-                else{
-                    popup.dismiss();
-                }
-            }
-        });
-    }
-
     private void loadHistoryIfNeed() {
         if (!historyIsLoading) {
             int invisibleMessagesCount = layoutManager.findFirstVisibleItemPosition();
@@ -738,9 +633,6 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         }
     }
 
-    private void changeEmojiKeyboardIcon(ImageView iconToBeChanged, int drawableResourceId){
-        iconToBeChanged.setImageResource(drawableResourceId);
-    }
 
     private void showSecurityMenu() {
         PopupMenu popup = new PopupMenu(getActivity(), securityButton);
@@ -1298,7 +1190,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             CustomMessageMenu.addMenuItem(menuItems, "action_reply_original", getString(R.string.ng_reply_original));
         }
 
-        if (clickedMessageItem.isError()) {
+        if (clickedMessageItem.isError() && !clickedMessageItem.isIncoming()) {
             CustomMessageMenu.addMenuItem(menuItems, "action_message_repeat", getString(R.string.message_repeat));
         }
 
@@ -1330,7 +1222,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             CustomMessageMenu.addMenuItem(menuItems, "action_message_status", CustomMessageMenuAdapter.STATUS_DISPLAYED);
         } else if (clickedMessageItem.isDelivered()) {
             CustomMessageMenu.addMenuItem(menuItems, "action_message_status", CustomMessageMenuAdapter.STATUS_DELIVERED);
-        } else if (clickedMessageItem.isAcknowledged()) {
+        } else if (clickedMessageItem.isSent()) {
             CustomMessageMenu.addMenuItem(menuItems, "action_message_status", CustomMessageMenuAdapter.STATUS_ACK);
         }
 
@@ -1348,7 +1240,11 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                         HttpFileUploadManager.getInstance()
                                 .retrySendFileMessage(clickedMessageItem, getActivity());
                     } else {
-                        sendMessage(clickedMessageItem.getText());
+                        AccountJid retryAccount = clickedMessageItem.getAccount();
+                        UserJid retryUser = clickedMessageItem.getUser();
+                        String retryId = clickedMessageItem.getUniqueId();
+                        Application.getInstance().runInBackgroundUserRequest(() ->
+                                MessageManager.getInstance().removeErrorAndResendMessage(retryAccount, retryUser, retryId));
                     }
                     break;
                 case "action_message_copy":
@@ -1404,7 +1300,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                     break;
                 case "action_message_status":
                     if (clickedMessageItem.isError())
-                        showError(clickedMessageItem.getErrorDescription());
+                        showError(clickedMessageItem);
                     break;
                 default:
                     break;
@@ -1421,12 +1317,16 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         setInputTextAtCursor(username + ", ");
     }
 
-    private void showError(String message) {
+    private void showError(MessageItem message) {
         AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());
         builder.setTitle(R.string.error_description_title)
-                .setMessage(message)
-                .setPositiveButton("Ok", null)
-                .show();
+                .setMessage(message.getErrorDescription())
+                .setPositiveButton(android.R.string.ok, null);
+        if (message.isOmemoRequired()) {
+            builder.setNeutralButton(R.string.omemo_title, (dialog, button) ->
+                    startActivity(OmemoDevicesActivity.createIntent(requireContext(), account, user)));
+        }
+        builder.show();
     }
 
     @Override

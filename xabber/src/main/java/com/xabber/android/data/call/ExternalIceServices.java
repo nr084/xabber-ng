@@ -88,6 +88,14 @@ public final class ExternalIceServices extends IQ {
         }
         PeerConnection.IceServer.Builder server = PeerConnection.IceServer.builder(uri);
         if (!"stun".equals(type)) {
+            String expires = xml.getAttributeValue("", "expires");
+            if (expires != null) {
+                try {
+                    if (!java.time.OffsetDateTime.parse(expires).toInstant().isAfter(java.time.Instant.now())) return null;
+                } catch (java.time.format.DateTimeParseException invalidExpiration) {
+                    return null;
+                }
+            }
             String username = xml.getAttributeValue("", "username");
             String password = xml.getAttributeValue("", "password");
             if (username == null || username.isEmpty() || password == null || password.isEmpty()) return null;

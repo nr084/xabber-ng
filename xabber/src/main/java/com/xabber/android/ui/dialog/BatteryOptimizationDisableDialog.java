@@ -23,7 +23,7 @@ public class BatteryOptimizationDisableDialog extends DialogFragment implements 
                 .setTitle(R.string.battery_optimization_disable_dialog_title)
                 .setMessage(R.string.battery_optimization_disable_dialog_message)
                 .setPositiveButton(android.R.string.ok, this)
-                .setCancelable(false)
+                .setNegativeButton(R.string.ng_notification_later, this)
                 .create();
     }
 
@@ -31,6 +31,8 @@ public class BatteryOptimizationDisableDialog extends DialogFragment implements 
     public void onClick(DialogInterface dialog, int which) {
         SettingsManager.setBatteryOptimizationDisableSuggested();
 
-        BatteryHelper.sendIgnoreButteryOptimizationIntent(getActivity());
+        if (which == DialogInterface.BUTTON_POSITIVE) {
+            BatteryHelper.sendIgnoreButteryOptimizationIntent(getActivity());
+        }
     }
 }

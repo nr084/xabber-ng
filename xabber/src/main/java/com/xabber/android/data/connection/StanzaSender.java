@@ -43,7 +43,7 @@ public class StanzaSender {
         sendStanza(getXmppTcpConnection(account), stanza);
     }
 
-    private static void sendStanza(@NonNull XMPPTCPConnection xmppConnection, @NonNull Stanza stanza) throws NetworkException {
+    public static void sendStanza(@NonNull XMPPTCPConnection xmppConnection, @NonNull Stanza stanza) throws NetworkException {
         if (!xmppConnection.isAuthenticated()) {
             throw new NetworkException(R.string.NOT_CONNECTED);
         }
@@ -65,7 +65,7 @@ public class StanzaSender {
         }
 
         XMPPTCPConnection returnConnection = accountItem.getConnection();
-        if (!returnConnection.isAuthenticated()) {
+        if (returnConnection == null || !returnConnection.isAuthenticated()) {
             throw new NetworkException(R.string.NOT_CONNECTED);
         }
         return returnConnection;

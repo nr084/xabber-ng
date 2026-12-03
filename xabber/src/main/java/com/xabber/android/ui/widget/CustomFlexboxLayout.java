@@ -36,12 +36,13 @@ public class CustomFlexboxLayout extends RelativeLayout {
     }
 
     @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
+    protected void onFinishInflate() {
+        super.onFinishInflate();
 
         try {
             viewPartMain = (TextView) this.findViewById(a.getResourceId(R.styleable.ImFlexboxLayout_viewPartMain, -1));
             viewPartSlave = this.findViewById(a.getResourceId(R.styleable.ImFlexboxLayout_viewPartSlave, -1));
+            a.recycle();
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -78,14 +79,14 @@ public class CustomFlexboxLayout extends RelativeLayout {
         heightSize = getPaddingTop() + getPaddingBottom();
 
         if (viewPartMainLastLineWitdh + viewPartSlaveWidth > availableWidth) {
-            widthSize += viewPartMainWidth;
+            widthSize += Math.max(viewPartMainWidth, viewPartSlaveWidth);
             heightSize += viewPartMainHeight + viewPartSlaveHeight;
         } else if (viewPartMainWidth >= viewPartMainLastLineWitdh + viewPartSlaveWidth) {
-            widthSize += viewPartMainWidth;
-            heightSize += viewPartMainHeight;
+            widthSize += Math.max(viewPartMainWidth, viewPartSlaveWidth);
+            heightSize += Math.max(viewPartMainHeight, viewPartSlaveHeight);
         } else {
-            widthSize += viewPartMainLastLineWitdh + viewPartSlaveWidth;
-            heightSize += viewPartMainHeight;
+            widthSize += (int) Math.ceil(viewPartMainLastLineWitdh) + viewPartSlaveWidth;
+            heightSize += Math.max(viewPartMainHeight, viewPartSlaveHeight);
         }
 
         this.setMeasuredDimension(widthSize, heightSize);

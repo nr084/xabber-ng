@@ -26,6 +26,7 @@ public final class JingleIceCandidate {
                 case "generation": generation = value; break;
                 case "raddr": candidate.addAttribute("rel-addr", value); break;
                 case "rport": candidate.addAttribute("rel-port", value); break;
+                case "network":
                 case "network-id":
                     if (number(value, 0, 255)) candidate.addAttribute("network", value);
                     break;

@@ -73,34 +73,36 @@ public class IncomingMessageVH  extends FileMessageVH {
         // setup BACKGROUND
         Drawable balloonDrawable = context.getResources().getDrawable(
                 haveForwarded ? (needTail ? R.drawable.fwd_in : R.drawable.fwd)
-                            : (needTail ? R.drawable.msg_in : R.drawable.msg));
+                            : (needTail ? R.drawable.ng_bubble_in : R.drawable.ng_bubble_middle));
         Drawable shadowDrawable = context.getResources().getDrawable(
                 haveForwarded ? (needTail ? R.drawable.fwd_in_shadow : R.drawable.fwd_shadow)
                             : (needTail ? R.drawable.msg_in_shadow : R.drawable.msg_shadow));
         shadowDrawable.setColorFilter(context.getResources().getColor(R.color.black), PorterDuff.Mode.MULTIPLY);
         messageBalloon.setBackgroundDrawable(balloonDrawable);
-        messageShadow.setBackgroundDrawable(shadowDrawable);
+        messageShadow.setBackgroundDrawable(haveForwarded ? shadowDrawable : null);
 
         // setup BALLOON margins
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
 
         layoutParams.setMargins(
-                Utils.dipToPx(needTail ? 2f : 11f, context),
-                Utils.dipToPx(haveForwarded ? 0f : 2f, context),
+                Utils.dipToPx(haveForwarded ? (needTail ? 2f : 11f) : 6f, context),
+                Utils.dipToPx(haveForwarded ? 0f : 1f, context),
                 Utils.dipToPx(0f, context),
                 Utils.dipToPx(2f, context));
         messageShadow.setLayoutParams(layoutParams);
 
         // setup MESSAGE padding
         messageBalloon.setPadding(
-                Utils.dipToPx(needTail ? 20f : 12f, context),
-                Utils.dipToPx(8f, context),
+                Utils.dipToPx(haveForwarded && needTail ? 20f : 12f, context),
+                Utils.dipToPx(6f, context),
                 Utils.dipToPx(12f, context),
-                Utils.dipToPx(8f, context));
+                Utils.dipToPx(6f, context));
 
         // setup BACKGROUND COLOR
-        setUpMessageBalloonBackground(messageBalloon, extraData.getColorStateList());
+        android.util.TypedValue tint = new android.util.TypedValue();
+        context.getTheme().resolveAttribute(R.attr.ng_incoming_bubble, tint, true);
+        setUpMessageBalloonBackground(messageBalloon, android.content.res.ColorStateList.valueOf(tint.data));
 
         setUpAvatar(context, extraData.getGroupchatUser(), messageItem,
                 extraData.isMuc(), extraData.getUsername(), needTail);

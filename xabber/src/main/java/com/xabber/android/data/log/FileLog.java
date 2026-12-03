@@ -28,8 +28,6 @@ class FileLog {
     private FastDateFormat dateFormat = null;
     private DispatchQueue logQueue = null;
     private File currentFile = null;
-    private File networkFile = null;
-
     private static final int LOG_FILE_MAX_SIZE = 8000000; // 8mb
     private static final int LOG_FILE_MAX_COUNT = 16;
     private static volatile FileLog Instance = null;
@@ -50,7 +48,7 @@ class FileLog {
         dateFormat = FastDateFormat.getInstance("yyyy-MM-dd_HH-mm-ss", Locale.US);
         try {
             logQueue = new DispatchQueue("logQueue");
-            currentFile = createLogFile();
+
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -76,7 +74,10 @@ class FileLog {
                 streamWriter.flush();
                 streamWriter.close();
             }
-            newLogFile.createNewFile();
+            String name = newLogFile.getName();
+            for (int suffix = 1; !newLogFile.createNewFile(); suffix++)
+                newLogFile = new File(newLogFile.getParentFile(), name.substring(0, name.length() - 4)
+                        + "_" + suffix + ".txt");
             FileOutputStream stream = new FileOutputStream(newLogFile);
             streamWriter = new OutputStreamWriter(stream);
             streamWriter.write("-----start log " + dateFormat.format(System.currentTimeMillis())
@@ -131,132 +132,69 @@ class FileLog {
         }
     }
 
-    public static String getNetworkLogPath() {
-        try {
-            File sdCard = Application.getInstance().getApplicationContext().getExternalFilesDir(null);
-            if (sdCard == null) {
-                return "";
+    private static void write(String level, String tag, String message) {
+        FileLog log = getInstance();
+        synchronized (log) {
+            if (!LogManager.isFileLogEnabled()) return;
+            long generation = log.generation;
+            log.logQueue.postRunnable(() -> {
+                synchronized (log) {
+                    if (generation != log.generation || !LogManager.isFileLogEnabled()) return;
+                    if (log.currentFile == null) log.currentFile = log.createLogFile();
+                    else log.controlFileSize();
+                    if (log.streamWriter == null) return;
+                    try {
+                        log.streamWriter.write(log.dateFormat.format(System.currentTimeMillis())
+                                + " " + level + "/" + tag + ": " + message + "\n");
+                        log.streamWriter.flush();
+                    } catch (java.io.IOException error) {
+                        error.printStackTrace();
+                    }
+                }
+            });
+        }
+    }
+
+    private long generation;
+
+    static void stopWriting() {
+        FileLog log = Instance;
+        if (log == null) return;
+        synchronized (log) {
+            log.generation++;
+            if (log.streamWriter != null) {
+                try { log.streamWriter.close(); }
+                catch (java.io.IOException error) { error.printStackTrace(); }
             }
-            File dir = new File(sdCard.getAbsolutePath() + "/logs");
-            dir.mkdirs();
-            getInstance().networkFile = new File(dir, getInstance().dateFormat.format(System.currentTimeMillis()) + "_net.txt");
-            return getInstance().networkFile.getAbsolutePath();
-        } catch (Throwable e) {
-            e.printStackTrace();
-        }
-        return "";
-    }
-
-    public static void e(final String tag, final String message, final Throwable exception) {
-        getInstance().controlFileSize();
-        if (getInstance().streamWriter != null) {
-            getInstance().logQueue.postRunnable(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        getInstance().streamWriter.write(getInstance().dateFormat.format(System.currentTimeMillis()) + " E/" + tag + "﹕ " + message + "\n");
-                        getInstance().streamWriter.write(exception.toString());
-                        getInstance().streamWriter.flush();
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                }
-            });
+            log.streamWriter = null;
+            log.currentFile = null;
         }
     }
 
-    public static void e(final String tag, final String message) {
-        getInstance().controlFileSize();
-        if (getInstance().streamWriter != null) {
-            getInstance().logQueue.postRunnable(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        getInstance().streamWriter.write(getInstance().dateFormat.format(System.currentTimeMillis()) + " E/" + tag + "﹕ " + message + "\n");
-                        getInstance().streamWriter.flush();
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                }
-            });
-        }
+    static void e(String tag, String message, Throwable error) {
+        write("E", tag, message + "\n" + android.util.Log.getStackTraceString(error));
     }
 
-    public static void e(final String tag, final Throwable e) {
-        getInstance().controlFileSize();
-        if (getInstance().streamWriter != null) {
-            getInstance().logQueue.postRunnable(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        getInstance().streamWriter.write(getInstance().dateFormat.format(System.currentTimeMillis()) + " E/" + tag + "﹕ " + e + "\n");
-                        StackTraceElement[] stack = e.getStackTrace();
-                        for (int a = 0; a < stack.length; a++) {
-                            getInstance().streamWriter.write(getInstance().dateFormat.format(System.currentTimeMillis()) + " E/" + tag + "﹕ " + stack[a] + "\n");
-                        }
-                        getInstance().streamWriter.flush();
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                }
-            });
-        } else {
-            e.printStackTrace();
-        }
-    }
+    static void e(String tag, String message) { write("E", tag, message); }
+    static void e(String tag, Throwable error) { write("E", tag, android.util.Log.getStackTraceString(error)); }
+    static void d(String tag, String message) { write("D", tag, message); }
+    static void w(String tag, String message) { write("W", tag, message); }
 
-    public static void d(final String tag, final String message) {
-        getInstance().controlFileSize();
-        if (getInstance().streamWriter != null) {
-            getInstance().logQueue.postRunnable(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        getInstance().streamWriter.write(getInstance().dateFormat.format(System.currentTimeMillis()) + " D/" + tag + "﹕ " + message + "\n");
-                        getInstance().streamWriter.flush();
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                }
-            });
-        }
-    }
-
-    public static void w(final String tag, final String message) {
-        getInstance().controlFileSize();
-        if (getInstance().streamWriter != null) {
-            getInstance().logQueue.postRunnable(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        getInstance().streamWriter.write(getInstance().dateFormat.format(System.currentTimeMillis()) + " W/" + tag + ": " + message + "\n");
-                        getInstance().streamWriter.flush();
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                }
-            });
-        }
-    }
-
-    public static void cleanupLogs() {
-        File sdCard = Application.getInstance().getApplicationContext().getExternalFilesDir(null);
-        if (sdCard == null) {
-            return;
-        }
-        File dir = new File(sdCard.getAbsolutePath() + "/logs");
-        File[] files = dir.listFiles();
-        if (files != null) {
-            for (int a = 0; a < files.length; a++) {
-                File file = files[a];
-                if (getInstance().currentFile != null && file.getAbsolutePath().equals(getInstance().currentFile.getAbsolutePath())) {
-                    continue;
-                }
-                if (getInstance().networkFile != null && file.getAbsolutePath().equals(getInstance().networkFile.getAbsolutePath())) {
-                    continue;
-                }
-                file.delete();
+    static boolean cleanupLogs() {
+        FileLog log = getInstance();
+        synchronized (log) {
+            File root = Application.getInstance().getExternalFilesDir(null);
+            if (root == null) return false;
+            File dir = new File(root, "logs");
+            if (!dir.exists()) return true;
+            File[] files = dir.listFiles();
+            if (files == null) return false;
+            boolean cleared = true;
+            for (File file : files) {
+                if (file.isFile() && !file.equals(log.currentFile) && !file.delete() && file.exists())
+                    cleared = false;
             }
+            return cleared;
         }
     }
 }

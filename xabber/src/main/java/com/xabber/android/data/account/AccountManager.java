@@ -408,7 +408,7 @@ public class AccountManager implements OnLoadListener, OnUnloadListener, OnWipeL
 
         requestToWriteAccount(accountItem);
         addAccount(accountItem);
-        ReconnectionManager.getInstance().requestReconnect(accountItem.getAccount());
+        ReconnectionManager.getInstance().connectNewAccount(accountItem);
         return accountItem;
     }
 
@@ -423,6 +423,15 @@ public class AccountManager implements OnLoadListener, OnUnloadListener, OnWipeL
                                  boolean storePassword, boolean xabberSync, boolean useOrbot,
                                  boolean registerNewAccount, boolean enabled, boolean tlsRequired)
             throws NetworkException {
+        return addAccount(user, password, token, syncable, storePassword, xabberSync, useOrbot,
+                registerNewAccount, enabled, tlsRequired, "", 5222);
+    }
+
+    public AccountJid addAccount(String user, String password, String token, boolean syncable,
+                                 boolean storePassword, boolean xabberSync, boolean useOrbot,
+                                 boolean registerNewAccount, boolean enabled, boolean tlsRequired,
+                                 String customHost, int port) throws NetworkException {
+        if (port < 1 || port > 65535) throw new NetworkException(R.string.account_invalid_port_range);
         if (user == null) {
             throw new NetworkException(R.string.EMPTY_USER_NAME);
         }
@@ -457,8 +466,7 @@ public class AccountManager implements OnLoadListener, OnUnloadListener, OnWipeL
                 LogManager.exception(this, e);
             }
         }
-        String host = serverName.getDomain().toString();
-        int port = 5222;
+        String host = customHost.isEmpty() ? serverName.getDomain().toString() : customHost;
 
         if (resource == null) {
             resource = generateResource();
@@ -466,7 +474,7 @@ public class AccountManager implements OnLoadListener, OnUnloadListener, OnWipeL
 
         AccountItem accountItem;
 
-        boolean useCustomHost = application.getResources().getBoolean(R.bool.account_use_custom_host_default);
+        boolean useCustomHost = !customHost.isEmpty() || application.getResources().getBoolean(R.bool.account_use_custom_host_default);
 
         boolean useCompression = application.getResources().getBoolean(R.bool.account_use_compression_default);
 

@@ -296,9 +296,9 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
                 newMessageItem.setReplyTo(replyTo);
                 newMessageItem.setOmemoRequired(newMessageItem.isOmemoRequired() || requiredAtSend);
                 realm.copyToRealm(newMessageItem);
-                if (chat.canSendMessage())
-                    chat.sendMessages();
             }
+        }, () -> {
+            if (!Application.getInstance().isClosing() && chat.canSendMessage()) chat.sendMessages();
         });
 
         // mark incoming messages as read
@@ -444,23 +444,21 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
             return;
         }
 
-        Realm realm = MessageDatabaseManager.getInstance().getNewBackgroundRealm();
-        realm.executeTransaction(new Realm.Transaction() {
-            @Override
-            public void execute(Realm realm) {
-                MessageItem messageItem = realm.where(MessageItem.class)
+        try (Realm realm = MessageDatabaseManager.getInstance().getNewBackgroundRealm()) {
+            realm.executeTransaction(db -> {
+                MessageItem item = db.where(MessageItem.class)
+                        .equalTo(MessageItem.Fields.ACCOUNT, account.toString())
+                        .equalTo(MessageItem.Fields.USER, user.toString())
                         .equalTo(MessageItem.Fields.UNIQUE_ID, messageId)
+                        .equalTo(MessageItem.Fields.INCOMING, false)
                         .findFirst();
-
-                if (messageItem != null) {
-                    messageItem.setError(false);
-                    messageItem.setSent(false);
-                    messageItem.setErrorDescription("");
+                if (item != null && item.isError() && !item.isInProgress()) {
+                    item.setError(false);
+                    item.setSent(false);
+                    item.setErrorDescription("");
                 }
-            }
-        });
-
-        realm.close();
+            });
+        }
         chat.sendMessages();
     }
 
@@ -665,6 +663,14 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
             user = UserJid.from(stanza.getFrom()).getBareUserJid();
         } catch (UserJid.UserJidCreateException e) {
             return;
+        }
+        if (stanza instanceof Message && (stanza.hasExtension("propose", com.xabber.android.data.call.JingleInvitation.NAMESPACE)
+                || stanza.hasExtension("retract", com.xabber.android.data.call.JingleInvitation.NAMESPACE)
+                || stanza.hasExtension("finish", com.xabber.android.data.call.JingleInvitation.NAMESPACE))) {
+            boolean allowed = SettingsManager.spamFilterMode() == SettingsManager.SpamFilterMode.disabled
+                    || RosterManager.getInstance().getRosterContact(account, user) != null;
+            if (com.xabber.android.data.call.IncomingCallNotification.handle(Application.getInstance(), account,
+                    (Message)stanza, allowed)) return;
         }
         boolean processed = false;
         List<AbstractChat> chatsCopy = new ArrayList<>();
@@ -913,15 +919,18 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
         for (AbstractChat chat : chats.getNested(account.toString()).values()) {
             chat.onDisconnect();
         }
+        com.xabber.android.data.call.IncomingCallNotification.cancelForAccount(Application.getInstance(), account);
     }
 
     @Override
     public void onAccountRemoved(AccountItem accountItem) {
+        com.xabber.android.data.call.IncomingCallNotification.cancelForAccount(Application.getInstance(), accountItem.getAccount());
         chats.clear(accountItem.getAccount().toString());
     }
 
     @Override
     public void onAccountDisabled(AccountItem accountItem) {
+        com.xabber.android.data.call.IncomingCallNotification.cancelForAccount(Application.getInstance(), accountItem.getAccount());
         chats.clear(accountItem.getAccount().toString());
     }
 

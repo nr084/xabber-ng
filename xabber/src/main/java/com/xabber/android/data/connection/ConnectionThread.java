@@ -14,7 +14,6 @@
  */
 package com.xabber.android.data.connection;
 
-import android.util.Log;
 
 import androidx.annotation.NonNull;
 
@@ -188,7 +187,7 @@ class ConnectionThread {
             }
 
             AccountErrorEvent accountErrorEvent = new AccountErrorEvent(connectionItem.getAccount(),
-                    AccountErrorEvent.Type.AUTHORIZATION, e.getMessage());
+                    AccountErrorEvent.Type.AUTHORIZATION, AccountErrorEvent.safeTrace(e));
 
             //com.xabber.android.data.account.AccountManager.getInstance().addAccountError(accountErrorEvent);
             com.xabber.android.data.account.AccountManager.getInstance().setEnabled(connectionItem.getAccount(), false);
@@ -197,14 +196,14 @@ class ConnectionThread {
             // catching RuntimeExceptions seems to be strange, but we got a lot of error coming from
             // Smack or mini DSN client inside of Smack.
         } catch (XMPPException | SmackException | IOException | RuntimeException e) {
+            if (ServerCertificateTrust.DecisionRequired.caused(e)) return;
             if (cancelled || com.xabber.android.data.Application.getInstance().isClosing()) return;
             LogManager.exception(this, e);
 
             if (!((AccountItem)connectionItem).isSuccessfulConnectionHappened()) {
                 LogManager.i(this, "There was no successful connection, disabling account");
 
-                AccountErrorEvent accountErrorEvent = new AccountErrorEvent(connectionItem.getAccount(),
-                        AccountErrorEvent.Type.CONNECTION, Log.getStackTraceString(e));
+                AccountErrorEvent accountErrorEvent = AccountErrorEvent.connection(connectionItem.getAccount(), e);
 
                 com.xabber.android.data.account.AccountManager.getInstance().addAccountError(accountErrorEvent);
                 com.xabber.android.data.account.AccountManager.getInstance().setEnabled(connectionItem.getAccount(), false);

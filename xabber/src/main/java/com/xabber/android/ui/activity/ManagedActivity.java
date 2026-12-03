@@ -128,8 +128,20 @@ public abstract class ManagedActivity extends AppCompatActivity {
             PermissionsRequester.offerNotificationPermission(this);
         } else if (this instanceof ContactListActivity || this instanceof AccountActivity) {
             if (!PermissionsRequester.offerNotificationPermission(this)) {
-                PermissionsRequester.offerLocalNetworkPermission(this);
+                offerConnectionPermissions();
             }
+        }
+    }
+
+    private void offerConnectionPermissions() {
+        if (PermissionsRequester.offerLocalNetworkPermission(this)) return;
+        if (this instanceof ContactListActivity && !isFinishing()
+                && !com.xabber.android.data.account.AccountManager.getInstance().getEnabledAccounts().isEmpty()
+                && !com.xabber.android.data.SettingsManager.isBatteryOptimizationDisableSuggested()
+                && com.xabber.android.ui.helper.BatteryHelper.isOptimizingBattery()
+                && getFragmentManager().findFragmentByTag("battery_optimization") == null) {
+            com.xabber.android.ui.dialog.BatteryOptimizationDisableDialog.newInstance()
+                    .show(getFragmentManager(), "battery_optimization");
         }
     }
 
@@ -142,7 +154,7 @@ public abstract class ManagedActivity extends AppCompatActivity {
         }
         if (requestCode == PermissionsRequester.REQUEST_PERMISSION_NOTIFICATIONS
                 && (this instanceof ContactListActivity || this instanceof AccountActivity)) {
-            PermissionsRequester.offerLocalNetworkPermission(this);
+            offerConnectionPermissions();
         }
     }
 

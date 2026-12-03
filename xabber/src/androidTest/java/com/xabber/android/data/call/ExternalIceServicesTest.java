@@ -12,7 +12,9 @@ public class ExternalIceServicesTest {
         ProviderManager.addIQProvider("services", ExternalIceServices.NAMESPACE, new ExternalIceServices.Provider());
         ExternalIceServices reply = PacketParserUtils.parseStanza("<iq type='result' id='qa'><services xmlns='urn:xmpp:extdisco:2'>"
                 + "<service type='stun' host='stun.example.org' port='3478' transport='udp'/>"
-                + "<service type='turns' host='2001:db8::1' port='5349' transport='tcp' username='example' password='test-only'/>"
+                + "<service type='turn' host='old.example.org' expires='2000-01-01T00:00:00Z' username='example' password='test-only'/>"
+                + "<service type='turn' host='invalid.example.org' expires='unknown' username='example' password='test-only'/>"
+                + "<service type='turns' host='2001:db8::1' port='5349' transport='tcp' expires='2999-01-01T00:00:00+02:00' username='example' password='test-only'/>"
                 + "<service type='turn' host='missing.example.org'/><service type='ftp' host='example.org'/>"
                 + "</services></iq>");
         List<PeerConnection.IceServer> servers = reply.getServers();

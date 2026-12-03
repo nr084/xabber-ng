@@ -2,6 +2,7 @@ package com.xabber.android.data.call;
 
 import java.util.UUID;
 import org.jivesoftware.smack.packet.Message;
+import org.jivesoftware.smack.packet.ExtensionElement;
 import org.jivesoftware.smack.packet.StandardExtensionElement;
 import org.jivesoftware.smackx.hints.element.StoreHint;
 import org.jxmpp.jid.EntityBareJid;
@@ -14,6 +15,39 @@ public final class JingleInvitation {
     public static final String RTP = "urn:xmpp:jingle:apps:rtp:1";
 
     private JingleInvitation() {}
+
+    public static final class Incoming {
+        public final FullJid caller;
+        public final String sessionId;
+        public final boolean audio;
+        public final boolean video;
+
+        private Incoming(FullJid caller, String sessionId, boolean audio, boolean video) {
+            this.caller = caller;
+            this.sessionId = sessionId;
+            this.audio = audio;
+            this.video = video;
+        }
+    }
+
+    public static Incoming incoming(Message message) {
+        if (message.getType() != Message.Type.chat || message.getFrom() == null
+                || !message.getFrom().isEntityFullJid()) return null;
+        ExtensionElement extension = message.getExtension("propose", NAMESPACE);
+        if (!(extension instanceof StandardExtensionElement)) return null;
+        StandardExtensionElement proposal = (StandardExtensionElement) extension;
+        String id = proposal.getAttributeValue("id");
+        if (id == null || id.trim().isEmpty()) return null;
+        boolean audio = false;
+        boolean video = false;
+        for (StandardExtensionElement description : proposal.getElements()) {
+            if (!"description".equals(description.getElementName()) || !RTP.equals(description.getNamespace())) continue;
+            String media = description.getAttributeValue("media");
+            audio |= "audio".equals(media);
+            video |= "video".equals(media);
+        }
+        return audio || video ? new Incoming(message.getFrom().asEntityFullJidIfPossible(), id, audio, video) : null;
+    }
 
     public static Message propose(EntityBareJid contact, boolean audio, boolean video) {
         if (!audio && !video) throw new IllegalArgumentException("Missing call media");
@@ -31,8 +65,22 @@ public final class JingleInvitation {
         return message(initiator, element("proceed", sessionId));
     }
 
+    public static Message reject(FullJid initiator, String sessionId) {
+        return message(initiator, element("reject", sessionId).addElement(reason("busy")));
+    }
+
     public static Message retract(EntityBareJid contact, String sessionId) {
-        return message(contact, element("retract", sessionId));
+        return message(contact, element("retract", sessionId).addElement(reason("cancel")));
+    }
+
+    public static Message finish(FullJid responder, String sessionId) {
+        return message(responder, element("finish", sessionId).addElement(reason("cancel")));
+    }
+
+    private static StandardExtensionElement reason(String condition) {
+        String namespace = "urn:xmpp:jingle:1";
+        return StandardExtensionElement.builder("reason", namespace)
+                .addElement(StandardExtensionElement.builder(condition, namespace).build()).build();
     }
 
     private static StandardExtensionElement description(String media) {

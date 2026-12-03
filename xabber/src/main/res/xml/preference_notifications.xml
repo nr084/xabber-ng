@@ -4,6 +4,13 @@
     <PreferenceCategory
         android:title="@string/category_message_notifications">
 
+        <ListPreference
+            android:key="notification_sender_format"
+            android:title="@string/ng_notification_sender"
+            android:entries="@array/ng_notification_sender_labels"
+            android:entryValues="@array/ng_notification_sender_values"
+            android:defaultValue="name"
+            android:summary="%s" />
         <CheckBoxPreference
             android:title="@string/events_on_chat_title"
             android:key="@string/events_on_chat_key"

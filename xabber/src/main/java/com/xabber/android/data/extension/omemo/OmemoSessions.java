@@ -232,11 +232,11 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
             session.initialize();
             synchronized (session.manager) {
                 session.manager.requestDeviceListUpdateFor(peer);
-                session.manager.requestDeviceListUpdateFor(session.manager.getOwnJid());
+                if (!peer.equals(session.manager.getOwnJid())) session.manager.requestDeviceListUpdateFor(session.manager.getOwnJid());
                 if (session.manager.getDevicesOf(peer).isEmpty()) throw new IOException(Application.getInstance().getString(com.xabber.android.R.string.omemo_send_no_peer));
                 Map<OmemoDevice,OmemoFingerprint> currentIdentities = new HashMap<>();
-                java.util.Set<OmemoDevice> active = session.manager.getDevicesOf(peer);
-                active.addAll(session.manager.getDevicesOf(session.manager.getOwnJid()));
+                java.util.Set<OmemoDevice> active = new java.util.HashSet<>(session.manager.getDevicesOf(peer));
+                if (!peer.equals(session.manager.getOwnJid())) active.addAll(session.manager.getDevicesOf(session.manager.getOwnJid()));
                 active.remove(session.manager.getOwnDevice());
                 for (OmemoDevice device : active) {
                     OmemoFingerprint published=OmemoIdentityResolver.fetch(session.connection,device);
@@ -262,6 +262,12 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
                 }
                 return OmemoEnvelope.outgoing(plain,content.getElement());
             }
+        } catch (org.jivesoftware.smackx.omemo.exceptions.UndecidedOmemoIdentityException undecided) {
+            java.util.List<Integer> ids = new java.util.ArrayList<>();
+            for (OmemoDevice device : undecided.getUndecidedDevices()) ids.add(device.getDeviceId());
+            java.util.Collections.sort(ids);
+            throw new IOException(Application.getInstance().getString(com.xabber.android.R.string.omemo_send_verify_devices,
+                    android.text.TextUtils.join(", ", ids)), undecided);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IOException(Application.getInstance().getString(com.xabber.android.R.string.omemo_send_interrupt));
@@ -480,8 +486,10 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
             if(trustState==TrustState.untrusted) return null;
             // Never interpret unauthenticated attachments, references, markup or actions
             // from the cleartext envelope as content authenticated by OMEMO.
+            int warning = content.getSenderDevice().getJid().equals(manager.getOwnJid())
+                    ? com.xabber.android.R.string.omemo_own_unverified_prefix : com.xabber.android.R.string.omemo_unverified_prefix;
             Message result=OmemoEnvelope.incoming(original,
-                    (trustState==TrustState.trusted ? "" : (Application.getInstance().getString(com.xabber.android.R.string.omemo_unverified_prefix)+"\n"))+content.getBody());
+                    (trustState==TrustState.trusted ? "" : (Application.getInstance().getString(warning)+"\n"))+content.getBody());
             decrypted.put(result,trustState==TrustState.trusted);
             return result;
         }

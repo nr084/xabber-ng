@@ -12,9 +12,7 @@
 <PreferenceScreen
     xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <PreferenceCategory
-        android:title="@string/category_interface">
-
+    <PreferenceCategory android:title="@string/ng_settings_appearance">
         <ListPreference
             android:title="@string/interface_theme"
             android:key="@string/interface_theme_key"
@@ -38,60 +36,52 @@
                 android:targetClass="com.xabber.android.ui.preferences.ContactListSettings"
                 android:targetPackage="@string/application_package" />
         </Preference>
-        <ListPreference
-            android:title="@string/interface_smiles"
-            android:key="@string/interface_smiles_key"
-            android:entries="@array/interface_smiles_entries"
-            android:entryValues="@array/interface_smiles_entryvalues"
-            android:defaultValue="@string/interface_smiles_default"
-            android:summary="%s"
-            />
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:title="@string/category_settings">
-    <CheckBoxPreference
-        android:title="@string/connection_start_at_boot"
-        android:key="@string/connection_start_at_boot_key"
-        android:defaultValue="@bool/connection_start_at_boot_default"
-        />
-    <Preference
+        <Preference
         android:key="@string/preference_events"
         android:title="@string/preference_events">
         <intent
             android:targetClass="com.xabber.android.ui.preferences.NotificationsSettings"
             android:targetPackage="@string/application_package" />
     </Preference>
-    <Preference
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/ng_settings_connection">
+        <Preference
         android:key="@string/preference_connection"
         android:title="@string/preference_connection">
         <intent
             android:targetClass="com.xabber.android.ui.preferences.ConnectionSettings"
             android:targetPackage="@string/application_package" />
     </Preference>
-    <Preference
+        <Preference
         android:key="@string/preference_presence"
         android:title="@string/preference_presence">
         <intent
             android:targetClass="com.xabber.android.ui.preferences.PresenceSettings"
             android:targetPackage="@string/application_package" />
     </Preference>
-    <Preference
+        <CheckBoxPreference
+        android:title="@string/connection_start_at_boot"
+        android:key="@string/connection_start_at_boot_key"
+        android:defaultValue="@bool/connection_start_at_boot_default"
+        />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/ng_settings_privacy">
+        <Preference
+        android:key="@string/preference_security"
+        android:title="@string/ng_settings_encryption"
+        android:summary="OMEMO 2 · OMEMO · OTR">
+        <intent
+            android:targetClass="com.xabber.android.ui.preferences.SecuritySettings"
+            android:targetPackage="@string/application_package" />
+    </Preference>
+        <Preference
         android:key="@string/preference_privacy"
         android:title="@string/preference_privacy">
         <intent
             android:targetClass="com.xabber.android.ui.preferences.PrivacySettings"
             android:targetPackage="@string/application_package" />
     </Preference>
-    <Preference
-        android:key="@string/preference_security"
-        android:title="@string/preference_security">
-        <intent
-            android:targetClass="com.xabber.android.ui.preferences.SecuritySettings"
-            android:targetPackage="@string/application_package" />
-    </Preference>
-    <ListPreference
+        <ListPreference
         android:title="@string/preference_spam_filter"
         android:key="@string/spam_filter_key"
         android:entries="@array/spam_filter_entries"
@@ -99,17 +89,16 @@
         android:defaultValue="@string/spam_filter_default"
         android:summary="%s"
         />
-    <Preference
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/ng_settings_help">
+        <Preference
         android:key="@string/preference_debug"
         android:title="@string/preference_debug">
         <intent
             android:targetClass="com.xabber.android.ui.preferences.DebugSettings"
             android:targetPackage="@string/application_package" />
     </Preference>
-    </PreferenceCategory>
-    <PreferenceCategory
-        android:title="@string/category_about">
-    <Preference
+        <Preference
         android:key="@string/preference_about_key"
         android:title="@string/preference_about">
         <intent

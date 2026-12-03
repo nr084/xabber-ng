@@ -37,7 +37,7 @@ public class ForwardedVH extends FileMessageVH {
         try {
             jid = UserJid.from(messageItem.getOriginalFrom());
         } catch (UserJid.UserJidCreateException e) {
-            e.printStackTrace();
+            // Older forwarded entries can omit the original sender.
         }
         String author = RosterManager.getDisplayAuthorName(messageItem);
         if (extraData.getGroupchatUser() != null)

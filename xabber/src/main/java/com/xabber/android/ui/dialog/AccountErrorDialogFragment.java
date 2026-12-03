@@ -58,7 +58,7 @@ public class AccountErrorDialogFragment extends DialogFragment implements Dialog
                 mainTextView.setText(R.string.AUTHENTICATION_FAILED);
                 break;
             case CONNECTION:
-                mainTextView.setText(R.string.CONNECTION_FAILED);
+                mainTextView.setText(accountErrorEvent.getConnectionSummary());
                 break;
             case PASS_REQUIRED:
                 mainTextView.setText(R.string.PASSWORD_REQUIRED);

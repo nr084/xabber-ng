@@ -55,6 +55,7 @@ public class LogManager {
 
     public void onSettingsChanged() {
         fileLog = SettingsManager.fileLog();
+        if (!fileLog) FileLog.stopWriting();
 
         // A debug APK must not disclose stanza bodies, tokens or passwords.
         // Application-level diagnostics remain available without wire logging.
@@ -178,8 +179,10 @@ public class LogManager {
         return result.toString();
     }
 
-    public static void clearLogs() {
-        FileLog.cleanupLogs();
+    static boolean isFileLogEnabled() { return fileLog; }
+
+    public static boolean clearLogs() {
+        return FileLog.cleanupLogs();
     }
 
     public static File[] getLogFiles() {
@@ -188,7 +191,8 @@ public class LogManager {
             return new File[0];
         }
         File dir = new File(sdCard.getAbsolutePath() + "/logs");
-        return dir.listFiles();
+        File[] files = dir.listFiles(File::isFile);
+        return files == null ? new File[0] : files;
 
     }
 }

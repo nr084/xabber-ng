@@ -1,0 +1,7 @@
+<resources>
+    <string name="ng_cert_title">Предупреждение о сертификате</string>
+    <string name="ng_cert_body">Android не может подтвердить сертификат сервера %1$s. Перед продолжением сверьте отпечаток SHA-256 с администратором сервера.</string>
+    <string name="ng_cert_once">Игнорировать сейчас</string>
+    <string name="ng_cert_remember">Игнорировать и Запомнить</string>
+    <string name="ng_cert_cancel">Отмена</string>
+</resources>

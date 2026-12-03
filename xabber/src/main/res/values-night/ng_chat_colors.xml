@@ -1,0 +1,4 @@
+<resources>
+    <color name="ng_chat_contact_label">#9BCBFF</color>
+    <color name="ng_chat_self_label">#EDB5EE</color>
+</resources>

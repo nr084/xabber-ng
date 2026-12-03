@@ -109,7 +109,7 @@ public class ForwardedFragment extends FileInteractionFragment {
         MessagesAdapter.MessageExtraData extraData = new MessagesAdapter.MessageExtraData(this,
                 this, null, getActivity(),
                 userName, colorStateList, groupchatUser, accountMainColor, mentionColor, isMUC, false,
-                false, false, false, false);
+                false, false, false, false, true);
 
         if (forwardedMessages.size() > 0) {
             ForwardedAdapter adapter = new ForwardedAdapter(forwardedMessages, extraData);

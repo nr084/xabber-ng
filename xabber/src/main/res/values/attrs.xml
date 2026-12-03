@@ -59,6 +59,9 @@
         <attr name="action_with_chat_background" format="reference|color" />
         <attr name="contact_list_contact_archived_background" format="reference|color" />
         <attr name="transparent_rounded_background" format="reference|color" />
+        <attr name="ng_chat_timestamp" format="color" />
+        <attr name="ng_incoming_bubble" format="color" />
+        <attr name="ng_outgoing_bubble" format="color" />
         <attr name="message_background" format="color|reference" />
     </declare-styleable>
     <declare-styleable name="ImFlexboxLayout">

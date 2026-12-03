@@ -111,4 +111,5 @@
     <string name="last_seen_yesterday">last seen yesterday at %1$s</string>
     <string name="last_seen_on_week">last seen on %1$s at %2$s</string>
     <string name="last_seen_date">last seen %1$s</string>
+    <string name="ng_battery_settings_unavailable">Open the system settings for Xabber NG to manage background battery usage.</string>
 </resources>

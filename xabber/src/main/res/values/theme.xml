@@ -95,6 +95,9 @@
         <item name="half_transparent_background">@drawable/half_transparent_background</item>
         <item name="action_with_chat_background">@color/grey_400</item>
         <item name="transparent_rounded_background">@drawable/rounded_background_grey_transparent</item>
+        <item name="ng_chat_timestamp">#46586C</item>
+        <item name="ng_incoming_bubble">#FAFCFF</item>
+        <item name="ng_outgoing_bubble">#D7EBFF</item>
         <item name="message_background">@color/message_color_state</item>
     </style>
 
@@ -178,6 +181,9 @@
         <item name="half_transparent_background">@drawable/half_transparent_background_dark</item>
         <item name="action_with_chat_background">@color/grey_800</item>
         <item name="transparent_rounded_background">@drawable/rounded_background_grey_transparent_dark</item>
+        <item name="ng_chat_timestamp">#D0DEED</item>
+        <item name="ng_incoming_bubble">#253443</item>
+        <item name="ng_outgoing_bubble">#315A80</item>
         <item name="message_background">@color/message_color_state_dark</item>
     </style>
 

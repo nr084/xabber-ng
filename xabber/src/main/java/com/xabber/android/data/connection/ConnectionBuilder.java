@@ -50,7 +50,9 @@ class ConnectionBuilder {
 
         // Use the platform certificate-chain trust and verify the XMPP service
         // identity, never the unauthenticated SRV target or an arbitrary host.
-        builder.setHostnameVerifier(new CustomDomainVerifier());
+        ServerCertificateTrust trust = new ServerCertificateTrust(account, connectionSettings);
+        builder.setCustomX509TrustManager(trust);
+        builder.setHostnameVerifier(trust);
         builder.setEnabledSSLProtocols(supportedTlsProtocols());
         builder.setConnectTimeout(20_000);
 

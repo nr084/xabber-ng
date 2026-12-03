@@ -34,4 +34,7 @@
     <string name="omemo_send_interrupt">Шифрование прервано. Повторите отправку сообщения.</string>
     <string name="omemo_send_failure">Не удалось зашифровать сообщение. Проверьте подключение, обновите список устройств и сверьте отпечатки.</string>
     <string name="omemo_unverified_prefix">[OMEMO: отпечаток устройства не проверен]</string>
+    <string name="omemo_own_unverified_prefix">[OMEMO: ваше другое устройство не проверено]</string>
+    <string name="omemo_send_verify_devices">Отправка приостановлена. Проверьте отпечатки устройств OMEMO с этими номерами: %1$s.</string>
+    <string name="omemo_share_contact">Поделиться моим контактом с отпечатком</string>
 </resources>
