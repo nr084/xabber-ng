@@ -16,7 +16,7 @@
 
 ## Features
 
-- Multiple XMPP accounts, contacts, direct chats, MUC rooms, message archives, and file transfer.
+- Multiple XMPP accounts, contacts, direct chats, MUC rooms and message archives.
 - Required STARTTLS with server certificate chain and hostname verification.
 - Legacy OMEMO in one-to-one text chats with per-device trust. When a chat requires encryption, the client blocks plaintext sending.
 - Encrypted local Realm databases with keys protected by Android Keystore.
@@ -34,25 +34,15 @@ This release uses legacy OMEMO. XMPP connections require STARTTLS and can stay a
 
 ## Getting started
 
-1. Install the APK and add an existing XMPP account. The server needs a valid certificate for the account domain. Xabber-NG installs alongside the original Xabber.
+1. [Download the Android APK](https://github.com/nr084/xabber-ng/releases/download/v0.1.0-alpha01/xabber-ng-0.1.0-alpha01-apk.apk), open the file, confirm installation and add an existing XMPP account. The server needs a valid certificate for the account domain. Xabber-NG installs alongside the original Xabber.
 2. Allow notifications for background connectivity. On Android 17, connecting to a local XMPP server can also require local network permission.
 3. To encrypt a chat, open **OMEMO devices**, verify the fingerprints through a separate channel, and turn on **Require OMEMO**. This release blocks attachments while encryption is required.
-
-## Building
-
-Install JDK 27, Android SDK Platform 37.2, and Build Tools 37.0.0. Set `ANDROID_HOME` or set `sdk.dir` in a local `local.properties` file.
-
-```sh
-./gradlew --no-daemon :xabber:assembleOpenProdDebug
-./gradlew --no-daemon :xabber:testOpenProdDebugUnitTest :xabber:lintOpenProdDebug
-./gradlew --no-daemon :xabber:connectedOpenProdDebugAndroidTest
-```
-
-Use `gradlew.bat` on Windows. The instrumented tests require an emulator or test device with a clean installation. The wrapper sets `REALM_DISABLE_ANALYTICS=true`. Set it in your environment when using Gradle through an IDE. [Release build, signing, and verification (Russian)](docs/RELEASING.md)
 
 ## Roadmap
 
 OMEMO2 (`urn:xmpp:omemo:2`) for one-to-one text chats is a release criterion for `0.5.0-beta`. The roadmap covers coexistence with legacy OMEMO, preserving existing conversations and keys, and interoperability tests with independent clients. [Full roadmap (Russian)](docs/ROADMAP.md)
+
+After the 0.5 beta release, the 0.6 beta milestone targets voice messages, personal and group calls, message replies, reactions, encrypted attachments and direct file transfers.
 
 ## Documentation
 
@@ -61,7 +51,7 @@ OMEMO2 (`urn:xmpp:omemo:2`) for one-to-one text chats is a release criterion for
 | Modules and data migrations | [Architecture (Russian)](docs/ARCHITECTURE.md) |
 | XMPP and encryption | [Protocol coverage (Russian)](docs/PROTOCOL.md) · [Secure storage (Russian)](docs/SECURE_STORAGE.md) |
 | Interface and app icon | [Interface changes (English)](docs/UX_CHANGES.md) · [Icon variants](docs/assets/icon-preview.svg) |
-| Releases | [First alpha report (Russian)](docs/RELEASE_0.1.0-alpha01.md) · [Release guide (Russian)](docs/RELEASING.md) |
+| Releases | [First alpha report (Russian)](docs/RELEASE_0.1.0-alpha01.md) |
 | History and credits | [Upstream and licensing (Russian)](docs/UPSTREAM.md) |
 
 ## Contributing and license
