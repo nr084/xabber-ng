@@ -38,7 +38,7 @@ Installation requires Android 8.0 or later. Open About to check GitHub Releases 
 
 ## 🗺️ Roadmap
 
-Plans for 0.6 include voice messages, audio and video calls, reactions and encrypted attachments. File transfers should take account of server and recipient capabilities. [Full roadmap (Russian)](docs/ROADMAP.md)
+Plans for 0.6 include voice messages, audio and video calls, reactions and encrypted attachments. File transfers should take account of server and recipient capabilities. For 0.6 we plan to update all pinned third-party components to their latest stable versions. [Full roadmap (Russian)](docs/ROADMAP.md)
 
 ## Documentation
 
