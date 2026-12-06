@@ -98,17 +98,6 @@
 
 
     <ImageButton
-        android:id="@+id/button_security"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/otr_encryption"
-        android:padding="12dp"
-        android:src="@drawable/ic_security_grey_24dp"
-        app:tint="?attr/chat_input_button_color"
-        />
-
-    <ImageButton
         android:id="@+id/button_send_message"
         android:layout_width="48dp"
         android:layout_height="48dp"

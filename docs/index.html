@@ -21,26 +21,93 @@
       <h1 id="ru-title">Xabber вернулся<span>.</span></h1>
       <p>Личные чаты и комнаты на выбранном вами XMPP-сервере. Свободный клиент с открытым исходным кодом.</p>
       <div class="actions">
-        <a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.7.1/xabber-ng-0.7.1-apk.apk">Скачать APK 0.7.1</a>
-        <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.7.1">Все варианты APK</a>
+        <a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.7.2/xabber-ng-0.7.2-apk.apk">Скачать APK 0.7.2</a>
+        <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.7.2">Все варианты APK</a>
+        <a href="#ru-comparison">Сравнение с классическим Xabber</a>
       </div>
       <small>Android 8.0 и новее</small>
     </div>
     <img class="bulb" src="assets/xabber-ng.svg" alt="" width="216" height="216">
   </div>
+<div class="section comparison" id="ru-comparison">
+    <h2>💡 Что изменилось со времён классического Xabber</h2>
+    <p class="comparison-intro">Ваш XMPP-адрес, сервер и контакты остаются основой общения. Сравнение показывает, что добавилось в Xabber NG 0.7.2 относительно классического Android-клиента Redsolution 2.6.6. <a href="https://github.com/redsolution/xabber-android/tree/e6a435084f1afa7eb2080f8bc0ce378bbf5e5660">Исходники классического Xabber</a>.</p>
+    <nav class="feature-nav" aria-label="Разделы сравнения">
+      <a href="#ru-calls"><span aria-hidden="true">📞</span> От переписки к звонку</a>
+      <a href="#ru-messages"><span aria-hidden="true">💬</span> Управление перепиской</a>
+      <a href="#ru-security"><span aria-hidden="true">🔐</span> Переписка на нескольких устройствах</a>
+      <a href="#ru-files"><span aria-hidden="true">📎</span> Фото, документы и голосовые</a>
+      <a href="#ru-rooms"><span aria-hidden="true">👥</span> Комнаты и синхронизация</a>
+      <a href="#ru-android"><span aria-hidden="true">🔔</span> Интеграция с Android</a>
+      <a href="#ru-install"><span aria-hidden="true">🛠️</span> Установка и диагностика</a>
+    </nav>
+    <div class="comparison-grid">
+      <article id="ru-calls" class="comparison-card">
+        <h3><span aria-hidden="true">📞</span> От переписки к звонку</h3>
+        <dl>
+          <div class="classic"><dt>Классический Xabber</dt><dd>В классическом клиенте основными способами общения были личные сообщения и комнаты XMPP.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>Коснитесь телефона в личном чате для аудиозвонка или удерживайте кнопку для выбора видео. На полноэкранной панели доступны громкая связь, выбор аудиоустройства, отключение видео и смена камеры.</dd></div>
+        </dl>
+        <p class="requirements">Личный вызов требует совместимого клиента Jingle. Групповое приглашение открывает настроенный сервис конференций.</p>
+      </article>
+      <article id="ru-messages" class="comparison-card">
+        <h3><span aria-hidden="true">💬</span> Управление перепиской</h3>
+        <dl>
+          <div class="classic"><dt>Классический Xabber</dt><dd>Классический Xabber поддерживал личные чаты, комнаты и историю переписки.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>В ленте сообщения выровнены по одному краю, а ваши реплики получают оттенок аккаунта. Смахните сообщение, чтобы ответить. Для последнего своего открытого сообщения удержание открывает редактирование. Реакции доступны из минипанели эмодзи.</dd></div>
+        </dl>
+        <p class="requirements">Отметка «Просмотрено», реакции и отзыв зависят от поддержки протокола. Реакции отправляются в открытых чатах. Совместимость новой минипанели проверяется.</p>
+      </article>
+      <article id="ru-security" class="comparison-card">
+        <h3><span aria-hidden="true">🔐</span> Переписка на нескольких устройствах</h3>
+        <dl>
+          <div class="classic"><dt>Классический Xabber</dt><dd>Основным сквозным режимом классического Xabber был OTR для совместимого собеседника в сети.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>OMEMO 2 и ранний OMEMO позволяют доставлять личный текст на несколько доверенных устройств, в том числе если собеседник сейчас офлайн. В меню строки с замком в чате выберите «Настройки OMEMO и отпечатки устройств», или откройте «Устройства OMEMO» в карточке аккаунта для своих устройств.</dd></div>
+        </dl>
+        <p class="requirements">Обеим сторонам нужна одна версия OMEMO. Для личного чата с OMEMO 2 доступны защищённые вложения. Комнаты продолжают работать без OMEMO.</p>
+      </article>
+      <article id="ru-files" class="comparison-card">
+        <h3><span aria-hidden="true">📎</span> Фото, документы и голосовые</h3>
+        <dl>
+          <div class="classic"><dt>Классический Xabber</dt><dd>Классический клиент уже умел передавать файлы и изображения.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>Скрепка открывает камеру, галерею и документы. Удерживайте «Отправить», чтобы записать голосовое. Отправленная фотография отображается из локальной копии, если она доступна.</dd></div>
+        </dl>
+        <p class="requirements">Загрузка через XMPP-провайдера требует HTTP Upload. Прямая передача по Jingle требует онлайн-устройства и совместимого клиента. IBB не обеспечивает сквозного шифрования.</p>
+      </article>
+      <article id="ru-rooms" class="comparison-card">
+        <h3><span aria-hidden="true">👥</span> Комнаты и синхронизация</h3>
+        <dl>
+          <div class="classic"><dt>Классический Xabber</dt><dd>Классический Xabber поддерживал контакты, присутствие и многопользовательские комнаты.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>Сохраните комнату в закладках и включите автоматический вход. Совместимый сервер хранит историю, синхронизирует закладки и отметки прочтения между устройствами, а также может восстановить XMPP-поток после краткого обрыва.</dd></div>
+        </dl>
+        <p class="requirements">Закладки используют PEP, серверный архив — MAM. Возможности предоставляются вашим XMPP-провайдером.</p>
+      </article>
+      <article id="ru-android" class="comparison-card">
+        <h3><span aria-hidden="true">🔔</span> Интеграция с Android</h3>
+        <dl>
+          <div class="classic"><dt>Классический Xabber</dt><dd>У классического клиента были системные оповещения и интерфейс своего поколения Android.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>Ответьте из уведомления или переключите подключение плиткой в шторке. Выбирайте имя или XMPP-адрес отправителя для всплывающих окон. Доступны системные эмодзи, автоматическая тема и разделённый экран.</dd></div>
+        </dl>
+        <p class="requirements">Для фоновых уведомлений через UnifiedPush нужны совместимый XMPP-сервер, шлюз и распространитель Android.</p>
+      </article>
+      <article id="ru-install" class="comparison-card">
+        <h3><span aria-hidden="true">🛠️</span> Установка и диагностика</h3>
+        <dl>
+          <div class="classic"><dt>Классический Xabber</dt><dd>Классический Xabber распространялся под подписью Redsolution.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>APK-версия проверяет GitHub Releases. Команда «Проверить обновления» доступна в главном меню и в разделе «О программе». Загрузка начинается после подтверждения. Есть общий APK и сборки для ARM64, ARMv7, x86 и x86_64.</dd></div>
+        </dl>
+        <p class="requirements">Xabber NG имеет собственную подпись. Диагностика хранится локально, базы защищены шифрованием, обновление сохраняет вариант установленного APK.</p>
+      </article>
+    </div>
+    <p class="comparison-links"><a href="https://github.com/nr084/xabber-ng/blob/main/docs/PROTOCOL.md">Матрица XMPP</a> <a href="https://github.com/nr084/xabber-ng/blob/main/docs/QA_REPORT.md">Проверенные клиенты и ограничения</a> <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.7.2">Примечания к выпуску</a></p>
+  </div>
   <div class="section">
-    <h2>✨ Что нового в 0.7.1</h2>
-    <p>Обновили пиктограммы в чатах, контактах и на экранах звонков. Удерживайте кнопку звонка в личном чате, чтобы выбрать аудио или видео. Исправили падение при свайпе компактного контакта и открытие ссылок на конференции.</p>
+    <h2>✨ Что нового в 0.7.2</h2>
+    <p>В чате появились минипанель реакций, свайп для ответа и редактирование последнего сообщения. Исправили предпросмотр исходящих фото и повторное добавление XMPP-аккаунта. Фото профиля можно менять из карточки учётной записи, а проверку обновлений запускать из главного меню.</p>
     <div class="gallery call-gallery">
       <figure><a href="assets/call-0.7.1-audio-ru.png"><img src="assets/call-0.7.1-audio-ru.png" loading="lazy" width="1080" height="2400" alt="Активный аудиозвонок с выбором устройства звука, громкой связью и красной кнопкой завершения"></a><figcaption>Аудиозвонок</figcaption></figure>
       <figure><a href="assets/call-0.7.1-video-ru.png"><img src="assets/call-0.7.1-video-ru.png" loading="lazy" width="1080" height="2400" alt="Видеозвонок с кадром собеседника и кнопкой отключения камеры"></a><figcaption>Видеозвонок</figcaption></figure>
       <figure><a href="assets/call-menu-0.7.1-ru.png"><img src="assets/call-menu-0.7.1-ru.png" loading="lazy" alt="Выбор аудио- или видеозвонка долгим нажатием"></a><figcaption>Выбор аудио- или видеозвонка долгим нажатием</figcaption></figure>
-    </div>
-    <div class="feature-grid">
-      <article><h3>📞 Аудио и видео</h3><p>Полноэкранный вызов с выбором аудиоустройства, управлением камерой и красной кнопкой завершения. Двустороннее видео проверили с Conversations, в том числе через локальный TURN.</p></article>
-      <article><h3>💬 Сообщения и комнаты</h3><p>Исправляйте последнее сообщение, удаляйте собственные сообщения для участников совместимого чата и синхронизируйте прочитанное и закладки между своими устройствами.</p></article>
-      <article><h3>📎 Отправка файлов</h3><p>Загружайте через XMPP-провайдера или передавайте файл онлайн-устройству собеседника через Jingle. В режиме Jingle через IBB провайдер может прочитать файл. Для защищённой доставки вложений используется OMEMO 2.</p></article>
-      <article><h3>🔔 Уведомления в фоне</h3><p>UnifiedPush пробуждает приложение для сообщений и входящих звонков. Нужны совместимые XMPP-сервер, шлюз и распространитель Android.</p></article>
     </div>
     <a href="https://github.com/nr084/xabber-ng/blob/main/docs/ROADMAP.md">Дорожная карта проекта</a>
   </div>
@@ -49,23 +116,9 @@
     <p>Компактная лента личных чатов, выбор имени отправителя в уведомлениях и отдельные сборки для ARM64, ARMv7, x86 и x86_64. Экран «О программе» показывает установленный вариант APK. При обновлении приложение выбирает тот же вариант.</p>
     <div class="gallery">
       <figure><a href="assets/welcome-0.6-ru.png"><img src="assets/welcome-0.6-ru.png" loading="lazy" alt="Приветствие Xabber NG"></a><figcaption>Первый запуск</figcaption></figure>
-      <figure><a href="assets/chat-0.7.1-ru.png"><img src="assets/chat-0.7.1-ru.png" loading="lazy" alt="Личный чат с общим выравниванием сообщений и кнопкой звонка"></a><figcaption>Личный чат</figcaption></figure>
-      <figure><a href="assets/contacts-0.7.1-ru.png"><img src="assets/contacts-0.7.1-ru.png" loading="lazy" alt="Контакты по группам"></a><figcaption>Список контактов</figcaption></figure>
+      <figure><a href="assets/chat-0.7.2-ru.png"><img src="assets/chat-0.7.2-ru.png" loading="lazy" alt="Личный чат с общим выравниванием сообщений и кнопкой звонка"></a><figcaption>Личный чат</figcaption></figure>
+      <figure><a href="assets/contacts-0.7.2-ru.png"><img src="assets/contacts-0.7.2-ru.png" loading="lazy" alt="Контакты по группам"></a><figcaption>Список контактов</figcaption></figure>
     </div>
-  </div>
-  <div class="section comparison">
-    <h2>💡 Что изменилось со времён классического Xabber</h2>
-    <p>Xabber NG продолжает классический Android-клиент Redsolution 2.6.6. В основе остались XMPP-аккаунты, контакты, визитные карточки с аватарами vCard, личные чаты, комнаты и совместимость с OTR. Ниже — изменения в опубликованной версии 0.7.1 относительно этой исходной базы. <a href="https://github.com/redsolution/xabber-android/tree/e6a435084f1afa7eb2080f8bc0ce378bbf5e5660">Исходная база Redsolution</a>.</p>
-    <dl class="comparison-grid">
-      <div><dt>📞 Звонки</dt><dd><strong>Классический Xabber</strong> Личные чаты и комнаты XMPP</dd><dd><strong>Xabber NG 0.7.1</strong> Личные аудио- и видеозвонки Jingle с полноэкранными кнопками, громкой связью, выбором аудиоустройства и управлением камерой. Удерживайте кнопку звонка, чтобы выбрать аудио или видео. Приглашения в групповые конференции открывают настроенный конференц-сервис.</dd></div>
-      <div><dt>💬 Чаты</dt><dd><strong>Классический Xabber</strong> Личные сообщения и комнаты MUC</dd><dd><strong>Xabber NG 0.7.1</strong> Компактная лента с аватарами, ответы с переходом к исходной реплике, реакции в открытых чатах, исправление последнего сообщения, отзыв открытых сообщений и модерация в поддерживаемых комнатах. Квитанции доставки и отметки прочтения зависят от поддержки собеседником.</dd></div>
-      <div><dt>🔐 Шифрование</dt><dd><strong>Классический Xabber</strong> OTR для совместимых собеседников</dd><dd><strong>Xabber NG 0.7.1</strong> OMEMO 2 и ранний OMEMO для личного текста, доверие к отдельным устройствам, видимый режим шифрования и сохранённая совместимость с OTR. OMEMO 2 также защищает поддерживаемые вложения. Для комнат OMEMO не заявлен.</dd></div>
-      <div><dt>📎 Вложения</dt><dd><strong>Классический Xabber</strong> Передача файлов и изображений</dd><dd><strong>Xabber NG 0.7.1</strong> Фото из галереи или камеры, документы и запись голосовых. HTTP Upload использует сервис XMPP-провайдера. Jingle доступен для подходящих клиентов и файлов, в текущем режиме IBB без сквозного шифрования.</dd></div>
-      <div><dt>🔄 Устройства и комнаты</dt><dd><strong>Классический Xabber</strong> Контакты, комнаты и базовые статусы XMPP</dd><dd><strong>Xabber NG 0.7.1</strong> Синхронизация прочитанного и закладок комнат через PEP, автоматический вход в сохранённую комнату, история с XMPP-сервера и восстановление XMPP-потока при поддержке сервером.</dd></div>
-      <div><dt>🔔 Android</dt><dd><strong>Классический Xabber</strong> Уведомления и традиционный интерфейс Android</dd><dd><strong>Xabber NG 0.7.1</strong> Ответ из уведомления, выбор имени или XMPP-адреса отправителя, плитка подключения, системные эмодзи, тема «Авто», поддержка разделённого экрана и более свежие пиктограммы. UnifiedPush требует совместимых сервера, шлюза и Android-распространителя.</dd></div>
-      <div><dt>🛠️ Установка и диагностика</dt><dd><strong>Классический Xabber</strong> Приложение Redsolution со своей подписью</dd><dd><strong>Xabber NG 0.7.1</strong> Отдельное Android-приложение с автономными GitHub-обновлениями, выбором того же варианта APK, локальным отчётом о сбое, шифрованием локальных баз и настройками подключения к провайдеру. Доступны общий APK и сборки ARM64, ARMv7, x86 и x86_64.</dd></div>
-    </dl>
-    <p><a href="https://github.com/nr084/xabber-ng/blob/main/docs/PROTOCOL.md">Матрица XMPP</a> · <a href="https://github.com/nr084/xabber-ng/blob/main/docs/QA_REPORT.md">Проверенные клиенты и ограничения</a> · <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.7.1">Описание 0.7.1</a></p>
   </div>
   <div class="crypto"><h2>🔐 Как защитить личную переписку</h2>
 <dl>
@@ -73,7 +126,7 @@
 <dt class="legacy">OMEMO (ранняя версия)</dt><dd>Подходит для переписки с клиентом, который поддерживает только ранний OMEMO. Доставка офлайн и на несколько устройств доступна. Для обмена оба клиента должны поддерживать этот формат.</dd>
 <dt class="otr">OTR</dt><dd>Подходит для разговора со старым клиентом с поддержкой OTR. Оба устройства должны быть в сети одновременно. При переходе на другое устройство понадобится отдельный сеанс.</dd>
 </dl>
-<p>В личном чате смотрите на замок и подпись над полем ввода. Здесь указан режим следующей отправки. Коснитесь строки, чтобы открыть настройки OMEMO и сверить отпечатки устройств с собеседником по другому доверенному каналу.</p></div>
+<p>В личном чате смотрите на замок и подпись над полем ввода. Здесь указан режим следующей отправки. Коснитесь строки, затем откройте настройки OMEMO, чтобы сверить отпечатки устройств с собеседником по другому доверенному каналу.</p></div>
 </section>
 <section id="en" lang="en" aria-labelledby="en-title">
   <div class="hero">
@@ -82,26 +135,93 @@
       <h1 id="en-title">Xabber is back<span>.</span></h1>
       <p>Direct messages and rooms on the XMPP server you choose. Free and open source.</p>
       <div class="actions">
-        <a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.7.1/xabber-ng-0.7.1-apk.apk">Download APK 0.7.1</a>
-        <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.7.1">All APK variants</a>
+        <a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.7.2/xabber-ng-0.7.2-apk.apk">Download APK 0.7.2</a>
+        <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.7.2">All APK variants</a>
+        <a href="#en-comparison">Compare with classic Xabber</a>
       </div>
       <small>Android 8.0 or later</small>
     </div>
     <img class="bulb" src="assets/xabber-ng.svg" alt="" width="216" height="216">
   </div>
+  <div class="section comparison" id="en-comparison">
+    <h2>💡 What changed since classic Xabber</h2>
+    <p class="comparison-intro">Your XMPP address, server and contacts remain at the heart of the app. Here is what Xabber NG 0.7.2 adds to the classic Redsolution 2.6.6 Android client. <a href="https://github.com/redsolution/xabber-android/tree/e6a435084f1afa7eb2080f8bc0ce378bbf5e5660">Classic Xabber source</a>.</p>
+    <nav class="feature-nav" aria-label="Comparison topics">
+      <a href="#en-calls"><span aria-hidden="true">📞</span> From messaging to a call</a>
+      <a href="#en-messages"><span aria-hidden="true">💬</span> More control over messages</a>
+      <a href="#en-security"><span aria-hidden="true">🔐</span> Private messaging across devices</a>
+      <a href="#en-files"><span aria-hidden="true">📎</span> Photos, documents and voice notes</a>
+      <a href="#en-rooms"><span aria-hidden="true">👥</span> Rooms and synchronisation</a>
+      <a href="#en-android"><span aria-hidden="true">🔔</span> Android integration</a>
+      <a href="#en-install"><span aria-hidden="true">🛠️</span> Installation and diagnostics</a>
+    </nav>
+    <div class="comparison-grid">
+      <article id="en-calls" class="comparison-card">
+        <h3><span aria-hidden="true">📞</span> From messaging to a call</h3>
+        <dl>
+          <div class="classic"><dt>Classic Xabber</dt><dd>The classic client centred on direct messages and XMPP rooms.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>Tap the phone icon in a direct chat for audio, or hold it to choose video. The full-screen controls offer speakerphone, audio routing, camera on/off and camera switching.</dd></div>
+        </dl>
+        <p class="requirements">Direct calls require a compatible Jingle client. Group invitations open the configured conferencing service.</p>
+      </article>
+      <article id="en-messages" class="comparison-card">
+        <h3><span aria-hidden="true">💬</span> More control over messages</h3>
+        <dl>
+          <div class="classic"><dt>Classic Xabber</dt><dd>Classic Xabber supported direct chats, rooms and message history.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>The conversation uses a single edge, with your messages tinted by account colour. Swipe to reply. Hold your latest plaintext message to edit it. Supported messages offer a compact emoji panel for reactions.</dd></div>
+        </dl>
+        <p class="requirements">Read markers, reactions and retraction depend on protocol support. Reactions are sent in plaintext chats. Interoperability of the new emoji panel is still being verified.</p>
+      </article>
+      <article id="en-security" class="comparison-card">
+        <h3><span aria-hidden="true">🔐</span> Private messaging across devices</h3>
+        <dl>
+          <div class="classic"><dt>Classic Xabber</dt><dd>Classic Xabber used OTR for end-to-end sessions with compatible peers who were online.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>OMEMO 2 and legacy OMEMO can deliver direct messages to multiple trusted devices, including when a contact is offline. Open the lock row menu to find OMEMO settings and compare fingerprints, or open OMEMO devices in your account to manage your own device lists.</dd></div>
+        </dl>
+        <p class="requirements">Both sides need the same OMEMO version. Supported direct chats can send encrypted attachments with OMEMO 2. Rooms currently operate without OMEMO.</p>
+      </article>
+      <article id="en-files" class="comparison-card">
+        <h3><span aria-hidden="true">📎</span> Photos, documents and voice notes</h3>
+        <dl>
+          <div class="classic"><dt>Classic Xabber</dt><dd>The classic client could already transfer files and images.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>Open the attachment button for the camera, gallery or documents. Hold Send to record a voice note. Sent photos use a local preview when a copy is available.</dd></div>
+        </dl>
+        <p class="requirements">Provider uploads require HTTP Upload. Direct Jingle transfers require a compatible device online. IBB does not provide end-to-end encryption.</p>
+      </article>
+      <article id="en-rooms" class="comparison-card">
+        <h3><span aria-hidden="true">👥</span> Rooms and synchronisation</h3>
+        <dl>
+          <div class="classic"><dt>Classic Xabber</dt><dd>Classic Xabber supported contacts, presence and multi-user rooms.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>Bookmark a room and enable auto-join. A compatible server can supply message history, sync bookmarks and read state across devices, and resume the XMPP stream after a brief interruption.</dd></div>
+        </dl>
+        <p class="requirements">Bookmarks use PEP and archived messages use MAM. Availability depends on your XMPP provider.</p>
+      </article>
+      <article id="en-android" class="comparison-card">
+        <h3><span aria-hidden="true">🔔</span> Android integration</h3>
+        <dl>
+          <div class="classic"><dt>Classic Xabber</dt><dd>The classic client offered system alerts and an interface built for its generation of Android.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>Reply from a notification or use the connection tile in Quick Settings. Choose a name or XMPP address in notification pop-ups. System emoji, automatic theme and split screen are supported.</dd></div>
+        </dl>
+        <p class="requirements">UnifiedPush background alerts require a compatible XMPP server, gateway and Android distributor.</p>
+      </article>
+      <article id="en-install" class="comparison-card">
+        <h3><span aria-hidden="true">🛠️</span> Installation and diagnostics</h3>
+        <dl>
+          <div class="classic"><dt>Classic Xabber</dt><dd>Classic Xabber was distributed with Redsolution’s signature.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>The APK edition checks GitHub Releases. Check for updates from the main menu or About. Downloads start after confirmation. A universal APK and builds for ARM64, ARMv7, x86 and x86_64 are available.</dd></div>
+        </dl>
+        <p class="requirements">Xabber NG has its own signature. Diagnostics are stored locally, databases are encrypted, and updates retain the installed APK variant.</p>
+      </article>
+    </div>
+    <p class="comparison-links"><a href="https://github.com/nr084/xabber-ng/blob/main/docs/PROTOCOL.md">XMPP capability matrix</a> <a href="https://github.com/nr084/xabber-ng/blob/main/docs/QA_REPORT.md">Tested clients and limitations</a> <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.7.2">Release notes</a></p>
+  </div>
   <div class="section">
-    <h2>✨ New in 0.7.1</h2>
-    <p>Refreshed icons in chats, contacts and call screens. Press and hold the call button in a direct chat to choose audio or video. This update also fixes a crash when swiping a compact contact and fixes opening conference links.</p>
+    <h2>✨ New in 0.7.2</h2>
+    <p>Chats gain an emoji reaction panel, swipe to reply and editing of the latest message. This update fixes outgoing photo previews and re-adding an XMPP account. Change your profile photo from the account card, or check for updates from the main menu.</p>
     <div class="gallery call-gallery">
       <figure><a href="assets/call-0.7.1-audio-en.png"><img src="assets/call-0.7.1-audio-en.png" loading="lazy" width="1080" height="2400" alt="Active audio call with audio device selection, speakerphone, and a red hang-up button"></a><figcaption>Audio call</figcaption></figure>
       <figure><a href="assets/call-0.7.1-video-en.png"><img src="assets/call-0.7.1-video-en.png" loading="lazy" width="1080" height="2400" alt="Video call showing the other participant and the camera-off control"></a><figcaption>Video call</figcaption></figure>
       <figure><a href="assets/call-menu-0.7.1-en.png"><img src="assets/call-menu-0.7.1-en.png" loading="lazy" alt="Long-press menu for audio and video calls"></a><figcaption>Long-press menu for audio and video calls</figcaption></figure>
-    </div>
-    <div class="feature-grid">
-      <article><h3>📞 Audio and video</h3><p>A full-screen call with audio device selection, camera controls, and a red hang-up button. We tested two-way video with Conversations, including through a local TURN relay.</p></article>
-      <article><h3>💬 Messages and rooms</h3><p>Edit your last message, retract your own messages in compatible chats, and sync read state and room bookmarks across your devices.</p></article>
-      <article><h3>📎 File transfers</h3><p>Upload through your XMPP provider or use Jingle to send a file to an online device. With Jingle over IBB, your provider can read the file. Encrypted attachments use OMEMO 2.</p></article>
-      <article><h3>🔔 Background notifications</h3><p>UnifiedPush can wake the app for messages and incoming calls. This requires a compatible XMPP server, gateway, and Android distributor.</p></article>
     </div>
     <a href="https://github.com/nr084/xabber-ng/blob/main/docs/ROADMAP.md">Project roadmap</a>
   </div>
@@ -109,24 +229,10 @@
     <h2>💬 Chats and contacts</h2>
     <p>A compact layout for direct chats, a choice of sender name format in notifications, and separate builds for ARM64, ARMv7, x86 and x86_64. About shows the installed APK variant. Updates keep the same variant.</p>
     <div class="gallery">
-      <figure><a href="assets/about-0.6.0-en.png"><img src="assets/about-0.6.0-en.png" loading="lazy" alt="About screen showing the installed APK variant"></a><figcaption>About and updates</figcaption></figure>
-      <figure><a href="assets/chat-0.7.1-en.png"><img src="assets/chat-0.7.1-en.png" loading="lazy" alt="Direct chat with left-aligned messages and a call button"></a><figcaption>Direct chat</figcaption></figure>
-      <figure><a href="assets/contacts-0.7.1-en.png"><img src="assets/contacts-0.7.1-en.png" loading="lazy" alt="Contacts arranged in groups"></a><figcaption>Contact list</figcaption></figure>
+      <figure><a href="assets/welcome-0.6-en.png"><img src="assets/welcome-0.6-en.png" loading="lazy" alt="Xabber NG welcome screen"></a><figcaption>First launch</figcaption></figure>
+      <figure><a href="assets/chat-0.7.2-en.png"><img src="assets/chat-0.7.2-en.png" loading="lazy" alt="Direct chat with left-aligned messages and a call button"></a><figcaption>Direct chat</figcaption></figure>
+      <figure><a href="assets/contacts-0.7.2-en.png"><img src="assets/contacts-0.7.2-en.png" loading="lazy" alt="Contacts arranged in groups"></a><figcaption>Contact list</figcaption></figure>
     </div>
-  </div>
-  <div class="section comparison">
-    <h2>💡 What changed since classic Xabber</h2>
-    <p>Xabber NG continues Redsolution’s classic 2.6.6 Android client. It retains XMPP accounts, contacts, vCards and vCard avatars, direct chats, rooms and OTR compatibility. This comparison covers the published 0.7.1 APK against that source baseline. <a href="https://github.com/redsolution/xabber-android/tree/e6a435084f1afa7eb2080f8bc0ce378bbf5e5660">Redsolution source baseline</a>.</p>
-    <dl class="comparison-grid">
-      <div><dt>📞 Calls</dt><dd><strong>Classic Xabber</strong> XMPP direct chats and rooms</dd><dd><strong>Xabber NG 0.7.1</strong> Direct Jingle audio and video calls with full-screen controls, speakerphone, audio device selection and camera controls. Long-press the call button to choose audio or video. Group invitations open the configured conferencing service.</dd></div>
-      <div><dt>💬 Chats</dt><dd><strong>Classic Xabber</strong> Direct messages and MUC rooms</dd><dd><strong>Xabber NG 0.7.1</strong> Compact chats with avatars, replies that jump to the original message, reactions in plaintext chats, last-message correction, plaintext retraction and moderation in compatible rooms. Delivery receipts and read markers require peer support.</dd></div>
-      <div><dt>🔐 Encryption</dt><dd><strong>Classic Xabber</strong> OTR for compatible peers</dd><dd><strong>Xabber NG 0.7.1</strong> OMEMO 2 and legacy OMEMO for direct text, per-device trust, a visible encryption mode and retained OTR compatibility. OMEMO 2 also protects supported attachments. Room OMEMO is outside the supported scope.</dd></div>
-      <div><dt>📎 Attachments</dt><dd><strong>Classic Xabber</strong> File and image transfers</dd><dd><strong>Xabber NG 0.7.1</strong> Photos from the camera or gallery, documents and voice recordings. HTTP Upload uses your XMPP provider’s service. Jingle is available for compatible peers and files. The current IBB transfer mode has no end-to-end encryption.</dd></div>
-      <div><dt>🔄 Devices and rooms</dt><dd><strong>Classic Xabber</strong> Contacts, rooms and core XMPP presence</dd><dd><strong>Xabber NG 0.7.1</strong> Read state and room bookmarks can sync through PEP, bookmarked rooms can auto-join, and compatible servers provide message history and stream resumption.</dd></div>
-      <div><dt>🔔 Android</dt><dd><strong>Classic Xabber</strong> Notifications and classic Android UI</dd><dd><strong>Xabber NG 0.7.1</strong> Reply from a notification, choose the sender name or XMPP address, use the connection tile, system emoji, the Auto theme and split screen. The icons were refreshed. UnifiedPush requires a compatible server, gateway and Android distributor.</dd></div>
-      <div><dt>🛠️ Installation and diagnostics</dt><dd><strong>Classic Xabber</strong> Redsolution’s separately signed app</dd><dd><strong>Xabber NG 0.7.1</strong> A separate Android app with GitHub updates that keep the installed APK variant, local crash reports, encrypted local databases and provider connection settings. Universal, ARM64, ARMv7, x86 and x86_64 APKs are available.</dd></div>
-    </dl>
-    <p><a href="https://github.com/nr084/xabber-ng/blob/main/docs/PROTOCOL.md">XMPP capability matrix</a> · <a href="https://github.com/nr084/xabber-ng/blob/main/docs/QA_REPORT.md">Tested clients and limitations</a> · <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.7.1">0.7.1 release notes</a></p>
   </div>
   <div class="crypto"><h2>🔐 Choosing encryption for a private chat</h2>
 <dl>
@@ -134,7 +240,7 @@
 <dt class="legacy">OMEMO (legacy)</dt><dd>Use this with a client that supports only the earlier OMEMO format. It supports offline delivery and multiple devices. Both clients need to support this format.</dd>
 <dt class="otr">OTR</dt><dd>Use this for a live conversation with an older OTR client. Both devices must be online at the same time. Switching devices requires a separate session.</dd>
 </dl>
-<p>In a private chat, the lock and label above the message field show the mode for your next message. Tap the row to open OMEMO settings and compare device fingerprints with your contact over another trusted channel.</p></div>
+<p>In a private chat, the lock and label above the message field show the mode for your next message. Tap the row, then open OMEMO settings to compare device fingerprints with your contact over another trusted channel.</p></div>
 </section>
 </main>
 <footer><span>© 2026 nr084</span><a href="https://github.com/nr084/xabber-ng">GitHub</a></footer>

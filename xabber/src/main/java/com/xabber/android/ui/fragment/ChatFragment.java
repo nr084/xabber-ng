@@ -133,7 +133,6 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
     private EditText inputView;
     private ImageButton sendButton;
-    private ImageButton securityButton;
     private ImageButton attachButton;
     private Boolean modernComposerProtocol;
     private int protocolLookup;
@@ -247,10 +246,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         composerSecurityRow = view.findViewById(R.id.ng_composer_security_row);
         composerSecurityIcon = view.findViewById(R.id.ng_composer_security_icon);
         composerSecurityTitle = view.findViewById(R.id.ng_composer_security_title);
-        composerSecurityRow.setOnClickListener(v -> {
-            if (requiresOmemo()) openOmemoDevices();
-            else showSecurityMenu(v);
-        });
+        composerSecurityRow.setOnClickListener(this::showSecurityMenu);
 
         attachButton = (ImageButton) view.findViewById(R.id.button_attach);
         attachButton.setOnClickListener(v -> openAttachmentPicker());
@@ -259,14 +255,6 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         lastHistoryProgressBar = view.findViewById(R.id.chat_last_history_progress_bar);
         previousHistoryProgressBar = view.findViewById(R.id.chat_previous_history_progress_bar);
 
-
-        securityButton = (ImageButton) view.findViewById(R.id.button_security);
-        securityButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showSecurityMenu(v);
-            }
-        });
 
         // to avoid strange bug on some 4.x androids
         inputLayout = (LinearLayout) view.findViewById(R.id.input_layout);
@@ -510,7 +498,6 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         this.user = userJid;
 
         AbstractChat abstractChat = getChat();
-        showSecurityButton(true);
 
         if (abstractChat != null) {
             messageItems = abstractChat.getMessages();
@@ -775,21 +762,17 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
         SecurityLevel securityLevel = OTRManager.getInstance().getSecurityLevel(account, user);
 
-        if (securityLevel == SecurityLevel.plain) {
-            menu.findItem(R.id.action_start_encryption).setVisible(true)
-                    .setEnabled(SettingsManager.securityOtrMode() != SettingsManager.SecurityOtrMode.disabled);
-        } else {
-            menu.findItem(R.id.action_restart_encryption).setVisible(true);
-        }
+        boolean activeOtr = securityLevel == SecurityLevel.encrypted || securityLevel == SecurityLevel.verified;
+        boolean canStartOtr = !requiresOmemo()
+                && SettingsManager.securityOtrMode() != SettingsManager.SecurityOtrMode.disabled;
+        menu.findItem(R.id.action_start_encryption).setVisible(!activeOtr && canStartOtr);
+        menu.findItem(R.id.action_restart_encryption).setVisible(activeOtr && canStartOtr);
+        menu.findItem(R.id.action_stop_encryption).setVisible(activeOtr);
+        menu.findItem(R.id.action_verify_with_fingerprint).setVisible(activeOtr);
+        menu.findItem(R.id.action_verify_with_question).setVisible(activeOtr);
+        menu.findItem(R.id.action_verify_with_shared_secret).setVisible(activeOtr);
 
-        boolean isEncrypted = securityLevel != SecurityLevel.plain;
-
-        menu.findItem(R.id.action_stop_encryption).setEnabled(isEncrypted);
-        menu.findItem(R.id.action_verify_with_fingerprint).setEnabled(isEncrypted);
-        menu.findItem(R.id.action_verify_with_question).setEnabled(isEncrypted);
-        menu.findItem(R.id.action_verify_with_shared_secret).setEnabled(isEncrypted);
-
-        popup.show();
+        if (menu.hasVisibleItems()) popup.show();
     }
 
     private void setUpInputViewButtons() {
@@ -802,11 +785,9 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
         if (isInputEmpty) {
             sendButton.setColorFilter(ColorManager.getInstance().getAccountPainter().getGreyMain());
-            showSecurityButton(true);
             attachButton.setVisibility(View.VISIBLE);
         } else {
             sendButton.setColorFilter(ColorManager.getInstance().getAccountPainter().getAccountSendButtonColor(account));
-            showSecurityButton(false);
             attachButton.setVisibility(View.GONE);
         }
     }
@@ -868,7 +849,6 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
 
     public void updateContact() {
-        updateSecurityButton();
         updateSendButtonSecurityLevel();
         updateComposerSecurity();
     }
@@ -891,13 +871,15 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     /** Shows the next-send policy, never a promise that an unsent message is already protected. */
     private void updateComposerSecurity() {
         if (composerSecurityRow == null || !isAdded()) return;
-        if (!supportsOmemo(getChat())) {
+        AbstractChat chat = getChat();
+        if (chat == null || chat instanceof RoomChat
+                || (!supportsOmemo(chat) && SettingsManager.securityOtrMode() == SettingsManager.SecurityOtrMode.disabled)) {
             composerSecurityRow.setVisibility(View.GONE);
             if (sendButton != null) sendButton.setContentDescription(getString(R.string.chat_send));
             return;
         }
 
-        boolean required = OmemoSessions.getInstance().isRequired(account, user);
+        boolean required = requiresOmemo();
         SecurityLevel otr = OTRManager.getInstance().getSecurityLevel(account, user);
         boolean otrRequired = SettingsManager.securityOtrMode() == SettingsManager.SecurityOtrMode.required;
         int title;
@@ -950,11 +932,9 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         composerSecurityTitle.setTextColor(tint);
         composerSecurityRow.setTooltipText(getString(detail));
         composerSecurityRow.setContentDescription(getString(title) + ". " + getString(detail)
-                + ". " + getString(required ? R.string.ng_composer_open_devices : R.string.ng_composer_open_options));
+                + ". " + getString(R.string.ng_composer_open_options));
         composerSecurityRow.setVisibility(View.VISIBLE);
         if (sendButton != null) sendButton.setContentDescription(getString(sendDescription));
-        if (securityButton != null) securityButton.setContentDescription(getString(required
-                ? R.string.ng_composer_open_devices : R.string.otr_encryption));
     }
 
     private void onScrollDownClick() {
@@ -979,20 +959,6 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     private void scrollToFirstUnread(int unreadCount) {
         layoutManager.scrollToPositionWithOffset(
                 chatMessageAdapter.getItemCount() - unreadCount, 200);
-    }
-
-    private void updateSecurityButton() {
-        SecurityLevel securityLevel = OTRManager.getInstance().getSecurityLevel(account, user);
-        if (securityButton != null) {
-            // strange null ptr happens
-            securityButton.setImageLevel(requiresOmemo() ? SecurityLevel.encrypted.getImageLevel() : securityLevel.getImageLevel());
-        }
-    }
-
-    private void showSecurityButton(boolean show) {
-        AbstractChat chat = getChat();
-        boolean showSeparateButton = show && !(chat instanceof RoomChat) && !supportsOmemo(chat);
-        securityButton.setVisibility(showSeparateButton ? View.VISIBLE : View.GONE);
     }
 
     private void updateSendButtonSecurityLevel() {

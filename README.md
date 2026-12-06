@@ -3,17 +3,17 @@
 <h1 align="center">Xabber NG</h1>
 <p align="center">Свободный XMPP-клиент для Android. Xabber вернулся.</p>
 <p align="center">
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.7.1/xabber-ng-0.7.1-apk.apk"><strong>Скачать APK 0.7.1</strong></a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.7.1">Все варианты APK</a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.7.2/xabber-ng-0.7.2-apk.apk"><strong>Скачать APK 0.7.2</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.7.2">Все варианты APK</a> ·
   <a href="https://nr084.github.io/xabber-ng/">Сайт и скриншоты</a> ·
   <a href="README.en.md">English</a>
 </p>
 
 ## Что изменилось со времён классического Xabber
 
-Xabber NG продолжает классический Android-клиент Redsolution 2.6.6. В основе остались XMPP-аккаунты, контакты, визитные карточки с аватарами vCard, личные чаты, комнаты и совместимость с OTR. Ниже — изменения в опубликованной версии 0.7.1 относительно этой исходной базы. [Исходная база Redsolution](https://github.com/redsolution/xabber-android/tree/e6a435084f1afa7eb2080f8bc0ce378bbf5e5660).
+Xabber NG продолжает классический Android-клиент Redsolution 2.6.6. В основе остались XMPP-аккаунты, контакты, визитные карточки с аватарами vCard, личные чаты, комнаты и совместимость с OTR. Ниже — изменения в опубликованной версии 0.7.2 относительно этой исходной базы. [Исходная база Redsolution](https://github.com/redsolution/xabber-android/tree/e6a435084f1afa7eb2080f8bc0ce378bbf5e5660).
 
-| Область | Классический Xabber | Xabber NG 0.7.1 |
+| Область | Классический Xabber | Xabber NG 0.7.2 |
 | --- | --- | --- |
 | 📞 Звонки | Личные чаты и комнаты XMPP | Личные аудио- и видеозвонки Jingle с полноэкранными кнопками, громкой связью, выбором аудиоустройства и управлением камерой. Удерживайте кнопку звонка, чтобы выбрать аудио или видео. Приглашения в групповые конференции открывают настроенный конференц-сервис. |
 | 💬 Чаты | Личные сообщения и комнаты MUC | Компактная лента с аватарами, ответы с переходом к исходной реплике, реакции в открытых чатах, исправление последнего сообщения, отзыв открытых сообщений и модерация в поддерживаемых комнатах. Квитанции доставки и отметки прочтения зависят от поддержки собеседником. |
@@ -23,11 +23,13 @@ Xabber NG продолжает классический Android-клиент Red
 | 🔔 Android | Уведомления и традиционный интерфейс Android | Ответ из уведомления, выбор имени или XMPP-адреса отправителя, плитка подключения, системные эмодзи, тема «Авто», поддержка разделённого экрана и более свежие пиктограммы. UnifiedPush требует совместимых сервера, шлюза и Android-распространителя. |
 | 🛠️ Установка и диагностика | Приложение Redsolution со своей подписью | Отдельное Android-приложение с автономными GitHub-обновлениями, выбором того же варианта APK, локальным отчётом о сбое, шифрованием локальных баз и настройками подключения к провайдеру. Доступны общий APK и сборки ARM64, ARMv7, x86 и x86_64. |
 
-## Интерфейс 0.7.1
+[Подробное сравнение с классическим Xabber](https://nr084.github.io/xabber-ng/#ru-comparison)
+
+## Интерфейс
 
 <p align="center">
-<a href="docs/assets/chat-0.7.1-ru.png"><img width="176" src="docs/assets/chat-0.7.1-ru.png" alt="Личный чат"></a>
-<a href="docs/assets/contacts-0.7.1-ru.png"><img width="176" src="docs/assets/contacts-0.7.1-ru.png" alt="Контакты"></a>
+<a href="docs/assets/chat-0.7.2-ru.png"><img width="176" src="docs/assets/chat-0.7.2-ru.png" alt="Личный чат"></a>
+<a href="docs/assets/contacts-0.7.2-ru.png"><img width="176" src="docs/assets/contacts-0.7.2-ru.png" alt="Контакты"></a>
 <a href="docs/assets/call-0.7.1-audio-ru.png"><img width="176" src="docs/assets/call-0.7.1-audio-ru.png" alt="Аудиовызов"></a>
 <a href="docs/assets/call-0.7.1-video-ru.png"><img width="176" src="docs/assets/call-0.7.1-video-ru.png" alt="Видеовызов"></a>
 </p>
@@ -36,6 +38,6 @@ Xabber NG продолжает классический Android-клиент Red
 
 Требуется Android 8.0 или новее. Для первой установки скачайте универсальный APK и добавьте XMPP-аккаунт. Для обновления откройте «О программе» → «Проверить обновления» и подтвердите установку в Android.
 
-[Описание 0.7.1](docs/RELEASE_0.7.1.md) · [История изменений 0.7.0](docs/RELEASE_0.7.0.md) · [Матрица XMPP](docs/PROTOCOL.md) · [Проверенные клиенты и ограничения](docs/QA_REPORT.md) · [Дорожная карта](docs/ROADMAP.md)
+[Описание 0.7.2](docs/RELEASE_0.7.2.md) · [История изменений 0.7.0](docs/RELEASE_0.7.0.md) · [Матрица XMPP](docs/PROTOCOL.md) · [Проверенные клиенты и ограничения](docs/QA_REPORT.md) · [Дорожная карта](docs/ROADMAP.md)
 
 [GPLv3](LICENSE) · [Лицензия и происхождение ресурсов](docs/UPSTREAM.md) · © 2026 nr084
