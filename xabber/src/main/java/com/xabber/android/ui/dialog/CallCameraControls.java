@@ -32,32 +32,26 @@ public final class CallCameraControls {
                 renderer.release();
             }
         });
-        android.widget.LinearLayout row = new android.widget.LinearLayout(context);
-        row.setGravity(android.view.Gravity.CENTER);
+        var row = controls.createControlRow();
         toggle = new Button(context);
         swap = new Button(context);
         toggle.setText(R.string.ng_camera_off);
         swap.setText(R.string.ng_camera_switch);
         CallControls.styleControl(toggle, R.drawable.ng_call_camera);
         CallControls.styleControl(swap, R.drawable.ng_call_camera_switch);
-        toggle.setAllCaps(false);
-        swap.setAllCaps(false);
-        int gap = Math.round(context.getResources().getDisplayMetrics().density * 4);
-        row.setPadding(0, gap * 2, 0, 0);
-        var toggleSize = new android.widget.LinearLayout.LayoutParams(0, -2, 1);
-        toggleSize.setMarginEnd(gap);
-        var swapSize = new android.widget.LinearLayout.LayoutParams(0, -2, 1);
-        swapSize.setMarginStart(gap);
-        row.addView(toggle, toggleSize);
-        row.addView(swap, swapSize);
-        toggle.setVisibility(View.GONE);
-        swap.setVisibility(View.GONE);
-        controls.panel().addView(row, 0);
+        controls.addControl(row, swap);
+        controls.addControl(row, toggle);
+        controls.addControl(row, new android.widget.Space(context));
+        toggle.setVisibility(View.INVISIBLE);
+        swap.setVisibility(View.INVISIBLE);
+        row.setVisibility(View.GONE);
+        controls.addCameraRow(row);
     }
 
     public void activate(CallScreen dialog, OutgoingMediaSession media) {
+        ((View) toggle.getParent()).setVisibility(View.VISIBLE);
         toggle.setVisibility(View.VISIBLE);
-        swap.setVisibility(OutgoingMediaSession.canSwitchCamera(dialog.getContext()) ? View.VISIBLE : View.GONE);
+        swap.setVisibility(OutgoingMediaSession.canSwitchCamera(dialog.getContext()) ? View.VISIBLE : View.INVISIBLE);
         toggle.setOnClickListener(v -> {
             boolean enable = toggle.isSelected();
             toggle.setEnabled(false);

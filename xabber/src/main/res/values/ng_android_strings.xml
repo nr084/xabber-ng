@@ -21,4 +21,5 @@
     <string name="ng_export_saved">Chat history saved to the selected document.</string>
     <string name="ng_export_failed">Could not export chat history. Check the selected location and try again.</string>
     <string name="ng_export_name_required">Enter a file name</string>
+    <string name="ng_single_account_connecting">Connecting to XMPP…</string>
 </resources>

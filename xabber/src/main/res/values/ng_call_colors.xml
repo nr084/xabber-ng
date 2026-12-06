@@ -2,4 +2,5 @@
     <color name="ng_call_control_surface">#242830</color>
     <color name="ng_call_control_active">#304A6C</color>
     <color name="ng_call_control_ripple">#44CADFFF</color>
+    <color name="ng_call_control_end">#BD252D</color>
 </resources>

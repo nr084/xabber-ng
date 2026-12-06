@@ -148,7 +148,7 @@ public class NotificationManager implements OnInitializedListener, OnAccountChan
     private void initPersistentNotification() {
         persistentNotificationBuilder.setSmallIcon(R.drawable.ic_stat_online);
         persistentNotificationBuilder.setContentText(application.getString(R.string.ng_connecting_notification));
-        persistentNotificationBuilder.setContentTitle(application.getString(R.string.application_title_full));
+        persistentNotificationBuilder.setContentTitle(application.getString(R.string.ng_system_app_name));
         persistentNotificationBuilder.setDeleteIntent(clearNotifications);
         persistentNotificationBuilder.setOngoing(true);
         persistentNotificationBuilder.setWhen(System.currentTimeMillis());
@@ -339,6 +339,10 @@ public class NotificationManager implements OnInitializedListener, OnAccountChan
     }
 
     private String getConnectionState(int waiting, int connecting, int connected, int accountCount) {
+
+        if (accountCount == 1 && connecting == 1) {
+            return application.getString(R.string.ng_single_account_connecting);
+        }
 
         String accountQuantity;
         String connectionState;

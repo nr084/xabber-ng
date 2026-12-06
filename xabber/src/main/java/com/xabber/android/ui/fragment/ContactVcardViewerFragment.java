@@ -5,7 +5,6 @@ import androidx.fragment.app.Fragment;
 import android.content.Intent;
 import android.os.Bundle;
 import androidx.annotation.Nullable;
-import android.text.TextUtils;
 import android.text.util.Linkify;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -380,11 +379,6 @@ public class ContactVcardViewerFragment extends Fragment implements OnContactCha
 
             final StatusMode statusMode = StatusMode.createStatusMode(presence);
 
-            String status = presence.getStatus();
-            if (TextUtils.isEmpty(status)) {
-                status = getString(statusMode.getStringID());
-            }
-
             LayoutInflater inflater = (LayoutInflater) getActivity().getSystemService(Activity.LAYOUT_INFLATER_SERVICE);
 
             View resourceView = inflater.inflate(R.layout.item_contact_info, xmppItems, false);
@@ -408,7 +402,13 @@ public class ContactVcardViewerFragment extends Fragment implements OnContactCha
             }
 
             ((TextView)resourceView.findViewById(R.id.contact_info_item_secondary)).setText(client);
-            ((TextView)resourceView.findViewById(R.id.contact_info_item_main)).setText(status);
+            ((TextView) resourceView.findViewById(R.id.contact_info_item_main)).setText(statusMode.getStringID());
+            String statusMessage = presence.getStatus();
+            if (statusMessage != null && !statusMessage.isBlank()) {
+                TextView statusMessageView = resourceView.findViewById(R.id.contact_info_status_message);
+                statusMessageView.setText(getString(R.string.ng_contact_device_status_message, statusMessage.trim()));
+                statusMessageView.setVisibility(View.VISIBLE);
+            }
 
             ((TextView)resourceView.findViewById(R.id.contact_info_item_secondary_second_line)).setText(resource);
             resourceView.findViewById(R.id.contact_info_item_secondary_second_line).setVisibility(View.VISIBLE);

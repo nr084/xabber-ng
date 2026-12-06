@@ -100,7 +100,8 @@ public final class CallScreen extends Dialog {
             int availableHeight = height - root.getPaddingTop() - root.getPaddingBottom();
             int panelHeight = !wide && availableHeight < dp(360)
                     ? Math.max(dp(48), availableHeight - dp(100)) : -2;
-            int panelWidth = wide ? dp(310) : -1;
+            int availableWidth = Math.max(0, width - root.getPaddingLeft() - root.getPaddingRight());
+            int panelWidth = Math.min(availableWidth, dp(wide ? 310 : 360));
             var size = controlsScroll.getLayoutParams();
             if (size.width != panelWidth || size.height != panelHeight) {
                 controlsScroll.setLayoutParams(new LinearLayout.LayoutParams(panelWidth, panelHeight));

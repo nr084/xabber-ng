@@ -27,4 +27,5 @@
     <string name="ng_room_moderate_confirm">Отправить запрос на удаление этого сообщения из комнаты?</string>
     <string name="ng_room_moderate_failed">Комната не приняла запрос модерации</string>
     <string name="ng_push_server_support">Сервер поддерживает push (XEP-0357)</string>
+    <string name="ng_call_end_label">Завершить</string>
 </resources>

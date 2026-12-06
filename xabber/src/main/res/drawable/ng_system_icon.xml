@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- System UI masks this full-bleed layer when displaying the application badge. -->
-    <background android:drawable="@color/ng_notification_badge_gold" />
+    <!-- Keep the artwork inside the adaptive icon safe area so system masks preserve its round outline. -->
+    <background android:drawable="@android:color/transparent" />
     <foreground>
-        <inset android:inset="12%" android:drawable="@drawable/ng_logo" />
+        <inset android:inset="19%">
+            <layer-list>
+                <item android:drawable="@drawable/ng_system_icon_disc" />
+                <item android:drawable="@drawable/ng_logo" />
+            </layer-list>
+        </inset>
     </foreground>
 </adaptive-icon>
 

@@ -11,14 +11,17 @@
 
     <RelativeLayout
         android:layout_width="match_parent"
-        android:layout_height="48dp">
+        android:layout_height="wrap_content"
+        android:minHeight="48dp">
 
         <TextView
             android:id="@+id/drawer_header_action_xmpp_accounts"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_centerVertical="true"
-            android:paddingLeft="16dp"
+            android:paddingStart="16dp"
+            android:layout_toStartOf="@id/ivReorder"
+            android:layout_alignParentStart="true"
             android:textAppearance="?android:attr/textAppearanceMedium"
             android:textSize="16sp"
             android:textStyle="bold"
@@ -31,9 +34,10 @@
             android:layout_height="48dp"
             android:padding="12dp"
             android:layout_centerVertical="true"
-            android:layout_alignParentRight="true"
+            android:layout_alignParentEnd="true"
             android:src="@drawable/ic_swap"
-            app:tint="@color/grey_500"
+            android:contentDescription="@string/title_reordering_account"
+            app:tint="?android:attr/textColorSecondary"
             android:background="?attr/selectableItemBackgroundBorderless"
             />
 
@@ -53,7 +57,8 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
         android:text="@string/account_add"
-        android:textColor="@color/teal_500"
+        android:textColor="?attr/colorAccent"
+        android:textAllCaps="false"
         style="@style/Widget.AppCompat.Button.Borderless"
         />
 

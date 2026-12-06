@@ -1,6 +1,7 @@
 package com.xabber.android.ui.dialog;
 
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -11,7 +12,8 @@ import android.media.AudioManager;
 import android.os.Build;
 import android.os.PowerManager;
 import android.view.Gravity;
-import android.widget.ImageButton;
+import android.view.View;
+import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ToggleButton;
 import com.xabber.android.R;
@@ -32,29 +34,26 @@ public final class CallControls implements AutoCloseable {
 
     @SuppressWarnings("deprecation")
     public CallControls(CallScreen screen, Runnable hangUp) {
-        android.content.Context context = screen.getContext();
+        Context context = screen.getContext();
         audio = context.getSystemService(AudioManager.class);
         previousMode = audio.getMode();
         previousSpeaker = audio.isSpeakerphoneOn();
         previousDevice = Build.VERSION.SDK_INT >= 31 ? audio.getCommunicationDevice() : null;
         panel = new LinearLayout(context);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(16), 0, dp(16), dp(14));
-        LinearLayout row = new LinearLayout(context);
-        row.setGravity(Gravity.CENTER);
-        row.setPadding(0, dp(14), 0, dp(8));
+        panel.setPadding(0, 0, 0, dp(4));
+        LinearLayout row = createControlRow();
 
         PowerManager power = context.getSystemService(PowerManager.class);
         proximity = power != null && power.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)
                 ? power.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "xabber:audio-call") : null;
         speaker = new ToggleButton(context);
-        speaker.setAllCaps(false);
         speaker.setTextOn(context.getString(R.string.ng_call_speaker_on));
         speaker.setTextOff(context.getString(R.string.ng_call_speaker));
         speaker.setChecked(previousDevice == null ? previousSpeaker :
                 previousDevice.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER);
         styleControl(speaker, speaker.isChecked() ? R.drawable.ng_call_speaker_on : R.drawable.ng_call_speaker);
-        row.addView(speaker, new LinearLayout.LayoutParams(-2, -2));
+        addControl(row, speaker);
         speaker.setOnClickListener(v -> {
             if (!setSpeaker(speaker.isChecked())) {
                 speaker.setChecked(!speaker.isChecked());
@@ -65,33 +64,44 @@ public final class CallControls implements AutoCloseable {
             updateProximity();
         });
 
-        ImageButton end = new ImageButton(context);
-        end.setImageResource(R.drawable.ng_call_end);
-        end.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+        Button route = new Button(context);
+        route.setText(R.string.ng_call_audio_device);
+        styleControl(route, R.drawable.ng_call_audio_device);
+        route.setOnClickListener(v -> chooseAudioDevice());
+        route.setVisibility(Build.VERSION.SDK_INT >= 31 ? View.VISIBLE : View.INVISIBLE);
+        addControl(row, route);
+
+        Button end = new Button(context);
+        end.setText(R.string.ng_call_end_label);
         end.setContentDescription(context.getString(R.string.ng_call_end_action));
-        GradientDrawable circle = new GradientDrawable();
-        circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(0xFFBD252D);
-        end.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), circle, null));
+        styleControl(end, R.drawable.ng_call_end, true);
         end.setOnClickListener(v -> hangUp.run());
-        LinearLayout.LayoutParams endSize = new LinearLayout.LayoutParams(dp(64), dp(64));
-        endSize.setMarginStart(dp(24));
-        row.addView(end, endSize);
+        addControl(row, end);
         panel.addView(row);
-        if (Build.VERSION.SDK_INT >= 31) {
-            android.widget.Button route = new android.widget.Button(context);
-            route.setText(R.string.ng_call_audio_device);
-            route.setAllCaps(false);
-            styleControl(route, R.drawable.ng_call_audio_device);
-            route.setOnClickListener(v -> chooseAudioDevice());
-            LinearLayout.LayoutParams routeSize = new LinearLayout.LayoutParams(-2, -2);
-            routeSize.gravity = Gravity.CENTER;
-            panel.addView(route, routeSize);
-        }
         screen.setControls(panel);
     }
 
     LinearLayout panel() { return panel; }
+
+    LinearLayout createControlRow() {
+        LinearLayout row = new LinearLayout(panel.getContext());
+        row.setGravity(Gravity.CENTER);
+        row.setPadding(0, dp(8), 0, 0);
+        return row;
+    }
+
+    void addControl(LinearLayout row, View control) {
+        float fontScale = panel.getResources().getConfiguration().fontScale;
+        int height = dp(76 + Math.round(32 * Math.max(0, fontScale - 1)));
+        var size = new LinearLayout.LayoutParams(0, height, 1);
+        size.setMarginStart(dp(4));
+        size.setMarginEnd(dp(4));
+        row.addView(control, size);
+    }
+
+    void addCameraRow(LinearLayout row) {
+        panel.addView(row, 0);
+    }
 
     @android.annotation.TargetApi(31)
     private void chooseAudioDevice() {
@@ -152,30 +162,43 @@ public final class CallControls implements AutoCloseable {
         if (!atEar && proximity.isHeld()) proximity.release();
     }
 
-    static void styleControl(android.widget.Button button, int icon) {
+    static void styleControl(Button button, int icon) {
+        styleControl(button, icon, false);
+    }
+
+    private static void styleControl(Button button, int icon, boolean destructive) {
         float density = button.getResources().getDisplayMetrics().density;
         var resources = button.getResources();
         var theme = button.getContext().getTheme();
         var background = new StateListDrawable();
         int active = resources.getColor(R.color.ng_call_control_active, theme);
+        int surface = resources.getColor(
+                destructive ? R.color.ng_call_control_end : R.color.ng_call_control_surface, theme);
         background.addState(new int[]{android.R.attr.state_checked}, roundedControl(active, density));
         background.addState(new int[]{android.R.attr.state_selected}, roundedControl(active, density));
-        background.addState(new int[0], roundedControl(resources.getColor(R.color.ng_call_control_surface, theme), density));
+        background.addState(new int[0], roundedControl(surface, density));
         button.setStateListAnimator(null);
         button.setBackgroundTintList(null);
         button.setBackground(new RippleDrawable(
                 ColorStateList.valueOf(resources.getColor(R.color.ng_call_control_ripple, theme)), background, null));
+        button.setAllCaps(false);
+        button.setTextColor(new ColorStateList(
+                new int[][]{new int[]{-android.R.attr.state_enabled}, new int[0]},
+                new int[]{0xFF9BA4B2, Color.WHITE}));
+        button.setTextSize(13);
+        button.setMaxLines(2);
+        button.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        button.setGravity(Gravity.CENTER);
+        button.setAlpha(1);
         setControlIcon(button, icon);
         button.setCompoundDrawablePadding(Math.round(5 * density));
-        int height = Math.round(64 * density);
-        button.setMinHeight(height);
-        button.setMinimumHeight(height);
-        int horizontal = Math.round(14 * density);
-        int vertical = Math.round(7 * density);
-        button.setPadding(horizontal, vertical, horizontal, vertical);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        int inset = Math.round(6 * density);
+        button.setPadding(inset, inset, inset, inset);
     }
 
-    static void setControlIcon(android.widget.Button button, int icon) {
+    static void setControlIcon(Button button, int icon) {
         button.setCompoundDrawablesWithIntrinsicBounds(0, icon, 0, 0);
         button.setCompoundDrawableTintList(button.getTextColors());
     }

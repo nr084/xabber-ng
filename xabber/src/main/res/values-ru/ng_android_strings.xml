@@ -21,4 +21,5 @@
     <string name="ng_export_saved">История чата сохранена в выбранный документ.</string>
     <string name="ng_export_failed">Не удалось экспортировать историю чата. Проверьте выбранное место и повторите попытку.</string>
     <string name="ng_export_name_required">Введите имя файла</string>
+    <string name="ng_single_account_connecting">Подключение к XMPP…</string>
 </resources>

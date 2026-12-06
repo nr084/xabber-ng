@@ -5,13 +5,10 @@ package com.xabber.android.ui.adapter;
  */
 
 import android.app.Activity;
-import android.content.res.Resources;
-import android.content.res.TypedArray;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.appcompat.widget.SwitchCompat;
-import android.util.TypedValue;
 import android.view.ContextMenu;
 import android.view.LayoutInflater;
 import android.view.MenuInflater;
@@ -47,8 +44,6 @@ public class AccountListPreferenceAdapter extends RecyclerView.Adapter {
     Listener listener;
     Activity activity;
 
-    private int defaultAccountNameColor;
-
     public interface Listener {
         void onAccountClick(AccountJid account);
         void onEditAccountStatus(AccountItem accountItem);
@@ -60,14 +55,6 @@ public class AccountListPreferenceAdapter extends RecyclerView.Adapter {
         this.accountItems = new ArrayList<>();
         this.listener = listener;
         this.activity = activity;
-
-        TypedValue typedValue = new TypedValue();
-        Resources.Theme theme = activity.getTheme();
-        theme.resolveAttribute(android.R.attr.textColorPrimary, typedValue, true);
-        TypedArray arr = activity.obtainStyledAttributes(typedValue.data, new int[]{
-                android.R.attr.textColorPrimary});
-        defaultAccountNameColor = arr.getColor(0, -1);
-        arr.recycle();
     }
 
     public void setAccountItems(List<AccountItem> accountItems) {
@@ -110,8 +97,6 @@ public class AccountListPreferenceAdapter extends RecyclerView.Adapter {
         } else accountHolder.avatar.clearColorFilter();
 
         accountHolder.name.setText(AccountManager.getInstance().getVerboseName(accountItem.getAccount()));
-        accountHolder.name.setTextColor(accountItem.isEnabled() ? ColorManager.getInstance().getAccountPainter().
-                getAccountMainColor(accountItem.getAccount()) : defaultAccountNameColor);
 
         accountHolder.status.setText(accountItem.getState().getStringId());
 

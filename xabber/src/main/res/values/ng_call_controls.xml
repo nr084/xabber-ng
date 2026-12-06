@@ -27,4 +27,5 @@
     <string name="ng_room_moderate_confirm">Send a request to remove this message from the room?</string>
     <string name="ng_room_moderate_failed">The room did not accept the moderation request</string>
     <string name="ng_push_server_support">Server supports push (XEP-0357)</string>
+    <string name="ng_call_end_label">End call</string>
 </resources>
