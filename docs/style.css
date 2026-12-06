@@ -41,6 +41,8 @@ small { display: block; color: var(--muted); margin-top: .65rem; }
 .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem; }
 figure { margin: 0; padding: .6rem; border-radius: .9rem; border: 1px solid var(--line); background: var(--panel); }
 figure img { width: 100%; max-height: 30rem; object-fit: contain; display: block; border-radius: .55rem; }
+.call-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 36rem; }
+.call-gallery img { height: auto; }
 figcaption { padding: .5rem; color: var(--muted); }
 .crypto dl { margin: 0; padding: 0 1rem; border: 1px solid var(--line); border-radius: .9rem; background: var(--panel); }
 .crypto dt { font-weight: 700; padding-top: 1rem; }
