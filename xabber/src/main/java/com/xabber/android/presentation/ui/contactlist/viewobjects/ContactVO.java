@@ -96,6 +96,7 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
                         boolean isOutgoing, Date time, int messageStatus, String messageOwner,
                         boolean archived, String lastActivity, ContactClickListener listener,
                         int forwardedCount, boolean isCustomNotification, boolean isGroupchat) {
+        setSwipeable(false);
         this.id = UUID.randomUUID().toString();
         this.accountColorIndicator = accountColorIndicator;
         this.accountColorIndicatorBack = accountColorIndicatorBack;
@@ -502,7 +503,7 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
 
         @Override
         public View getFrontView() {
-            return foregroundView;
+            return foregroundView != null ? foregroundView : super.getFrontView();
         }
 
         @Override
