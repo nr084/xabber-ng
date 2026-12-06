@@ -171,4 +171,4 @@ org.robolectric:robolectric:4.16.1 -> 4.18.1
 ### 0.7.6 · проверка зависимостей
 
 - Сборка использует Temurin 27.0.1.1+4, Gradle 9.9.3 и AGP 9.5.3. Стабильные версии сверены по сайтам поставщиков. [Temurin](https://adoptium.net/support/) · [Gradle](https://docs.gradle.org/current/release-notes.html) · [AGP](https://developer.android.com/reference/tools/gradle-api)
-- Закреплённые версии сторонних Android-компонентов и модулей third_party совпадают с 0.7.5. Правила R8 дополнены регистрацией DH из Bouncy Castle 1.87. Go сообщил о доступном xochimilco 0.1.0, goldmark 1.8.7 и новых снимках shiny и telemetry. Обновления вынесены за пределы исправительного выпуска.
+- Закреплённые версии сторонних Android-компонентов и модулей third_party совпадают с 0.7.5. Правила R8 дополнены регистрацией DH из Bouncy Castle 1.87. Go сообщил о доступном omemo-go 0.2.0, xochimilco 0.1.0, goldmark 1.8.7 и новых снимках shiny и telemetry. Обновления вынесены за пределы исправительного выпуска.
