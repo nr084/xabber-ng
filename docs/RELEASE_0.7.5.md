@@ -1,0 +1,23 @@
+# Xabber NG 0.7.5
+
+## Русский
+
+- Фото распознаются по типу изображения, включая ранее полученные защищённые вложения. В списке чатов они помечаются как «Фото». Защищённое фото открывается после загрузки и проверки целостности.
+- У карточек вложений меньше пустого места. Аватары выровнены по нижней границе сообщения и включены при чистой установке. При обновлении сохраняется выбранное значение.
+- Экран устройств разделён на вкладки «OMEMO 2» и «OMEMO». Выбранная вкладка сохраняется при пересоздании экрана.
+- Пункт «Группа» в меню контакта открывает назначение, создание или удаление группы. При удалении группы контакты сохраняются. Удаление самого контакта находится в конце меню.
+
+Сквозную загрузку защищённого фото через movim.eu ещё предстоит проверить.
+
+[Домашняя страница](https://nr084.github.io/xabber-ng/#ru) · [Результаты проверок](https://github.com/nr084/xabber-ng/blob/main/docs/QA_REPORT.md)
+
+## English
+
+- Photos are recognized by image type, including previously received protected attachments. The chat list labels them as photos. Protected photos open after download and integrity verification.
+- Attachment cards use less space. Avatars align with the message’s bottom edge and are enabled for new installs. Upgrades keep your choice.
+- OMEMO 2 and OMEMO devices have separate tabs. The selected tab is kept when the screen is recreated.
+- Use Group in a contact’s menu to assign, create or delete a group. Deleting a group keeps its contacts. Contact deletion is the last action.
+
+End-to-end download of protected photos through movim.eu is pending verification.
+
+[Home page](https://nr084.github.io/xabber-ng/#en) · [Test results](https://github.com/nr084/xabber-ng/blob/main/docs/QA_REPORT.md)

@@ -91,6 +91,30 @@ public class ChatMediaLayoutTest {
     }
 
     @Test
+    public void existingProtectedPhotoUsesACompactDownloadPreview() {
+        var instrumentation = InstrumentationRegistry.getInstrumentation();
+        instrumentation.runOnMainSync(() -> {
+            var context = new ContextThemeWrapper(instrumentation.getTargetContext(), R.style.ThemeDark);
+            var view = LayoutInflater.from(context).inflate(R.layout.item_message_noflex, null);
+            var holder = new FileMessageVH(view, null, null, null, R.style.ThemeDark);
+            var attachment = new com.xabber.android.data.database.messagerealm.Attachment();
+            attachment.setMimeType("image/jpeg");
+            attachment.setProtectedSource(new byte[]{1});
+            var message = new com.xabber.android.data.database.messagerealm.MessageItem();
+            message.setAttachments(new io.realm.RealmList<>(attachment));
+
+            holder.setupImageOrFile(message, context);
+
+            View preview = view.findViewById(R.id.ivImage0);
+            assertEquals(View.GONE, view.findViewById(R.id.fileLayout).getVisibility());
+            assertEquals(context.getString(R.string.ng_download_photo), preview.getContentDescription());
+            assertEquals(preview.getLayoutParams().width, preview.getLayoutParams().height);
+            assertTrue(preview.getLayoutParams().width < context.getResources()
+                    .getDimensionPixelSize(R.dimen.max_chat_image_size));
+        });
+    }
+
+    @Test
     public void attachmentSheetUsesTheSelectedChatTheme() {
         var instrumentation = InstrumentationRegistry.getInstrumentation();
         var context = instrumentation.getTargetContext();

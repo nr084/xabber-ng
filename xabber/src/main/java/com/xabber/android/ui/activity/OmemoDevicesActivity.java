@@ -14,6 +14,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.appcompat.widget.Toolbar;
 import androidx.appcompat.widget.AppCompatButton;
+import com.google.android.material.tabs.TabLayout;
 import com.xabber.android.R;
 import com.xabber.android.data.entity.AccountJid;
 import com.xabber.android.data.entity.UserJid;
@@ -29,7 +30,11 @@ public final class OmemoDevicesActivity extends ManagedActivity {
     private static final String ACCOUNT="account", USER="user";
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private AccountJid account; private UserJid user;
-    private SwitchCompat required; private TextView status; private LinearLayout devices;
+    private SwitchCompat required;
+    private TextView status;
+    private LinearLayout modernDevices;
+    private LinearLayout legacyDevices;
+    private TabLayout protocolTabs;
     private boolean rendering;
     private boolean ownScreen;
     private AppCompatButton refreshButton;
@@ -84,6 +89,16 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         toolbar.setNavigationOnClickListener(v -> finish());
         root.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(64)));
 
+        protocolTabs = new TabLayout(this);
+        protocolTabs.setTabMode(TabLayout.MODE_FIXED);
+        protocolTabs.setTabGravity(TabLayout.GRAVITY_FILL);
+        protocolTabs.setBackgroundColor(cardColor);
+        protocolTabs.setTabTextColors(secondaryColor, accentColor);
+        protocolTabs.setSelectedTabIndicatorColor(accentColor);
+        protocolTabs.addTab(protocolTabs.newTab().setText(R.string.ng_composer_modern));
+        protocolTabs.addTab(protocolTabs.newTab().setText(R.string.ng_composer_legacy));
+        root.addView(protocolTabs, new LinearLayout.LayoutParams(-1, -2));
+
         ScrollView scroll = new ScrollView(this);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -108,11 +123,36 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         refreshButton = button(R.string.omemo_refresh);
         refreshButton.setOnClickListener(v -> refresh());
         overview.addView(refreshButton);
-        devices = new LinearLayout(this);
-        devices.setOrientation(LinearLayout.VERTICAL);
-        content.addView(devices);
+        modernDevices = new LinearLayout(this);
+        modernDevices.setOrientation(LinearLayout.VERTICAL);
+        content.addView(modernDevices);
+        legacyDevices = new LinearLayout(this);
+        legacyDevices.setOrientation(LinearLayout.VERTICAL);
+        content.addView(legacyDevices);
+        protocolTabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override public void onTabSelected(TabLayout.Tab tab) {
+                showProtocol(tab.getPosition());
+                scroll.scrollTo(0, 0);
+            }
+
+            @Override public void onTabUnselected(TabLayout.Tab tab) { }
+            @Override public void onTabReselected(TabLayout.Tab tab) { }
+        });
+        int initialTab = state == null ? 0 : state.getInt("omemoProtocolTab");
+        protocolTabs.selectTab(protocolTabs.getTabAt(initialTab));
+        showProtocol(initialTab);
         setContentView(root);
         refresh();
+    }
+
+    private void showProtocol(int tab) {
+        modernDevices.setVisibility(tab == 0 ? View.VISIBLE : View.GONE);
+        legacyDevices.setVisibility(tab == 1 ? View.VISIBLE : View.GONE);
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        if (protocolTabs != null) state.putInt("omemoProtocolTab", protocolTabs.getSelectedTabPosition());
     }
 
     private int dp(int value) {
@@ -129,11 +169,7 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         return view;
     }
 
-    private void sectionTitle(int label) {
-        sectionTitle(label, -1);
-    }
-
-    private void sectionTitle(int label, int count) {
+    private void sectionTitle(LinearLayout devices, int label, int count) {
         String heading = count < 0 ? getString(label)
                 : getString(R.string.omemo_device_section_count, getString(label), count);
         TextView title = text(heading, 16);
@@ -176,19 +212,20 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         refreshButton.setEnabled(false);
         status.setVisibility(View.VISIBLE);
         status.setText(R.string.omemo_loading);
-        devices.removeAllViews();
+        modernDevices.removeAllViews();
+        legacyDevices.removeAllViews();
         worker.execute(()->{
             try {
                 String ownFingerprint = OmemoSessions.getInstance().localModernFingerprint(account);
                 long modernId = OmemoSessions.getInstance().localModernDeviceId(account);
                 show(()->{
-                    LinearLayout own = card();
+                    LinearLayout own = card(modernDevices);
                     own.addView(text(getString(R.string.omemo_modern_current_device, modernId),18));
                     own.addView(text(getString(R.string.omemo_compare_own),14));
                     fingerprint(own,ownFingerprint);
                     addShareButton(own, "OMEMO 2\n" + account.getFullJid().asBareJid() + "\n" + groupedFingerprint(ownFingerprint));
                 });
-            } catch(Exception e){show(()->devices.addView(text(getString(R.string.omemo_storage_error),14)));}
+            } catch(Exception e){show(()->modernDevices.addView(text(getString(R.string.omemo_storage_error),14)));}
             if (!account.getFullJid().asBareJid().equals(user.getJid().asBareJid())) {
                 loadModernDevices(false);
             }
@@ -201,7 +238,10 @@ public final class OmemoDevicesActivity extends ManagedActivity {
                 Thread.currentThread().interrupt();
             } catch (Exception | LinkageError e) {
                 android.util.Log.w("OmemoDevices", "Legacy device refresh failed: " + e.getClass().getName());
-                show(() -> status.setText(R.string.omemo_legacy_refresh_error));
+                show(() -> {
+                    status.setVisibility(View.GONE);
+                    legacyDevices.addView(text(getString(R.string.omemo_legacy_refresh_error), 14));
+                });
             } finally {
                 show(() -> refreshButton.setEnabled(true));
             }
@@ -215,25 +255,24 @@ public final class OmemoDevicesActivity extends ManagedActivity {
             java.util.List<OmemoSessions.Device> entries = own
                     ? sessions.modernOwnDevices(account) : sessions.modernDevices(account, user);
             show(() -> {
-                sectionTitle(heading, entries.size());
-                renderDevices(entries);
+                sectionTitle(modernDevices, heading, entries.size());
+                renderDevices(modernDevices, entries);
                 if (entries.isEmpty()) {
-                    devices.addView(text(getString(own ? R.string.omemo_no_own_devices : R.string.omemo_no_devices), 14));
+                    modernDevices.addView(text(getString(own ? R.string.omemo_no_own_devices : R.string.omemo_no_devices), 14));
                 }
             });
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (Exception e) {
             show(() -> {
-                sectionTitle(heading);
-                devices.addView(text(getString(R.string.omemo_refresh_error), 14));
+                sectionTitle(modernDevices, heading, -1);
+                modernDevices.addView(text(getString(R.string.omemo_refresh_error), 14));
             });
         }
     }
     private void render(OmemoSessions.Snapshot snapshot){
-        if (ownScreen) status.setVisibility(View.GONE);
-        else status.setText(getString(R.string.omemo_device_count, snapshot.devices.size()));
-        LinearLayout own=card();own.addView(text(getString(R.string.omemo_legacy_current_device, snapshot.deviceId), 18));fingerprint(own,snapshot.fingerprint);
+        status.setVisibility(View.GONE);
+        LinearLayout own=card(legacyDevices);own.addView(text(getString(R.string.omemo_legacy_current_device, snapshot.deviceId), 18));fingerprint(own,snapshot.fingerprint);
         own.addView(text(getString(R.string.omemo_compare_own),14));
         String contact = legacyContactUri(account.getFullJid().asBareJid().toString(), snapshot.deviceId, snapshot.fingerprint);
         if (contact != null) addShareButton(own, contact);
@@ -242,18 +281,18 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         for (var device : snapshot.devices) {
             (account.getFullJid().asBareJid().equals(device.address.getJid()) ? ownEntries : peerEntries).add(device);
         }
-        sectionTitle(R.string.omemo_legacy_own_devices, ownEntries.size());
-        renderDevices(ownEntries);
-        if (ownEntries.isEmpty()) devices.addView(text(getString(R.string.omemo_no_own_devices), 14));
+        sectionTitle(legacyDevices, R.string.omemo_legacy_own_devices, ownEntries.size());
+        renderDevices(legacyDevices, ownEntries);
+        if (ownEntries.isEmpty()) legacyDevices.addView(text(getString(R.string.omemo_no_own_devices), 14));
         if (!ownScreen) {
-            sectionTitle(R.string.omemo_legacy_contact_devices, peerEntries.size());
-            renderDevices(peerEntries);
-            if (peerEntries.isEmpty()) devices.addView(text(getString(R.string.omemo_no_devices), 14));
+            sectionTitle(legacyDevices, R.string.omemo_legacy_contact_devices, peerEntries.size());
+            renderDevices(legacyDevices, peerEntries);
+            if (peerEntries.isEmpty()) legacyDevices.addView(text(getString(R.string.omemo_no_devices), 14));
         }
     }
-    private void renderDevices(java.util.List<OmemoSessions.Device> entries){
+    private void renderDevices(LinearLayout devices, java.util.List<OmemoSessions.Device> entries){
         for(OmemoSessions.Device device:entries){
-            LinearLayout body = card();
+            LinearLayout body = card(devices);
             String title = ownScreen ? getString(R.string.omemo_device_id, device.address.getDeviceId())
                     : device.address.getJid() + " · " + device.address.getDeviceId();
             body.addView(text(title, 18));
@@ -272,10 +311,6 @@ public final class OmemoDevicesActivity extends ManagedActivity {
             }
         }
     }
-    private LinearLayout card() {
-        return card(devices);
-    }
-
     private LinearLayout card(LinearLayout parent) {
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);

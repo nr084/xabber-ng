@@ -68,6 +68,15 @@ public class ImageGridBuilder {
         Integer imageWidth = attachment.getImageWidth();
         Integer imageHeight = attachment.getImageHeight();
         imageView.setAdjustViewBounds(true);
+        if (attachment.getProtectedSource() != null && attachment.getFilePath() == null) {
+            int side = Math.round(88 * imageView.getResources().getDisplayMetrics().density);
+            imageView.getLayoutParams().width = side;
+            imageView.getLayoutParams().height = side;
+            imageView.setScaleType(ImageView.ScaleType.CENTER);
+            imageView.setImageResource(R.drawable.ic_download);
+            imageView.setContentDescription(parent.getContext().getString(R.string.ng_download_photo));
+            return;
+        }
         if (imageWidth != null && imageHeight != null && imageWidth > 0 && imageHeight > 0) {
             FileManager.scaleImage(imageView.getLayoutParams(), imageHeight, imageWidth);
         }

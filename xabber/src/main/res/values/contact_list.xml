@@ -39,7 +39,7 @@
     <string name="group_active_chat">Active chats</string>
     <string name="group_none">No groups</string>
     <string name="group_remove">Delete group</string>
-    <string name="group_remove_confirm">Do you really want to delete group %s? Users from this group will stay in contact list.</string>
+    <string name="group_remove_confirm">Delete group %s? Contacts stay in their other groups. Contacts with no groups will appear under No groups.</string>
     <string name="group_rename">Rename group</string>
     <string name="configure_notifications">Configure notifications</string>
     <string name="NO_SUCH_ACCOUNT">Account not found</string>
@@ -112,4 +112,6 @@
     <string name="last_seen_on_week">last seen on %1$s at %2$s</string>
     <string name="last_seen_date">last seen %1$s</string>
     <string name="ng_battery_settings_unavailable">Open the system settings for Xabber NG to manage background battery usage.</string>
+    <string name="ng_contact_group_menu">Group</string>
+    <string name="ng_assign_or_create_group">Assign or create a group</string>
 </resources>

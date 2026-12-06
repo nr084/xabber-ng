@@ -77,6 +77,7 @@ public class OutgoingMessageVH extends FileMessageVH {
                 Utils.dipToPx(haveForwarded ? (needTail ? 2f : 11f) : 6f, context),
                 Utils.dipToPx(needTail ? 4f : 1f, context));
         messageShadow.setLayoutParams(layoutParams);
+        alignAvatarWithBubble(avatar, null, layoutParams.bottomMargin);
 
         // setup MESSAGE padding
         messageBalloon.setPadding(

@@ -135,4 +135,5 @@
     <string name="ng_chat_preview_photo">Фото</string>
     <string name="ng_chat_preview_file">Файл</string>
     <string name="ng_chat_preview_attachments">Вложения</string>
+    <string name="ng_download_photo">Загрузить фото</string>
 </resources>

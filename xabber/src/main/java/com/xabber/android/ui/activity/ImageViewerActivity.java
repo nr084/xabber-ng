@@ -62,6 +62,7 @@ public class ImageViewerActivity extends ManagedActivity implements Toolbar.OnMe
     private CompositeSubscription attachmentStateSubscription = new CompositeSubscription();
     private boolean waitForSharing;
     private boolean isDownloading;
+    private boolean openProtectedPhoto;
 
     @NonNull
     public static Intent createIntent(Context context, String id, int position) {
@@ -144,6 +145,7 @@ public class ImageViewerActivity extends ManagedActivity implements Toolbar.OnMe
             return;
         }
         imagePosition = Math.max(0, Math.min(imagePosition, imageAttachments.size() - 1));
+        openProtectedPhoto = savedInstanceState == null;
 
         // find views
         progressBar = findViewById(R.id.progressBar);
@@ -161,7 +163,7 @@ public class ImageViewerActivity extends ManagedActivity implements Toolbar.OnMe
             public Fragment getItem(int position) {
                 Attachment attachment = imageAttachments.get(position);
                 return ImageViewerFragment.newInstance(attachment.getFilePath(),
-                        attachment.getFileUrl(), attachment.getUniqueId());
+                        attachment.getFileUrl(), attachment.getUniqueId(), attachment.getProtectedSource() != null);
             }
 
             @Override
@@ -194,7 +196,12 @@ public class ImageViewerActivity extends ManagedActivity implements Toolbar.OnMe
         if (isFinishing()) return;
         updateToolbar();
         subscribeForDownloadProgress();
-        subscribeForAttachment(imageAttachments.get(viewPager.getCurrentItem()));
+        Attachment selected = imageAttachments.get(viewPager.getCurrentItem());
+        subscribeForAttachment(selected);
+        if (openProtectedPhoto) {
+            openProtectedPhoto = false;
+            if (selected.getProtectedSource() != null && selected.getFilePath() == null) downloadImage();
+        }
     }
 
     @Override
@@ -246,7 +253,9 @@ public class ImageViewerActivity extends ManagedActivity implements Toolbar.OnMe
         Attachment attachment = imageAttachments.get(position);
         String filePath = attachment.getFilePath();
         Long size = attachment.getFileSize();
-        menu.findItem(R.id.action_download_image).setVisible(filePath == null && size != null);
+        boolean protectedPhoto = attachment.getProtectedSource() != null;
+        menu.findItem(R.id.action_download_image).setVisible(filePath == null && (size != null || protectedPhoto));
+        menu.findItem(R.id.action_copy_link).setVisible(!protectedPhoto && attachment.getFileUrl() != null);
         menu.findItem(R.id.action_download_image).setEnabled(!isDownloading);
         menu.findItem(R.id.action_done).setVisible(filePath != null);
         menu.findItem(R.id.action_share).setVisible(size != null);

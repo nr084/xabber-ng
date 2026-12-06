@@ -191,6 +191,15 @@ public class MessageVH extends BasicMessageVH implements View.OnClickListener, V
         }
     }
 
+    protected void alignAvatarWithBubble(View avatar, View background, int bubbleBottomMargin) {
+        messageBalloon.setMinimumHeight(avatar.getVisibility() == View.VISIBLE
+                ? avatar.getLayoutParams().height : 0);
+        ((android.view.ViewGroup.MarginLayoutParams) avatar.getLayoutParams()).bottomMargin = bubbleBottomMargin;
+        if (background != null) {
+            ((android.view.ViewGroup.MarginLayoutParams) background.getLayoutParams()).bottomMargin = bubbleBottomMargin;
+        }
+    }
+
     @Override
     public void onClick(View v) {
         int adapterPosition = getAdapterPosition();

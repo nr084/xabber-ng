@@ -201,4 +201,5 @@
     <string name="ng_chat_preview_photo">Photo</string>
     <string name="ng_chat_preview_file">File</string>
     <string name="ng_chat_preview_attachments">Attachments</string>
+    <string name="ng_download_photo">Download photo</string>
 </resources>

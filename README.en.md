@@ -3,8 +3,8 @@
 <h1 align="center">Xabber NG</h1>
 <p align="center">Free and open-source XMPP for Android. Xabber is back.</p>
 <p align="center">
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.7.4/xabber-ng-0.7.4-apk.apk"><strong>Download APK 0.7.4</strong></a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.7.4">All APK variants</a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.7.5/xabber-ng-0.7.5-apk.apk"><strong>Download APK 0.7.5</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.7.5">All APK variants</a> ·
   <a href="https://nr084.github.io/xabber-ng/#en">Website and screenshots</a> ·
   <a href="README.md">Русский</a>
 </p>
@@ -13,7 +13,7 @@
 
 Xabber NG continues Redsolution’s classic 2.6.6 Android client. It retains XMPP accounts, contacts, vCards and vCard avatars, direct chats, rooms and OTR compatibility. This comparison covers the published 0.7.1 APK against that source baseline. [Redsolution source baseline](https://github.com/redsolution/xabber-android/tree/e6a435084f1afa7eb2080f8bc0ce378bbf5e5660).
 
-| Area | Classic Xabber | Xabber NG 0.7.4 |
+| Area | Classic Xabber | Xabber NG 0.7.5 |
 | --- | --- | --- |
 | 📞 Calls | XMPP direct chats and rooms | Direct Jingle audio and video calls with full-screen controls, speakerphone, audio device selection and camera controls. Long-press the call button to choose audio or video. Group invitations open the configured conferencing service. |
 | 💬 Chats | Direct messages and MUC rooms | Compact chats with avatars, replies that jump to the original message, reactions in plaintext chats, last-message correction, plaintext retraction and moderation in compatible rooms. Delivery receipts and read markers require peer support. |
@@ -38,6 +38,6 @@ Xabber NG continues Redsolution’s classic 2.6.6 Android client. It retains XMP
 
 Requires Android 8.0 or later. For a first installation, download the universal APK and add an XMPP account. To update, open About → Check for updates and confirm the installation in Android.
 
-[0.7.4 release notes](docs/RELEASE_0.7.4.md) · [0.7.0 release notes](docs/RELEASE_0.7.0.md) · [XMPP capability matrix](docs/PROTOCOL.md) · [Tested clients and limitations](docs/QA_REPORT.md) · [Roadmap](docs/ROADMAP.md)
+[0.7.5 release notes](docs/RELEASE_0.7.5.md) · [0.7.0 release notes](docs/RELEASE_0.7.0.md) · [XMPP capability matrix](docs/PROTOCOL.md) · [Tested clients and limitations](docs/QA_REPORT.md) · [Roadmap](docs/ROADMAP.md)
 
 [GPLv3](LICENSE) · [Licensing and asset provenance](docs/UPSTREAM.md) · © 2026 nr084

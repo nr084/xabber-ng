@@ -106,6 +106,7 @@ public class IncomingMessageVH  extends FileMessageVH {
 
         setUpAvatar(context, extraData.getGroupchatUser(), messageItem,
                 extraData.isMuc(), extraData.getUsername(), needTail);
+        alignAvatarWithBubble(avatar, avatarBackground, layoutParams.bottomMargin);
 
         // hide empty message
         if (messageItem.getText().trim().isEmpty()

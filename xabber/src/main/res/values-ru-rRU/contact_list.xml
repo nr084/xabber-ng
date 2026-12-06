@@ -40,7 +40,7 @@
     <string name="group_active_chat">Активные чаты</string>
     <string name="group_none">Вне групп</string>
     <string name="group_remove">Удалить группу</string>
-    <string name="group_remove_confirm">Вы действительно хотите удалить группу %s? Пользователи этой группы остануться в списке контактов.</string>
+    <string name="group_remove_confirm">Удалить группу %s? Контакты останутся в других своих группах. Контакты без групп появятся в разделе «Вне групп».</string>
     <string name="group_rename">Переименовать группу</string>
     <string name="configure_notifications">Настроить уведомления</string>
     <string name="NO_SUCH_ACCOUNT">Учетная запись не найдена</string>
@@ -104,4 +104,6 @@
     <string name="last_seen_yesterday">был в сети вчера в %1$s</string>
     <string name="last_seen_on_week">был в сети в %1$s в %2$s</string>
     <string name="last_seen_date">был в сети %1$s</string>
+    <string name="ng_contact_group_menu">Группа</string>
+    <string name="ng_assign_or_create_group">Назначить или создать группу</string>
 </resources>

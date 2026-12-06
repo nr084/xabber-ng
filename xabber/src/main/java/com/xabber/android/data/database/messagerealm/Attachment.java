@@ -79,7 +79,7 @@ public class Attachment extends RealmObject {
     }
 
     public boolean isImage() {
-        return isImage;
+        return isImage || (mimeType != null && mimeType.regionMatches(true, 0, "image/", 0, 6));
     }
 
     public void setIsImage(boolean isImage) {

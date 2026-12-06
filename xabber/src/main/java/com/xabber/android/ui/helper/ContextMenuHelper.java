@@ -84,6 +84,11 @@ public class ContextMenuHelper {
                                                      final ContactListPresenter presenter, ContextMenu menu,
                                                      final AccountJid account, final UserJid user) {
 
+        menu.findItem(R.id.action_manage_contact_groups).setOnMenuItemClickListener(item -> {
+            showContactGroupActions(activity, account, user);
+            return true;
+        });
+
         menu.findItem(R.id.action_edit_conference).setIntent(
                 ConferenceAddActivity.createIntent(activity, account, user.getBareUserJid()));
 
@@ -202,9 +207,39 @@ public class ContextMenuHelper {
                 });
     }
 
+    private static void showContactGroupActions(Activity activity, AccountJid account, UserJid user) {
+        String[] groups = RosterManager.getInstance().getGroups(account).stream()
+                .sorted(String.CASE_INSENSITIVE_ORDER).toArray(String[]::new);
+        CharSequence[] actions = groups.length == 0
+                ? new CharSequence[]{activity.getText(R.string.ng_assign_or_create_group)}
+                : new CharSequence[]{activity.getText(R.string.ng_assign_or_create_group),
+                        activity.getText(R.string.group_remove)};
+        new androidx.appcompat.app.AlertDialog.Builder(activity)
+                .setTitle(R.string.ng_contact_group_menu)
+                .setItems(actions, (dialog, selected) -> {
+                    if (selected == 0) {
+                        activity.startActivity(GroupEditActivity.createIntent(activity, account, user));
+                    } else {
+                        new androidx.appcompat.app.AlertDialog.Builder(activity)
+                                .setTitle(R.string.group_remove)
+                                .setItems(groups, (picker, index) -> GroupDeleteDialogFragment
+                                        .newInstance(account, groups[index])
+                                        .show(activity.getFragmentManager(), "GROUP_DELETE"))
+                                .setNegativeButton(android.R.string.cancel, null)
+                                .show();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
     private static void setContactContextMenuItemsVisibilty(AbstractContact abstractContact,
                                                             ContextMenu menu,
                                                             AccountJid account, UserJid user) {
+        menu.findItem(R.id.action_manage_contact_groups).setVisible(
+                !MUCManager.getInstance().hasRoom(account, user)
+                        && RosterManager.getInstance().getRosterContact(account, user) != null);
+
         // all menu items are visible by default
         // it allows to hide items in xml file without touching code
 
