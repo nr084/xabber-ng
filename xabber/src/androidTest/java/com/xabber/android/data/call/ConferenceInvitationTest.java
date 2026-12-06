@@ -3,6 +3,7 @@ package com.xabber.android.data.call;
 import java.net.URI;
 import org.jivesoftware.smack.packet.Message;
 import org.jivesoftware.smack.util.PacketParserUtils;
+import org.jivesoftware.smackx.hints.element.StoreHint;
 import org.jxmpp.jid.impl.JidCreate;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -16,6 +17,7 @@ public class ConferenceInvitationTest {
         Message incoming = PacketParserUtils.parseStanza(outgoing.toXML().toString());
         assertEquals(Message.Type.groupchat, incoming.getType());
         assertNull(incoming.getBody());
+        assertNotNull(StoreHint.from(incoming));
         assertEquals(link, ConferenceInvitation.conferenceAddress(incoming));
     }
 

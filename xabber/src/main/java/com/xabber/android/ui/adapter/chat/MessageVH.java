@@ -109,13 +109,13 @@ public class MessageVH extends BasicMessageVH implements View.OnClickListener, V
             ivEncrypted.setVisibility(View.GONE);
         }
 
-        // Keep taps beyond the final clickable span outside the span.
+        // Separate the trailing layout marker from URLs recognized by TextView's auto-linking.
         if (messageItem.getMarkupText() != null && !messageItem.getMarkupText().isEmpty())
             messageText.setText(Html.fromHtml(
-                    messageItem.getMarkupText().replace("\n", "<br/>").concat("&zwj;"),
+                    messageItem.getMarkupText().replace("\n", "<br/>").concat(" &zwj;"),
                     null, new ClickTagHandler(extraData.getContext(),
                     extraData.getMentionColor())), TextView.BufferType.SPANNABLE);
-        else messageText.setText(messageItem.getText().concat("\u200D"));
+        else messageText.setText(messageItem.getText().concat(" \u200D"));
         if (OTRManager.getInstance().isEncrypted(messageItem.getText())) {
             if (extraData.isShowOriginalOTR())
                 messageText.setVisibility(View.VISIBLE);

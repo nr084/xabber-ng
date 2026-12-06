@@ -3,6 +3,7 @@ package com.xabber.android.data.call;
 import java.net.URI;
 import org.jivesoftware.smack.packet.Message;
 import org.jivesoftware.smack.packet.StandardExtensionElement;
+import org.jivesoftware.smackx.hints.element.StoreHint;
 import org.jxmpp.jid.EntityBareJid;
 
 /** XEP-0482 invitation offering an external HTTPS conference. */
@@ -23,6 +24,7 @@ public final class ConferenceInvitation {
                 .addElement(StandardExtensionElement.builder("external", NAMESPACE)
                         .addAttribute("uri", conference.toASCIIString()).build())
                 .build());
+        message.addExtension(StoreHint.INSTANCE);
         return message;
     }
 
