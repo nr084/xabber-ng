@@ -23,10 +23,10 @@
     <string name="new_chat_messages">%1$d новых %2$s</string>
     <string name="new_chat_messages_from_contact">%1$d новых %2$s от %3$s</string>
     <string name="chat_contact_and_message">%1$s: %2$s</string>
-    <string name="connection_state_connected_1">%1$d из %2$d %3$s подключена </string>
-    <string name="connection_state_connected_2">%1$d из %2$d %3$s подключено</string>
+    <string name="connection_state_connected_1">%1$d из %2$d %3$s в сети</string>
+    <string name="connection_state_connected_2">%1$d из %2$d %3$s в сети</string>
     <!-- Used for plural form in russian. -->
-    <string name="connection_state_connected_5">%1$d из %2$d %3$s подключено </string>
+    <string name="connection_state_connected_5">%1$d из %2$d %3$s в сети</string>
     <string name="connection_state_connecting_1">%1$d из %2$d %3$s подключается</string>
     <string name="connection_state_connecting_2">%1$d из %2$d %3$s подключаются</string>
     <!-- Used for plural form in russian. -->

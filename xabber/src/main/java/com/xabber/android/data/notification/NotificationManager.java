@@ -276,25 +276,14 @@ public class NotificationManager implements OnInitializedListener, OnAccountChan
         XabberService.getInstance().changeForeground();
         if (!XabberService.getInstance().needForeground()) return;
 
-        Collection<AccountJid> accountList = AccountManager.getInstance().getEnabledAccounts();
-        if (accountList.isEmpty()) {
-            return;
-        }
-
+        Collection<AccountItem> accounts = AccountManager.getInstance().getAllAccountItems();
         int waiting = 0;
         int connecting = 0;
         int connected = 0;
 
-
-        for (AccountJid account : accountList) {
-
-            AccountItem accountItem = AccountManager.getInstance().getAccount(account);
-            if (accountItem == null) {
-                continue;
-            }
-            ConnectionState state = accountItem.getState();
-
-            LogManager.i(this, "updatePersistentNotification account " + account + " state " + state );
+        for (AccountItem account : accounts) {
+            if (!account.isEnabled()) continue;
+            ConnectionState state = account.getState();
 
             switch (state) {
 
@@ -329,7 +318,7 @@ public class NotificationManager implements OnInitializedListener, OnAccountChan
                 persistentNotificationBuilder.setSmallIcon(R.drawable.ic_stat_offline);
             }
 
-            persistentNotificationBuilder.setContentText(getConnectionState(waiting, connecting, connected, accountList.size()));
+            persistentNotificationBuilder.setContentText(getConnectionState(waiting, connecting, connected, accounts.size()));
         }
 
         persistentNotificationBuilder.setContentIntent(PendingIntent.getActivity(application, 0, persistentIntent,
