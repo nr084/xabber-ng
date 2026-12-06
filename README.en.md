@@ -30,8 +30,8 @@ Xabber NG continues Redsolution’s classic 2.6.6 Android client. It retains XMP
 <p align="center">
 <a href="docs/assets/chat-0.7.2-en.png"><img width="176" src="docs/assets/chat-0.7.2-en.png" alt="Direct chat"></a>
 <a href="docs/assets/contacts-0.7.2-en.png"><img width="176" src="docs/assets/contacts-0.7.2-en.png" alt="Contacts"></a>
-<a href="docs/assets/call-0.7.1-audio-en.png"><img width="176" src="docs/assets/call-0.7.1-audio-en.png" alt="Audio call"></a>
-<a href="docs/assets/call-0.7.1-video-en.png"><img width="176" src="docs/assets/call-0.7.1-video-en.png" alt="Video call"></a>
+<a href="docs/assets/call-0.7.2-audio-en.png"><img width="176" src="docs/assets/call-0.7.2-audio-en.png" alt="Audio call"></a>
+<a href="docs/assets/call-0.7.2-video-en.png"><img width="176" src="docs/assets/call-0.7.2-video-en.png" alt="Video call"></a>
 </p>
 
 ## Install and update
