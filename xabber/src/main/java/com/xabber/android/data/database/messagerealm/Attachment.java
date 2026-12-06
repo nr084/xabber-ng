@@ -10,6 +10,10 @@ import io.realm.annotations.Required;
 
 public class Attachment extends RealmObject {
 
+    public static boolean isVoiceRecordingName(@Nullable String title) {
+        return title != null && title.startsWith("voice-") && title.endsWith(".m4a");
+    }
+
     public static class Fields {
         public static final String UNIQUE_ID = "uniqueId";
         public static final String TITLE = "title";

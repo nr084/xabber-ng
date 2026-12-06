@@ -11,4 +11,6 @@
     <string name="ng_settings_server">Server connection</string>
     <string name="ng_settings_clear">Clear saved certificate decisions</string>
     <string name="ng_settings_clear_summary">The next connection to a server with an untrusted certificate will ask for confirmation again.</string>
+    <string name="ng_account_encryption_summary">OMEMO devices and encryption settings</string>
+    <string name="ng_app_encryption_settings">App-wide encryption settings</string>
 </resources>

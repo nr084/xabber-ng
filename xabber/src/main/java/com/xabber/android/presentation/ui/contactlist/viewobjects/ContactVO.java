@@ -21,6 +21,7 @@ import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.xabber.android.R;
+import com.xabber.android.data.Application;
 import com.xabber.android.data.SettingsManager;
 import com.xabber.android.data.database.messagerealm.Attachment;
 import com.xabber.android.data.database.messagerealm.MessageItem;
@@ -167,18 +168,29 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
         AbstractChat chat = messageManager.getOrCreateChat(contact.getAccount(), contact.getUser());
         MessageItem lastMessage = chat.getLastMessage();
 
-        if (lastMessage == null || lastMessage.getText() == null) {
+        if (lastMessage == null) {
             messageText = statusText;
         } else {
-            if (lastMessage.haveAttachments() && lastMessage.getAttachments().size() > 0) {
-                Attachment attachment = lastMessage.getAttachments().get(0);
-                messageText = StringUtils.getColoredText(attachment.getTitle().trim(), accountColorIndicator);
-            } else if (lastMessage.getFilePath() != null) {
-                messageText = new File(lastMessage.getFilePath()).getName();
-            } else if (ChatAction.available.toString().equals(lastMessage.getAction())) {
-                messageText = StringUtils.getColoredText(lastMessage.getText().trim(), accountColorIndicator);
+            if (lastMessage.haveAttachments() || lastMessage.isImage() || lastMessage.getFilePath() != null) {
+                int label = R.string.ng_chat_preview_file;
+                if (lastMessage.haveAttachments()) {
+                    if (lastMessage.getAttachments().size() > 1) {
+                        label = R.string.ng_chat_preview_attachments;
+                    } else {
+                        Attachment attachment = lastMessage.getAttachments().first();
+                        if (Attachment.isVoiceRecordingName(attachment.getTitle())) label = R.string.ng_voice_message;
+                        else if (attachment.isImage()) label = R.string.ng_chat_preview_photo;
+                    }
+                } else if (lastMessage.isImage()) {
+                    label = R.string.ng_chat_preview_photo;
+                } else if (Attachment.isVoiceRecordingName(new File(lastMessage.getFilePath()).getName())) {
+                    label = R.string.ng_voice_message;
+                }
+                messageText = Application.getInstance().getString(label);
             } else {
-                messageText = lastMessage.getText().trim();
+                String text = lastMessage.getText() == null ? "" : lastMessage.getText().trim();
+                messageText = ChatAction.available.toString().equals(lastMessage.getAction())
+                        ? StringUtils.getColoredText(text, accountColorIndicator) : text;
             }
 
             time = new Date(lastMessage.getTimestamp());

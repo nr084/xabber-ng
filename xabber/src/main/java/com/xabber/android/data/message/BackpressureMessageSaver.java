@@ -55,7 +55,8 @@ public class BackpressureMessageSaver {
                             @Override
                             public void execute(Realm realm) {
                                 for (MessageItem item : messageItems) {
-                                    if (!isEchoOfOwnMessage(realm, item) && !reconcileIncoming(realm, item)) {
+                                    if (!isEchoOfOwnMessage(realm, item) && !reconcileIncoming(realm, item)
+                                            && !isDuplicateOutgoingAttachment(realm, item)) {
                                         realm.copyToRealm(item);
                                     }
                                 }
@@ -108,6 +109,31 @@ public class BackpressureMessageSaver {
                 .equalTo(MessageItem.Fields.PACKET_ID, item.getPacketId())
                 .isNull(MessageItem.Fields.PARENT_MESSAGE_ID)
                 .findFirst() != null;
+    }
+
+    private static boolean isDuplicateOutgoingAttachment(Realm realm, MessageItem item) {
+        String stanzaId = item.getStanzaId();
+        String packetId = item.getPacketId();
+        if (item.isIncoming() || item.isFromMUC() || !item.haveAttachments()
+                || item.getParentMessageId() != null
+                || ((stanzaId == null || stanzaId.isEmpty()) && (packetId == null || packetId.isEmpty()))) {
+            return false;
+        }
+        var query = realm.where(MessageItem.class)
+                .equalTo(MessageItem.Fields.ACCOUNT, item.getAccount().toString())
+                .equalTo(MessageItem.Fields.USER, item.getUser().toString())
+                .equalTo(MessageItem.Fields.INCOMING, false)
+                .isNull(MessageItem.Fields.PARENT_MESSAGE_ID)
+                .isNotEmpty(MessageItem.Fields.ATTACHMENTS);
+        if (stanzaId != null && !stanzaId.isEmpty() && packetId != null && !packetId.isEmpty()) {
+            query.beginGroup().equalTo(MessageItem.Fields.STANZA_ID, stanzaId)
+                    .or().equalTo(MessageItem.Fields.PACKET_ID, packetId).endGroup();
+        } else if (stanzaId != null && !stanzaId.isEmpty()) {
+            query.equalTo(MessageItem.Fields.STANZA_ID, stanzaId);
+        } else {
+            query.equalTo(MessageItem.Fields.PACKET_ID, packetId);
+        }
+        return query.findFirst() != null;
     }
 
     private static boolean isEchoOfOwnMessage(Realm realm, MessageItem item) {

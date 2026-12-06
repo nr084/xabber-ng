@@ -11,4 +11,6 @@
     <string name="ng_settings_server">Соединение с сервером</string>
     <string name="ng_settings_clear">Сбросить доверие к сертификатам</string>
     <string name="ng_settings_clear_summary">При следующем подключении к серверу с недоверенным сертификатом приложение снова запросит подтверждение.</string>
+    <string name="ng_account_encryption_summary">Устройства OMEMO и настройки шифрования</string>
+    <string name="ng_app_encryption_settings">Общие настройки шифрования</string>
 </resources>

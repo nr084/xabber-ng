@@ -198,4 +198,7 @@
     <string name="ng_voice_hold_again">Hold again to record a voice message</string>
     <string name="ng_voice_elapsed">%1$d:%2$02d.%3$d</string>
     <string name="ng_account_reorder_hint">Drag the handles to change the order on this device.</string>
+    <string name="ng_chat_preview_photo">Photo</string>
+    <string name="ng_chat_preview_file">File</string>
+    <string name="ng_chat_preview_attachments">Attachments</string>
 </resources>

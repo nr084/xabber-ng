@@ -2,15 +2,16 @@
 package com.xabber.android.data.extension.omemo;
 
 import java.io.IOException;
-import java.util.Collections;
 import java.util.List;
 import omemo2.PeerDirectory;
 import org.jivesoftware.smack.XMPPConnection;
 import org.jivesoftware.smack.packet.ExtensionElement;
 import org.jivesoftware.smackx.pubsub.Item;
-import org.jivesoftware.smackx.pubsub.LeafNode;
+import org.jivesoftware.smack.packet.IQ;
+import org.jivesoftware.smackx.pubsub.ItemsExtension;
 import org.jivesoftware.smackx.pubsub.PayloadItem;
-import org.jivesoftware.smackx.pubsub.PubSubManager;
+import org.jivesoftware.smackx.pubsub.PubSubElementType;
+import org.jivesoftware.smackx.pubsub.packet.PubSub;
 import org.jxmpp.jid.impl.JidCreate;
 
 /** Account connection used to read a contact's current device list or a specific device bundle. */
@@ -93,12 +94,19 @@ final class Omemo2PeerDirectory implements PeerDirectory {
 
     private String fetch(String jid, String nodeName, String id, String element) throws Exception {
         String ns = OmemoEnvelope.OMEMO2_NAMESPACE;
-        LeafNode node = PubSubManager.getInstanceFor(connection, JidCreate.entityBareFrom(jid))
-                .getLeafNode(ns + ":" + nodeName);
-        List<Item> items = node.getItems(Collections.singletonList(id));
-        if (items.size() != 1 || !(items.get(0) instanceof PayloadItem) || !id.equals(items.get(0).getId()))
-            throw new IOException("Missing requested OMEMO2 item");
-        ExtensionElement payload = ((PayloadItem<?>) items.get(0)).getPayload();
+        String node = ns + ":" + nodeName;
+        var requested = new ItemsExtension(ItemsExtension.ItemsElementType.items, node, List.of(new Item(id)));
+        PubSub request = PubSub.createPubsubPacket(JidCreate.entityBareFrom(jid), IQ.Type.get, requested);
+        IQ response = connection.createStanzaCollectorAndSend(request).nextResultOrThrow();
+        if (!(response instanceof PubSub pubsub)) throw new IOException("Unexpected OMEMO 2 PubSub response");
+        ItemsExtension returned = pubsub.getExtension(PubSubElementType.ITEMS);
+        if (returned == null || !node.equals(returned.getNode())) throw new IOException("Unexpected OMEMO 2 node");
+        var items = returned.getItems();
+        if (items == null || items.size() != 1 || !(items.get(0) instanceof PayloadItem<?> item)
+                || !id.equals(item.getId())) {
+            throw new IOException("Missing requested OMEMO 2 item");
+        }
+        ExtensionElement payload = item.getPayload();
         if (payload == null || !ns.equals(payload.getNamespace()) || !element.equals(payload.getElementName()))
             throw new IOException("Unexpected OMEMO2 item");
         return payload.toXML().toString();

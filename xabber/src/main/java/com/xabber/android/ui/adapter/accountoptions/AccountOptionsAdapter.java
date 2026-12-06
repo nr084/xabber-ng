@@ -43,7 +43,7 @@ public class AccountOptionsAdapter extends RecyclerView.Adapter<AccountOptionVie
         holder.description.setEnabled(true);
         holder.icon.setImageResource(accountOption.getIconId());
         holder.icon.clearColorFilter();
-        if (accountOption == AccountOption.OMEMO_DEVICES) {
+        if (accountOption == AccountOption.ENCRYPTION) {
             holder.icon.setColorFilter(0xFF757575);
         }
         holder.title.setText(accountOption.getTitleId());

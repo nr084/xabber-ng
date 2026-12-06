@@ -3,8 +3,9 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:orientation="vertical"
-    android:layout_width="280dp"
-    android:layout_height="58dp"
+    android:layout_width="232dp"
+    android:layout_height="wrap_content"
+    android:minHeight="48dp"
     android:paddingLeft="8dp"
     android:paddingRight="8dp"
     android:background="?android:attr/selectableItemBackground"
@@ -12,8 +13,8 @@
 
     <RelativeLayout
         android:id="@+id/iconLayout"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
         android:layout_centerVertical="true"
         >
 
@@ -74,8 +75,7 @@
             android:singleLine="true"
             android:ellipsize="middle"
             android:text="Undefined file"
-            android:layout_marginLeft="4dp"
-            android:textColor="@color/grey_700"
+            android:textColor="?android:attr/textColorPrimary"
             android:textStyle="bold"
             />
 
@@ -84,8 +84,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="0 bytes"
-            android:layout_marginLeft="4dp"
-            android:textColor="@color/grey_700"
+            android:textColor="?android:attr/textColorSecondary"
             />
 
     </LinearLayout>

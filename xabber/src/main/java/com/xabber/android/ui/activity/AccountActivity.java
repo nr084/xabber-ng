@@ -181,7 +181,7 @@ public class AccountActivity extends ManagedActivity implements AccountOptionsAd
 
         AccountOption.SERVER_INFO.setDescription(getString(R.string.account_server_info_description));
 
-        AccountOption.OMEMO_DEVICES.setDescription(getString(R.string.omemo_my_devices_summary));
+        AccountOption.ENCRYPTION.setDescription(getString(R.string.ng_account_encryption_summary));
 
         AccountOption.CHAT_HISTORY.setDescription(getString(R.string.account_history_options_summary));
 
@@ -273,8 +273,8 @@ public class AccountActivity extends ManagedActivity implements AccountOptionsAd
             case BOOKMARKS:
                 startActivity(BookmarksActivity.createIntent(this, account));
                 break;
-            case OMEMO_DEVICES:
-                startActivity(OmemoDevicesActivity.createOwnIntent(this, account));
+            case ENCRYPTION:
+                startActivity(com.xabber.android.ui.preferences.SecuritySettings.createAccountIntent(this, account));
                 break;
             case SESSIONS:
                 if (accountItem.getConnectionSettings().getXToken() != null &&

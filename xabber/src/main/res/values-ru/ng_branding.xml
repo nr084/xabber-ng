@@ -132,4 +132,7 @@
     <string name="ng_voice_hold_again">Удерживайте кнопку ещё раз, чтобы записать голосовое</string>
     <string name="ng_voice_elapsed">%1$d:%2$02d,%3$d</string>
     <string name="ng_account_reorder_hint">Перетащите строки за ручки справа, чтобы изменить порядок на этом устройстве.</string>
+    <string name="ng_chat_preview_photo">Фото</string>
+    <string name="ng_chat_preview_file">Файл</string>
+    <string name="ng_chat_preview_attachments">Вложения</string>
 </resources>

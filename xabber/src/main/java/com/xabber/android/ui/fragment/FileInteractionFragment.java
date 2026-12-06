@@ -345,13 +345,28 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
 
     private void startVoiceRecording() {
         if (!beginVoiceCapture()) return;
+        View indicator = getLayoutInflater().inflate(R.layout.dialog_voice_recording, null);
+        android.widget.Chronometer timer = indicator.findViewById(R.id.voice_recording_timer);
+        View dot = indicator.findViewById(R.id.voice_recording_dot);
+        var pulse = new android.view.animation.AlphaAnimation(1f, 0.25f);
+        pulse.setDuration(600);
+        pulse.setRepeatMode(android.view.animation.Animation.REVERSE);
+        pulse.setRepeatCount(android.view.animation.Animation.INFINITE);
         voiceDialog = new AlertDialog.Builder(requireContext())
+                .setView(indicator)
                 .setTitle(R.string.ng_recording_voice)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.ng_send_voice, (dialog, which) -> finishVoiceCapture(true))
                 .create();
-        voiceDialog.setOnDismissListener(dialog -> releaseVoiceRecording());
+        voiceDialog.setOnDismissListener(dialog -> {
+            timer.stop();
+            dot.clearAnimation();
+            releaseVoiceRecording();
+        });
         voiceDialog.show();
+        timer.setBase(android.os.SystemClock.elapsedRealtime());
+        timer.start();
+        dot.startAnimation(pulse);
     }
 
     protected final boolean beginHeldVoiceCapture() {
@@ -416,10 +431,7 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
     }
 
     @Override public void onStop() {
-        if (voiceDialog != null) {
-            voiceDialog.setOnDismissListener(null);
-            voiceDialog.dismiss();
-        }
+        if (voiceDialog != null) voiceDialog.dismiss();
         releaseVoiceRecording();
         if (playbackDialog != null) playbackDialog.dismiss();
         super.onStop();

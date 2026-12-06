@@ -54,7 +54,7 @@ public class FilesAdapter extends RecyclerView.Adapter<FilesAdapter.FileViewHold
         String title = attachment.getTitle();
         holder.audio = category == FileCategory.audio || (title != null && title.endsWith(".m4a"));
         holder.audioAvailable = attachment.getFilePath() != null;
-        boolean voice = holder.audio && title != null && title.startsWith("voice-") && title.endsWith(".m4a");
+        boolean voice = Attachment.isVoiceRecordingName(title);
         holder.tvFileName.setText(voice ? holder.itemView.getResources().getString(R.string.ng_voice_message) : title);
         Long size = attachment.getFileSize();
         holder.tvFileSize.setVisibility(size == null ? View.GONE : View.VISIBLE);

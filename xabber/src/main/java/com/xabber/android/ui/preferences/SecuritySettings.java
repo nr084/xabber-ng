@@ -1,15 +1,22 @@
 package com.xabber.android.ui.preferences;
 
+import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import androidx.appcompat.widget.Toolbar;
 
 import com.xabber.android.R;
 import com.xabber.android.ui.activity.ManagedActivity;
-import com.xabber.android.ui.activity.PreferenceSummaryHelperActivity;
+import com.xabber.android.data.entity.AccountJid;
+import com.xabber.android.data.intent.AccountIntentBuilder;
 import com.xabber.android.ui.color.BarPainter;
 import com.xabber.android.ui.helper.ToolbarHelper;
 
 public class SecuritySettings extends ManagedActivity {
+    public static Intent createAccountIntent(Context context, AccountJid account) {
+        return new AccountIntentBuilder(context, SecuritySettings.class).setAccount(account).build();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -23,7 +30,9 @@ public class SecuritySettings extends ManagedActivity {
         Toolbar toolbar = ToolbarHelper.setUpDefaultToolbar(this, title);
 
         BarPainter barPainter = new BarPainter(this, toolbar);
-        barPainter.setDefaultColor();
+        AccountJid account = AccountIntentBuilder.getAccount(getIntent());
+        if (account == null) barPainter.setDefaultColor();
+        else barPainter.updateWithAccountName(account);
 
         if (savedInstanceState == null) {
             getFragmentManager().beginTransaction()

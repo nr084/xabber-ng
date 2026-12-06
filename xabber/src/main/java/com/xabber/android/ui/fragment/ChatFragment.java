@@ -1436,20 +1436,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     private boolean supportsReactions(MessageItem item) {
         if (item == null || !item.isValid() || item.isEncrypted() || item.isRetracted() || !allowsPlainReactions()
                 || replyReference(item) == null) return false;
-        if (getChat() instanceof RoomChat room) return room.getNickname() != null;
-        var caps = com.xabber.android.data.extension.capability.CapabilitiesManager.getInstance();
-        for (var presence : RosterManager.getInstance().getPresences(account, user.getBareJid())) {
-            if (presence.getFrom() != null
-                    && caps.isFeatureSupported(presence.getFrom(), MessageReactions.NAMESPACE)) return true;
-        }
-        try {
-            var original = org.jivesoftware.smack.util.PacketParserUtils.parseStanza(item.getOriginalStanza());
-            var from = original.getFrom();
-            return from != null && from.asBareJid().equals(user.getBareJid())
-                    && caps.isFeatureSupported(from, MessageReactions.NAMESPACE);
-        } catch (Exception unreadable) {
-            return false;
-        }
+        // A missing discovery result can mean that the contact is offline.
+        return !(getChat() instanceof RoomChat room) || room.getNickname() != null;
     }
 
     private void chooseReactions(MessageItem item, View anchor) {
@@ -1756,16 +1744,18 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             CustomMessageMenu.addMenuItem(menuItems, "action_message_show_original_otr", getString(R.string.message_otr_show_original));
         }
 
-        if (clickedMessageItem.isError()) {
-            CustomMessageMenu.addMenuItem(menuItems, "action_message_status", CustomMessageMenuAdapter.STATUS_ERROR);
-        } else if (!clickedMessageItem.isSent()) {
-            CustomMessageMenu.addMenuItem(menuItems, "action_message_status", CustomMessageMenuAdapter.STATUS_NOT_SEND);
-        } else if (clickedMessageItem.isDisplayed()) {
-            CustomMessageMenu.addMenuItem(menuItems, "action_message_status", CustomMessageMenuAdapter.STATUS_DISPLAYED);
-        } else if (clickedMessageItem.isDelivered()) {
-            CustomMessageMenu.addMenuItem(menuItems, "action_message_status", CustomMessageMenuAdapter.STATUS_DELIVERED);
-        } else if (clickedMessageItem.isSent()) {
-            CustomMessageMenu.addMenuItem(menuItems, "action_message_status", CustomMessageMenuAdapter.STATUS_ACK);
+        if (!clickedMessageItem.isIncoming()) {
+            if (clickedMessageItem.isError()) {
+                CustomMessageMenu.addMenuItem(menuItems, "action_message_status", CustomMessageMenuAdapter.STATUS_ERROR);
+            } else if (!clickedMessageItem.isSent()) {
+                CustomMessageMenu.addMenuItem(menuItems, "action_message_status", CustomMessageMenuAdapter.STATUS_NOT_SEND);
+            } else if (clickedMessageItem.isDisplayed()) {
+                CustomMessageMenu.addMenuItem(menuItems, "action_message_status", CustomMessageMenuAdapter.STATUS_DISPLAYED);
+            } else if (clickedMessageItem.isDelivered()) {
+                CustomMessageMenu.addMenuItem(menuItems, "action_message_status", CustomMessageMenuAdapter.STATUS_DELIVERED);
+            } else {
+                CustomMessageMenu.addMenuItem(menuItems, "action_message_status", CustomMessageMenuAdapter.STATUS_ACK);
+            }
         }
 
         CustomMessageMenu.showMenu(getActivity(), anchor, menuItems, this, this);
