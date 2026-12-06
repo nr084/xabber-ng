@@ -912,9 +912,24 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
                 menu.findItem(R.id.action_video_call).setVisible(!abstractChat.isPrivateMucChat());
                 menu.findItem(R.id.action_omemo_devices).setVisible(!abstractChat.isPrivateMucChat());
                 setUpRegularChatMenu(menu, abstractChat);
+                if (!abstractChat.isPrivateMucChat()) toolbar.post(this::bindCallMenu);
                 return;
             }
         }
+    }
+
+    private void bindCallMenu() {
+        View callButton = toolbar.findViewById(R.id.action_audio_call);
+        if (callButton == null) return;
+        callButton.setOnLongClickListener(anchor -> {
+            var popupContext = new android.view.ContextThemeWrapper(anchor.getContext(), toolbar.getPopupTheme());
+            var popup = new androidx.appcompat.widget.PopupMenu(popupContext, anchor, android.view.Gravity.END);
+            popup.getMenu().add(Menu.NONE, R.id.action_audio_call, 0, R.string.ng_call_menu_audio);
+            popup.getMenu().add(Menu.NONE, R.id.action_video_call, 1, R.string.ng_video_call);
+            popup.setOnMenuItemClickListener(this::onMenuItemClick);
+            popup.show();
+            return true;
+        });
     }
 
     private void shareConference() {

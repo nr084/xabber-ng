@@ -141,6 +141,7 @@
     <string name="ng_call_decline">Decline</string>
     <string name="ng_presence_unknown">Presence unknown</string>
     <string name="ng_audio_call">Audio call</string>
+    <string name="ng_call_menu_audio">Call</string>
     <string name="ng_video_call">Video call</string>
     <string name="ng_calling_peer">Calling %1$s…</string>
     <string name="ng_cancel_call">Cancel call</string>

@@ -77,6 +77,7 @@
     <string name="ng_call_decline">Отклонить</string>
     <string name="ng_presence_unknown">Статус неизвестен</string>
     <string name="ng_audio_call">Аудиозвонок</string>
+    <string name="ng_call_menu_audio">Звонок</string>
     <string name="ng_video_call">Видеозвонок</string>
     <string name="ng_calling_peer">Вызов %1$s…</string>
     <string name="ng_cancel_call">Отменить вызов</string>
