@@ -21,15 +21,30 @@
       <h1 id="ru-title">Xabber вернулся<span>.</span></h1>
       <p>Личные чаты и комнаты на выбранном вами XMPP-сервере. Свободный клиент с открытым исходным кодом.</p>
       <div class="actions">
-        <a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.6.0/xabber-ng-0.6.0-apk.apk">Скачать APK 0.6.0</a>
-        <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.6.0">Все варианты APK</a>
+        <a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.7.0/xabber-ng-0.7.0-apk.apk">Скачать APK 0.7.0</a>
+        <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.7.0">Все варианты APK</a>
       </div>
       <small>Android 8.0 и новее</small>
     </div>
     <img class="bulb" src="assets/xabber-ng.svg" alt="" width="216" height="216">
   </div>
   <div class="section">
-    <h2>💬 Что нового в 0.6.0</h2>
+    <h2>✨ Что нового в 0.7.0</h2>
+    <p>Полноэкранные звонки, исправление и отзыв сообщений, синхронизация закладок и новые варианты передачи файлов.</p>
+    <div class="gallery call-gallery">
+      <figure><a href="assets/call-0.7-audio-ru.png"><img src="assets/call-0.7-audio-ru.png" loading="lazy" width="1080" height="2400" alt="Активный аудиозвонок с выбором устройства звука, громкой связью и красной кнопкой завершения"></a><figcaption>Аудиозвонок</figcaption></figure>
+      <figure><a href="assets/call-0.7-video-ru.png"><img src="assets/call-0.7-video-ru.png" loading="lazy" width="1080" height="2400" alt="Видеозвонок с кадром собеседника и кнопкой отключения камеры"></a><figcaption>Видеозвонок</figcaption></figure>
+    </div>
+    <div class="feature-grid">
+      <article><h3>📞 Аудио и видео</h3><p>Полноэкранный вызов с выбором аудиоустройства, управлением камерой и красной кнопкой завершения. Двустороннее видео проверили с Conversations, в том числе через локальный TURN.</p></article>
+      <article><h3>💬 Сообщения и комнаты</h3><p>Исправляйте последнее сообщение, удаляйте собственные сообщения для участников совместимого чата и синхронизируйте прочитанное и закладки между своими устройствами.</p></article>
+      <article><h3>📎 Отправка файлов</h3><p>Загружайте через XMPP-провайдера или передавайте файл онлайн-устройству собеседника через Jingle. В режиме Jingle через IBB провайдер может прочитать файл. Для защищённой доставки вложений используется OMEMO 2.</p></article>
+      <article><h3>🔔 Уведомления в фоне</h3><p>UnifiedPush пробуждает приложение для сообщений и входящих звонков. Нужны совместимые XMPP-сервер, шлюз и распространитель Android.</p></article>
+    </div>
+    <a href="https://github.com/nr084/xabber-ng/blob/main/docs/ROADMAP.md">Дорожная карта проекта</a>
+  </div>
+  <div class="section">
+    <h2>💬 Чаты и контакты</h2>
     <p>Компактная лента личных чатов, выбор имени отправителя в уведомлениях и отдельные сборки для ARM64, ARMv7, x86 и x86_64. Экран «О программе» показывает установленный вариант APK. При обновлении приложение выбирает тот же вариант.</p>
     <div class="gallery">
       <figure><a href="assets/welcome-0.6-ru.png"><img src="assets/welcome-0.6-ru.png" loading="lazy" alt="Приветствие Xabber NG"></a><figcaption>Первый запуск</figcaption></figure>
@@ -44,21 +59,6 @@
 <dt class="otr">OTR</dt><dd>Подходит для разговора со старым клиентом с поддержкой OTR. Оба устройства должны быть в сети одновременно. При переходе на другое устройство понадобится отдельный сеанс.</dd>
 </dl>
 <p>В личном чате смотрите на замок и подпись над полем ввода. Здесь указан режим следующей отправки. Коснитесь строки, чтобы открыть настройки OMEMO и сверить отпечатки устройств с собеседником по другому доверенному каналу.</p></div>
-  <div class="section">
-    <h2>🛠 Готовим Xabber NG 0.7.0</h2>
-    <p>На снимках показана подписанная тестовая сборка 0.7.0. Для скачивания доступен опубликованный выпуск 0.6.0.</p>
-    <div class="gallery call-gallery">
-      <figure><a href="assets/call-0.7-audio-ru.png"><img src="assets/call-0.7-audio-ru.png" loading="lazy" width="1080" height="2400" alt="Активный аудиозвонок с выбором устройства звука, громкой связью и красной кнопкой завершения"></a><figcaption>Аудиозвонок</figcaption></figure>
-      <figure><a href="assets/call-0.7-video-ru.png"><img src="assets/call-0.7-video-ru.png" loading="lazy" width="1080" height="2400" alt="Видеозвонок с кадром собеседника и кнопкой отключения камеры"></a><figcaption>Видеозвонок</figcaption></figure>
-    </div>
-    <div class="feature-grid">
-      <article><h3>📞 Аудио и видео</h3><p>Полноэкранный вызов с выбором аудиоустройства, управлением камерой и красной кнопкой завершения. Двустороннее видео проверили с Conversations, в том числе через локальный TURN.</p></article>
-      <article><h3>💬 Сообщения и комнаты</h3><p>Исправляйте последнее сообщение, удаляйте собственные сообщения для участников совместимого чата и синхронизируйте прочитанное и закладки между своими устройствами.</p></article>
-      <article><h3>📎 Отправка файлов</h3><p>Загружайте через XMPP-провайдера или передавайте файл онлайн-устройству собеседника через Jingle. В режиме Jingle через IBB провайдер может прочитать файл. Для защищённой доставки вложений используется OMEMO 2.</p></article>
-      <article><h3>🔔 Уведомления в фоне</h3><p>Тестируем пробуждение приложения для сообщений и входящих звонков через UnifiedPush. Нужны совместимые XMPP-сервер, шлюз и распространитель Android.</p></article>
-    </div>
-    <a href="https://github.com/nr084/xabber-ng/blob/main/docs/ROADMAP.md">Дорожная карта проекта</a>
-  </div>
 </section>
 <section id="en" lang="en" aria-labelledby="en-title">
   <div class="hero">
@@ -67,15 +67,30 @@
       <h1 id="en-title">Xabber is back<span>.</span></h1>
       <p>Direct messages and rooms on the XMPP server you choose. Free and open source.</p>
       <div class="actions">
-        <a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.6.0/xabber-ng-0.6.0-apk.apk">Download APK 0.6.0</a>
-        <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.6.0">All APK variants</a>
+        <a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.7.0/xabber-ng-0.7.0-apk.apk">Download APK 0.7.0</a>
+        <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.7.0">All APK variants</a>
       </div>
       <small>Android 8.0 or later</small>
     </div>
     <img class="bulb" src="assets/xabber-ng.svg" alt="" width="216" height="216">
   </div>
   <div class="section">
-    <h2>💬 New in 0.6.0</h2>
+    <h2>✨ New in 0.7.0</h2>
+    <p>Full-screen calls, message edits and retraction, synchronized bookmarks, and more ways to send files.</p>
+    <div class="gallery call-gallery">
+      <figure><a href="assets/call-0.7-audio-en.png"><img src="assets/call-0.7-audio-en.png" loading="lazy" width="1080" height="2400" alt="Active audio call with audio device selection, speakerphone, and a red hang-up button"></a><figcaption>Audio call</figcaption></figure>
+      <figure><a href="assets/call-0.7-video-en.png"><img src="assets/call-0.7-video-en.png" loading="lazy" width="1080" height="2400" alt="Video call showing the other participant and the camera-off control"></a><figcaption>Video call</figcaption></figure>
+    </div>
+    <div class="feature-grid">
+      <article><h3>📞 Audio and video</h3><p>A full-screen call with audio device selection, camera controls, and a red hang-up button. We tested two-way video with Conversations, including through a local TURN relay.</p></article>
+      <article><h3>💬 Messages and rooms</h3><p>Edit your last message, retract your own messages in compatible chats, and sync read state and room bookmarks across your devices.</p></article>
+      <article><h3>📎 File transfers</h3><p>Upload through your XMPP provider or use Jingle to send a file to an online device. With Jingle over IBB, your provider can read the file. Encrypted attachments use OMEMO 2.</p></article>
+      <article><h3>🔔 Background notifications</h3><p>UnifiedPush can wake the app for messages and incoming calls. This requires a compatible XMPP server, gateway, and Android distributor.</p></article>
+    </div>
+    <a href="https://github.com/nr084/xabber-ng/blob/main/docs/ROADMAP.md">Project roadmap</a>
+  </div>
+  <div class="section">
+    <h2>💬 Chats and contacts</h2>
     <p>A compact layout for direct chats, a choice of sender name format in notifications, and separate builds for ARM64, ARMv7, x86 and x86_64. About shows the installed APK variant. Updates keep the same variant.</p>
     <div class="gallery">
       <figure><a href="assets/about-0.6.0-en.png"><img src="assets/about-0.6.0-en.png" loading="lazy" alt="About screen showing the installed APK variant"></a><figcaption>About and updates</figcaption></figure>
@@ -90,21 +105,6 @@
 <dt class="otr">OTR</dt><dd>Use this for a live conversation with an older OTR client. Both devices must be online at the same time. Switching devices requires a separate session.</dd>
 </dl>
 <p>In a private chat, the lock and label above the message field show the mode for your next message. Tap the row to open OMEMO settings and compare device fingerprints with your contact over another trusted channel.</p></div>
-  <div class="section">
-    <h2>🛠 Preparing Xabber NG 0.7.0</h2>
-    <p>The screenshots show a signed 0.7.0 test build. Version 0.6.0 is the public release available to download.</p>
-    <div class="gallery call-gallery">
-      <figure><a href="assets/call-0.7-audio-en.png"><img src="assets/call-0.7-audio-en.png" loading="lazy" width="1080" height="2400" alt="Active audio call with audio device selection, speakerphone, and a red hang-up button"></a><figcaption>Audio call</figcaption></figure>
-      <figure><a href="assets/call-0.7-video-en.png"><img src="assets/call-0.7-video-en.png" loading="lazy" width="1080" height="2400" alt="Video call showing the other participant and the camera-off control"></a><figcaption>Video call</figcaption></figure>
-    </div>
-    <div class="feature-grid">
-      <article><h3>📞 Audio and video</h3><p>A full-screen call with audio device selection, camera controls, and a red hang-up button. We tested two-way video with Conversations, including through a local TURN relay.</p></article>
-      <article><h3>💬 Messages and rooms</h3><p>Edit your last message, retract your own messages in compatible chats, and sync read state and room bookmarks across your devices.</p></article>
-      <article><h3>📎 File transfers</h3><p>Upload through your XMPP provider or use Jingle to send a file to an online device. With Jingle over IBB, your provider can read the file. Encrypted attachments use OMEMO 2.</p></article>
-      <article><h3>🔔 Background notifications</h3><p>We are testing UnifiedPush wake-ups for messages and incoming calls. This requires a compatible XMPP server, gateway, and Android distributor.</p></article>
-    </div>
-    <a href="https://github.com/nr084/xabber-ng/blob/main/docs/ROADMAP.md">Project roadmap</a>
-  </div>
 </section>
 </main>
 <footer><span>© 2026 nr084</span><a href="https://github.com/nr084/xabber-ng">GitHub</a></footer>
