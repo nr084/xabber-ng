@@ -128,7 +128,7 @@ public class CarbonManager {
             return;
         }
 
-        if (SettingsManager.securityOtrMode() == SecurityOtrMode.disabled) {
+        if (SettingsManager.securityOtrMode(abstractChat.getAccount()) == SecurityOtrMode.disabled) {
             return;
         }
 

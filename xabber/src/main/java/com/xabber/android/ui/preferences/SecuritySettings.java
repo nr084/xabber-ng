@@ -26,11 +26,11 @@ public class SecuritySettings extends ManagedActivity {
 
         setContentView(R.layout.activity_with_toolbar_and_container);
 
-        String title = getString(R.string.ng_settings_encryption);
+        AccountJid account = AccountIntentBuilder.getAccount(getIntent());
+        String title = getString(account == null ? R.string.ng_settings_server : R.string.ng_settings_encryption);
         Toolbar toolbar = ToolbarHelper.setUpDefaultToolbar(this, title);
 
         BarPainter barPainter = new BarPainter(this, toolbar);
-        AccountJid account = AccountIntentBuilder.getAccount(getIntent());
         if (account == null) barPainter.setDefaultColor();
         else barPainter.updateWithAccountName(account);
 

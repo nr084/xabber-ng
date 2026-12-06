@@ -161,3 +161,9 @@ org.robolectric:robolectric:4.16.1 -> 4.18.1
 Для сборки подтверждены Temurin 27.0.1.1+4, Gradle 9.9.3 и AGP 9.5.3. Координаты Gradle и закреплённые версии в third_party совпадают с проверкой 0.7.2 от той же даты. Повторный аудит Go показал omemo-go 0.1.3 → 0.2.0, xochimilco e10aed621610 → 0.1.0 и неизменившуюся ревизию x/mobile 1141fba19917. Для этого выпуска сохранены закреплённые версии. Обновление криптографических библиотек требует отдельной проверки существующих сеансов.
 
 [Temurin](https://adoptium.net/support/) · [Gradle 9.9.3](https://docs.gradle.org/9.9.3/release-notes.html) · [AGP](https://developer.android.com/reference/tools/gradle-api)
+
+### Проверка перед 0.7.4 · 7 декабря 2026
+
+Для выпуска подтверждены Temurin 27.0.1.1+4, Gradle 9.9.3 и AGP 9.5.3. Координаты Gradle и закреплённые версии third_party сохранены после сверки 0.7.3. AndroidX Emoji2 1.7.0 остаётся стабильной версией. Для Go доступны omemo-go 0.2.0 вместо 0.1.3, xochimilco 0.1.0 вместо e10aed621610 и protobuf 1.5.4 вместо 1.5.0. Обновления вспомогательных модулей и криптографии требуют отдельного прогона. Этот выпуск сохраняет проверенный граф зависимостей.
+
+[Temurin](https://adoptium.net/temurin/releases/?version=27) · [Gradle](https://docs.gradle.org/current/release-notes.html) · [AGP](https://developer.android.com/build/releases/agp-9-5-0-release-notes) · [AndroidX Emoji2](https://developer.android.com/jetpack/androidx/releases/emoji2)

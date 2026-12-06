@@ -654,26 +654,26 @@ public class SettingsManager implements OnInitializedListener,
                 R.bool.security_check_certificate_default);
     }
 
-    public static SecurityOtrMode securityOtrMode() {
-        String value = getString(R.string.security_otr_mode_key,
-                R.string.security_otr_mode_default);
-        if (Application.getInstance()
-                .getString(R.string.security_otr_mode_disabled_value)
-                .equals(value))
-            return SecurityOtrMode.disabled;
-        else if (Application.getInstance()
-                .getString(R.string.security_otr_mode_manual_value)
-                .equals(value))
-            return SecurityOtrMode.manual;
-        else if (Application.getInstance()
-                .getString(R.string.security_otr_mode_auto_value).equals(value))
-            return SecurityOtrMode.auto;
-        else if (Application.getInstance()
-                .getString(R.string.security_otr_mode_required_value)
-                .equals(value))
+    public static String securityOtrModeValue(AccountJid account) {
+        String legacy = getString(R.string.security_otr_mode_key, R.string.security_otr_mode_default);
+        return getSharedPreferences().getString(accountOtrModeKey(account), legacy);
+    }
+
+    private static String accountOtrModeKey(AccountJid account) {
+        return "security_otr_mode/" + account.getFullJid().asBareJid();
+    }
+
+    public static void setSecurityOtrMode(AccountJid account, String value) {
+        getSharedPreferences().edit().putString(accountOtrModeKey(account), value).apply();
+        OTRManager.getInstance().onAccountSecuritySettingsChanged(account);
+    }
+
+    public static SecurityOtrMode securityOtrMode(AccountJid account) {
+        try {
+            return SecurityOtrMode.valueOf(securityOtrModeValue(account));
+        } catch (IllegalArgumentException invalid) {
             return SecurityOtrMode.required;
-        else
-            throw new IllegalStateException();
+        }
     }
 
     public static SpamFilterMode spamFilterMode() {
@@ -947,9 +947,6 @@ public class SettingsManager implements OnInitializedListener,
         } else if (key.equals(Application.getInstance().getString(
                 R.string.chats_attention_key))) {
             AttentionManager.getInstance().onSettingsChanged();
-        } else if (key.equals(Application.getInstance().getString(
-                R.string.security_otr_mode_key))) {
-            OTRManager.getInstance().onSettingsChanged();
         } else if (key.equals(Application.getInstance().getString(
                 R.string.interface_theme_key))) {
             ColorManager.getInstance().onSettingsChanged();

@@ -128,7 +128,7 @@ public class RegularChat extends AbstractChat {
     protected boolean canSendMessage() {
         if (OmemoSessions.getInstance().isRequired(account,user)) return true;
         if (super.canSendMessage()) {
-            if (SettingsManager.securityOtrMode() != SettingsManager.SecurityOtrMode.required)
+            if (SettingsManager.securityOtrMode(account) != SettingsManager.SecurityOtrMode.required)
                 return true;
             SecurityLevel securityLevel = OTRManager.getInstance()
                     .getSecurityLevel(account, user);
@@ -223,7 +223,7 @@ public class RegularChat extends AbstractChat {
                             || text.startsWith("?OTRv") || text.startsWith("?OTR,") || text.startsWith("?OTR|"))
                             && resource != null && !Resourcepart.EMPTY.equals(resource)
                             && !isPrivateMucChat()) {
-                        if (SettingsManager.securityOtrMode() == SettingsManager.SecurityOtrMode.disabled
+                        if (SettingsManager.securityOtrMode(account) == SettingsManager.SecurityOtrMode.disabled
                                 || OmemoSessions.getInstance().isRequired(account, user)) return true;
                         Resourcepart target = OTRresource;
                         if (target != null && !target.equals(resource)) return true;

@@ -252,8 +252,13 @@ public class MessagesAdapter extends RealmRecyclerViewAdapter<MessageItem, Basic
             int target = findReplyTarget(messageItem);
             MessageItem original = target < 0 ? null : getMessageItem(target);
             String quote = original == null ? null : original.getText();
-            if (android.text.TextUtils.isEmpty(quote) && original != null && original.haveAttachments())
-                quote = original.getAttachments().get(0).getTitle();
+            if (android.text.TextUtils.isEmpty(quote) && original != null) {
+                if (original.isImage() || (original.haveAttachments() && original.getAttachments().first().isImage())) {
+                    quote = context.getString(R.string.ng_chat_preview_photo);
+                } else if (original.haveAttachments()) {
+                    quote = original.getAttachments().first().getTitle();
+                }
+            }
             preview.setText(quote);
             preview.setVisibility(android.text.TextUtils.isEmpty(quote) ? View.GONE : View.VISIBLE);
             preview.setOnClickListener(original == null ? null : view -> {

@@ -19,6 +19,7 @@ import com.xabber.android.data.database.messagerealm.MessageItem;
 import com.xabber.android.data.roster.RosterManager;
 import com.xabber.android.ui.color.ColorManager;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 
@@ -26,7 +27,7 @@ import io.realm.RealmResults;
 
 public class ForwardPanel extends Fragment {
 
-    private List<String> forwardedIds;
+    private static final String ARG_FORWARDED_IDS = "forwardedIds";
     private TextView tvForwardedFrom;
     private TextView tvForwardedText;
     private ImageView ivCloseForwardPanel;
@@ -38,7 +39,9 @@ public class ForwardPanel extends Fragment {
 
     public static ForwardPanel newInstance(List<String> forwardedIds) {
         ForwardPanel panel = new ForwardPanel();
-        panel.forwardedIds = forwardedIds;
+        Bundle args = new Bundle();
+        args.putStringArrayList(ARG_FORWARDED_IDS, new ArrayList<>(forwardedIds));
+        panel.setArguments(args);
         return panel;
     }
 
@@ -68,20 +71,26 @@ public class ForwardPanel extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        if (forwardedIds != null && forwardedIds.size() > 0) {
+        Bundle args = getArguments();
+        List<String> forwardedIds = args == null ? null : args.getStringArrayList(ARG_FORWARDED_IDS);
+        if (forwardedIds != null && !forwardedIds.isEmpty()) {
             RealmResults<MessageItem> forwardedMessages =
                     MessageDatabaseManager.getInstance().getRealmUiThread().where(MessageItem.class)
                             .in(MessageItem.Fields.UNIQUE_ID, forwardedIds.toArray(new String[0])).findAll();
 
-            tvForwardedFrom.setText(Html.fromHtml(getNames(forwardedMessages)));
-
-            String forwardedText = forwardedMessages.get(0).getText();
-            if (forwardedMessages.size() > 1 || forwardedText.trim().isEmpty()) {
-                Context context = getContext();
-                if (context != null)
-                    tvForwardedText.setText(String.format(context.getResources()
-                        .getString(R.string.forwarded_messages_count), forwardedMessages.size()));
-            } else tvForwardedText.setText(forwardedText);
+            if (!forwardedMessages.isEmpty()) {
+                tvForwardedFrom.setText(Html.fromHtml(getNames(forwardedMessages)));
+                String text = forwardedMessages.get(0).getText();
+                MessageItem first = forwardedMessages.get(0);
+                if (forwardedMessages.size() == 1 && (text == null || text.isBlank())
+                        && (first.isImage() || (first.haveAttachments() && first.getAttachments().first().isImage()))) {
+                    tvForwardedText.setText(R.string.ng_chat_preview_photo);
+                } else if (forwardedMessages.size() > 1 || text == null || text.trim().isEmpty()) {
+                    tvForwardedText.setText(getString(R.string.forwarded_messages_count, forwardedMessages.size()));
+                } else {
+                    tvForwardedText.setText(text);
+                }
+            }
         }
 
         ivCloseForwardPanel.setOnClickListener(new View.OnClickListener() {

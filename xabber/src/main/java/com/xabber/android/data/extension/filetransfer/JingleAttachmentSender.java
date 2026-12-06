@@ -32,7 +32,7 @@ public final class JingleAttachmentSender {
         return user.getJid().asEntityBareJidIfPossible() != null
                 && !(MessageManager.getInstance().getChat(account, user) instanceof RoomChat)
                 && !OmemoSessions.getInstance().isRequired(account, user)
-                && SettingsManager.securityOtrMode() != SettingsManager.SecurityOtrMode.required
+                && SettingsManager.securityOtrMode(account) != SettingsManager.SecurityOtrMode.required
                 && OTRManager.getInstance().getSecurityLevel(account, user) == SecurityLevel.plain;
     }
 

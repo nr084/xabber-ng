@@ -695,7 +695,7 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
                 && !item.haveAttachments() && !item.haveForwardedMessages() && item.getReplyId() == null
                 && item.getOriginalStanza() != null
                 && !OmemoSessions.getInstance().isRequired(account, user)
-                && SettingsManager.securityOtrMode() != SettingsManager.SecurityOtrMode.required
+                && SettingsManager.securityOtrMode(account) != SettingsManager.SecurityOtrMode.required
                 && OTRManager.getInstance().getSecurityLevel(account, user)
                 == com.xabber.android.data.extension.otr.SecurityLevel.plain;
     }

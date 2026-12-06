@@ -2,11 +2,13 @@ package com.xabber.android.ui.preferences;
 
 import android.app.AlertDialog;
 import android.content.Context;
-import android.content.Intent;
+import android.preference.ListPreference;
+import android.preference.PreferenceCategory;
 import android.os.Bundle;
 import android.preference.Preference;
 import android.preference.PreferenceFragment;
 import com.xabber.android.R;
+import com.xabber.android.data.SettingsManager;
 import com.xabber.android.data.intent.AccountIntentBuilder;
 import com.xabber.android.ui.activity.OmemoDevicesActivity;
 
@@ -20,11 +22,26 @@ public class SecuritySettingsFragment extends PreferenceFragment {
             devices.setTitle(R.string.omemo_my_devices);
             devices.setSummary(R.string.omemo_my_devices_summary);
             devices.setIntent(OmemoDevicesActivity.createOwnIntent(getActivity(), account));
-            screen.addPreference(devices);
-            var appSettings = new Preference(getActivity());
-            appSettings.setTitle(R.string.ng_app_encryption_settings);
-            appSettings.setIntent(new Intent(getActivity(), SecuritySettings.class));
-            screen.addPreference(appSettings);
+            var omemo = new PreferenceCategory(getActivity());
+            omemo.setTitle(R.string.ng_settings_e2ee);
+            screen.addPreference(omemo);
+            omemo.addPreference(devices);
+
+            var otr = new PreferenceCategory(getActivity());
+            otr.setTitle(R.string.ng_settings_otr);
+            screen.addPreference(otr);
+            var mode = new ListPreference(getActivity());
+            mode.setPersistent(false);
+            mode.setTitle(R.string.ng_settings_otr_mode);
+            mode.setEntries(R.array.security_otr_mode_entries);
+            mode.setEntryValues(R.array.security_otr_mode_entryvalues);
+            mode.setValue(SettingsManager.securityOtrModeValue(account));
+            mode.setSummary("%s");
+            mode.setOnPreferenceChangeListener((preference, value) -> {
+                SettingsManager.setSecurityOtrMode(account, (String) value);
+                return true;
+            });
+            otr.addPreference(mode);
             setPreferenceScreen(screen);
             return;
         }

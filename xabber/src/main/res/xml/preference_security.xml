@@ -1,19 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
-    <PreferenceCategory android:title="@string/ng_settings_e2ee">
-        <Preference android:title="OMEMO 2 · OMEMO" android:selectable="false"
-            android:summary="@string/ng_settings_omemo_summary" />
-    </PreferenceCategory>
-    <PreferenceCategory android:title="@string/ng_settings_otr">
-    <ListPreference
-        android:title="@string/ng_settings_otr_mode"
-        android:key="@string/security_otr_mode_key"
-        android:entries="@array/security_otr_mode_entries"
-        android:entryValues="@array/security_otr_mode_entryvalues"
-        android:defaultValue="@string/security_otr_mode_default"
-        android:summary="%s"
-        />
-    </PreferenceCategory>
     <PreferenceCategory android:title="@string/ng_settings_server">
         <Preference android:title="@string/ng_tls_required" android:selectable="false" />
         <Preference android:key="clear_xmpp_certificate_pins" android:title="@string/ng_settings_clear"

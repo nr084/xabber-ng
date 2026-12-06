@@ -68,8 +68,7 @@
     <PreferenceCategory android:title="@string/ng_settings_privacy">
         <Preference
         android:key="@string/preference_security"
-        android:title="@string/ng_settings_encryption"
-        android:summary="OMEMO 2 · OMEMO · OTR">
+        android:title="@string/ng_settings_server">
         <intent
             android:targetClass="com.xabber.android.ui.preferences.SecuritySettings"
             android:targetPackage="@string/application_package" />

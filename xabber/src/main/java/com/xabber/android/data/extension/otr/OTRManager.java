@@ -342,7 +342,11 @@ public class OTRManager implements OtrEngineHost, OtrEngineListener,
 
     @Override
     public OtrPolicy getSessionPolicy(SessionID sessionID) {
-        return POLICIES.get(SettingsManager.securityOtrMode());
+        try {
+            return POLICIES.get(SettingsManager.securityOtrMode(AccountJid.from(sessionID.getAccountID())));
+        } catch (org.jxmpp.stringprep.XmppStringprepException invalid) {
+            return POLICIES.get(SecurityOtrMode.required);
+        }
     }
 
     @Override
@@ -756,11 +760,11 @@ public class OTRManager implements OtrEngineHost, OtrEngineListener,
         });
     }
 
-    private void endAllSessions() {
-        LogManager.i(this, "End all sessions");
+    private void endSessions(AccountJid account) {
         NestedMap<String> entities = new NestedMap<>();
         entities.addAll(actives);
         for (Entry<String> entry : entities) {
+            if (account != null && !account.toString().equals(entry.getFirst())) continue;
             try {
                 endSession(entry.getFirst(), entry.getSecond());
             } catch (NetworkException e) {
@@ -786,7 +790,7 @@ public class OTRManager implements OtrEngineHost, OtrEngineListener,
 
     @Override
     public void onClose() {
-        endAllSessions();
+        endSessions(null);
     }
 
     @Override
@@ -794,9 +798,9 @@ public class OTRManager implements OtrEngineHost, OtrEngineListener,
         refreshSessions(connection.getAccount());
     }
 
-    public void onSettingsChanged() {
-        if (SettingsManager.securityOtrMode() == SecurityOtrMode.disabled) {
-            endAllSessions();
+    public void onAccountSecuritySettingsChanged(AccountJid account) {
+        if (SettingsManager.securityOtrMode(account) == SecurityOtrMode.disabled) {
+            endSessions(account);
         }
     }
 

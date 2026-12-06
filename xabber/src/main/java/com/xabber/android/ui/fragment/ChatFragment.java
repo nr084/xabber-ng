@@ -234,6 +234,10 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         if (savedInstanceState != null) {
             ArrayList<String> restored = savedInstanceState.getStringArrayList("joinedConferences");
             if (restored != null) joinedConferences.addAll(restored);
+            ArrayList<String> restoredForwardIds = savedInstanceState.getStringArrayList("forwardIds");
+            if (restoredForwardIds != null) forwardIds = restoredForwardIds;
+            pendingReplyId = savedInstanceState.getString("pendingReplyId");
+            pendingReplyTo = savedInstanceState.getString("pendingReplyTo");
         }
 
         Bundle args = getArguments();
@@ -569,7 +573,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 if (chatMessageAdapter == null || chatMessageAdapter.isSelectingMessages()
                         || !(holder instanceof com.xabber.android.ui.adapter.chat.MessageVH)) return 0;
                 MessageItem message = chatMessageAdapter.getMessageItem(holder.getBindingAdapterPosition());
-                return canQuote(message) ? ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT : ItemTouchHelper.RIGHT;
+                return canQuote(message) || protocolReplyReference(message) != null ? ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT : ItemTouchHelper.RIGHT;
             }
 
             @Override
@@ -603,7 +607,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 chatMessageAdapter.notifyItemChanged(position);
                 if (direction == ItemTouchHelper.RIGHT) {
                     requireActivity().finish();
-                } else if (canQuote(message)) {
+                } else {
                     replyOrQuote(message);
                 }
             }
@@ -639,14 +643,15 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
     private static boolean canQuote(MessageItem message) {
         return message != null && message.isValid() && !message.isRetracted()
-                && !MessageItem.isUploadFileMessage(message) && !message.getText().isBlank();
+                && !MessageItem.isUploadFileMessage(message) && message.getText() != null
+                && !message.getText().isBlank();
     }
 
     private void replyOrQuote(MessageItem message) {
         String[] reference = protocolReplyReference(message);
         if (reference != null) {
             startReply(message, reference);
-        } else {
+        } else if (canQuote(message)) {
             if (pendingReplyId != null) hideForwardPanel();
             quoteMessage(message);
         }
@@ -662,7 +667,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     private String[] protocolReplyReference(MessageItem message) {
-        return !message.isEncrypted() && allowsPlainReactions() ? replyReference(message) : null;
+        return message != null && message.isValid() && !message.isRetracted()
+                && !message.isEncrypted() && allowsPlainReactions() ? replyReference(message) : null;
     }
 
     private void quoteMessage(MessageItem message) {
@@ -947,7 +953,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
         boolean activeOtr = securityLevel == SecurityLevel.encrypted || securityLevel == SecurityLevel.verified;
         boolean canStartOtr = !requiresOmemo()
-                && SettingsManager.securityOtrMode() != SettingsManager.SecurityOtrMode.disabled;
+                && SettingsManager.securityOtrMode(account) != SettingsManager.SecurityOtrMode.disabled;
         menu.findItem(R.id.action_start_encryption).setVisible(!activeOtr && canStartOtr);
         menu.findItem(R.id.action_restart_encryption).setVisible(activeOtr && canStartOtr);
         menu.findItem(R.id.action_stop_encryption).setVisible(activeOtr);
@@ -1062,7 +1068,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         if (composerSecurityRow == null || !isAdded()) return;
         AbstractChat chat = getChat();
         if (chat == null || chat instanceof RoomChat
-                || (!supportsOmemo(chat) && SettingsManager.securityOtrMode() == SettingsManager.SecurityOtrMode.disabled)) {
+                || (!supportsOmemo(chat) && SettingsManager.securityOtrMode(account) == SettingsManager.SecurityOtrMode.disabled)) {
             composerSecurityRow.setVisibility(View.GONE);
             if (sendButton != null) sendButton.setContentDescription(getString(R.string.chat_send));
             return;
@@ -1070,7 +1076,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
         boolean required = requiresOmemo();
         SecurityLevel otr = OTRManager.getInstance().getSecurityLevel(account, user);
-        boolean otrRequired = SettingsManager.securityOtrMode() == SettingsManager.SecurityOtrMode.required;
+        boolean otrRequired = SettingsManager.securityOtrMode(account) == SettingsManager.SecurityOtrMode.required;
         int title;
         int detail;
         int sendDescription;
@@ -1429,7 +1435,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         AbstractChat chat = getChat();
         return chat != null && !chat.isPrivateMucChat() && !requiresOmemo()
                 && (chat instanceof RoomChat || !chat.isGroupchat())
-                && SettingsManager.securityOtrMode() != SettingsManager.SecurityOtrMode.required
+                && SettingsManager.securityOtrMode(account) != SettingsManager.SecurityOtrMode.required
                 && OTRManager.getInstance().getSecurityLevel(account, user) == SecurityLevel.plain;
     }
 
@@ -1564,6 +1570,9 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     public void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putStringArrayList("joinedConferences", new ArrayList<>(joinedConferences));
+        outState.putStringArrayList("forwardIds", new ArrayList<>(forwardIds));
+        outState.putString("pendingReplyId", pendingReplyId);
+        outState.putString("pendingReplyTo", pendingReplyTo);
         if (editingMessageId != null) {
             outState.putString("editingMessageId", editingMessageId);
             outState.putString("editingMessageText", inputView.getText().toString());
@@ -2071,14 +2080,15 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     private void hideForwardPanel() {
         pendingReplyId = pendingReplyTo = null;
         forwardIds.clear();
-        setUpInputViewButtons();
+        if (getView() != null) setUpInputViewButtons();
 
-        Activity activity = getActivity();
-        if (activity != null && !activity.isFinishing()) {
-            FragmentManager fragmentManager = getChildFragmentManager();
-            FragmentTransaction fTrans = fragmentManager.beginTransaction();
-            fTrans.remove(forwardPanel);
-            fTrans.commit();
+        Fragment panel = forwardPanel;
+        forwardPanel = null;
+        if (!isAdded()) return;
+        FragmentManager manager = getChildFragmentManager();
+        if (panel == null) panel = manager.findFragmentById(R.id.secondBottomPanel);
+        if (panel instanceof ForwardPanel && !manager.isDestroyed()) {
+            manager.beginTransaction().remove(panel).commitAllowingStateLoss();
         }
     }
 
@@ -2086,7 +2096,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         if (savingEdit) return;
         finishEditing();
         pendingReplyId = pendingReplyTo = null;
-        this.forwardIds = forwardIds;
+        this.forwardIds = new ArrayList<>(forwardIds);
         setUpInputViewButtons();
         showForwardPanel(forwardIds);
     }
