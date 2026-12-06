@@ -43,7 +43,7 @@
     <string name="omemo_share_contact">Поделиться моим контактом с отпечатком</string>
     <string name="omemo_my_devices">Мои устройства OMEMO</string>
     <string name="omemo_my_devices_summary">Отпечатки, доверие и исключение старых устройств</string>
-    <string name="omemo_my_devices_explanation">Здесь показаны устройства шифрования, опубликованные вашим аккаунтом. Список активных сеансов XMPP ведётся отдельно.</string>
+    <string name="omemo_my_devices_explanation">У одного телефона может быть два идентификатора — для OMEMO 2 и раннего OMEMO. Это списки опубликованных ключей. Записи старых установок могут оставаться после выхода из аккаунта.</string>
     <string name="omemo_modern_current_device">OMEMO 2 · Это устройство · %1$d</string>
     <string name="omemo_legacy_own_devices">OMEMO · Мои другие устройства</string>
     <string name="omemo_legacy_contact_devices">OMEMO · Устройства собеседника</string>
@@ -52,4 +52,5 @@
     <string name="omemo_unpublish_error">Не удалось обновить список устройств OMEMO.</string>
     <string name="omemo_legacy_current_device">OMEMO · Это устройство · %1$d</string>
     <string name="omemo_device_id">Устройство %1$d</string>
+    <string name="omemo_device_section_count">%1$s (%2$d)</string>
 </resources>

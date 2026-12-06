@@ -70,7 +70,7 @@
         <ImageView
             android:layout_width="24dp"
             android:layout_height="24dp"
-            android:tint="?android:attr/textColorSecondary"
+            android:tint="#757575"
             android:src="@drawable/ic_sync" />
 
         <TextView

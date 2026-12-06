@@ -79,9 +79,11 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
     @Nullable
     @Override
     public View onCreateView(LayoutInflater inflater, @Nullable ViewGroup container, Bundle savedInstanceState) {
-        View view = inflater.inflate(R.layout.view_bottom_navigation, container, false);
+        View view = inflater.inflate(R.layout.ng_bottom_navigation, container, false);
         view.findViewById(R.id.btnRecent).setOnClickListener(this);
         view.findViewById(R.id.btnMenu).setOnClickListener(this);
+        view.findViewById(R.id.btnAddContact).setOnClickListener(v -> startActivity(
+                com.xabber.android.ui.activity.ContactAddActivity.createIntent(requireContext())));
         btnSearch = (ImageView) view.findViewById(R.id.btnSearch);
         btnSearch.setOnClickListener(this);
 
@@ -182,7 +184,7 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
         btnSearch.setVisibility(expandedSearch ? View.GONE : View.VISIBLE);
         float density = getResources().getDisplayMetrics().density;
         int availableWidth = getResources().getDisplayMetrics().widthPixels;
-        int searchAndActions = Math.round(density * (expandedSearch ? 208 : 144));
+        int searchAndActions = Math.round(density * (expandedSearch ? 256 : 192));
         int maxAccountsWidth = Math.max(Math.round(44 * density), availableWidth - searchAndActions);
         int accountWidth = Math.min(maxAccountsWidth, Math.round(44 * density * items.size()));
         accountList.setLayoutParams(new LinearLayout.LayoutParams(accountWidth,

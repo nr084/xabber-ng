@@ -14,7 +14,10 @@
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/contact_list_item_height"
+    android:layout_height="wrap_content"
+    android:minHeight="48dp"
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:gravity="center_vertical"
@@ -25,7 +28,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center_vertical"
         android:layout_marginLeft="16dp"
-        android:layout_marginRight="16dp">
+        android:layout_marginRight="12dp">
 
         <de.hdodenhof.circleimageview.CircleImageView
             android:id="@+id/avatarBorder"
@@ -50,13 +53,13 @@
         android:orientation="vertical"
         android:layout_weight="1"
         android:layout_width="0dp"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
         >
         <TextView
             android:id="@+id/item_account_name"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:singleLine="true"
             android:ellipsize="marquee"
             android:gravity="bottom"
@@ -69,17 +72,15 @@
             android:text="@android:string/cancel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:singleLine="true"
             android:ellipsize="marquee"
             android:gravity="top"
-            android:textColor="?android:attr/textColorSecondary"
+            android:textColor="?attr/colorAccent"
             />
         <TextView
             android:id="@+id/tvAccountPushStatus"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:singleLine="true"
             android:gravity="top"
             tools:text="Push enabled"

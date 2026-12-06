@@ -43,7 +43,7 @@
     <string name="omemo_share_contact">Share my contact with fingerprint</string>
     <string name="omemo_my_devices">My OMEMO devices</string>
     <string name="omemo_my_devices_summary">View fingerprints, manage trust and remove old devices</string>
-    <string name="omemo_my_devices_explanation">These are the encryption devices published by your account. Their list is separate from signed-in sessions on the XMPP server.</string>
+    <string name="omemo_my_devices_explanation">The same phone can have a separate ID for OMEMO 2 and for legacy OMEMO. These are published encryption keys. Older installations can remain in the lists after signing out.</string>
     <string name="omemo_modern_current_device">OMEMO 2 · This device · %1$d</string>
     <string name="omemo_legacy_own_devices">OMEMO · My other devices</string>
     <string name="omemo_legacy_contact_devices">OMEMO · Contact devices</string>
@@ -52,4 +52,5 @@
     <string name="omemo_unpublish_error">Could not update the OMEMO device list.</string>
     <string name="omemo_legacy_current_device">OMEMO · This device · %1$d</string>
     <string name="omemo_device_id">Device %1$d</string>
+    <string name="omemo_device_section_count">%1$s (%2$d)</string>
 </resources>

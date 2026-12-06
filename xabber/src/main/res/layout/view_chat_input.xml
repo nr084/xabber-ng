@@ -104,24 +104,69 @@
         android:src="@drawable/ic_mood_black_24dp"
         app:tint="?attr/chat_input_button_color" />
 
-    <android.widget.EditText
-        android:id="@+id/chat_input"
-        android:paddingStart="0dp"
+    <FrameLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:background="@android:color/transparent"
-        android:cursorVisible="true"
-        android:fadingEdge="vertical"
-        android:gravity="center_vertical"
         android:layout_gravity="center_vertical"
-        android:hint="@string/chat_input_hint"
-        android:imeOptions="flagNoExtractUi"
-        android:inputType="textAutoCorrect|textCapSentences|textMultiLine"
-        android:maxLines="4"
-        android:minHeight="40dp"
-        android:scrollbars="vertical"
-        />
+        android:layout_weight="1">
+
+        <android.widget.EditText
+            android:id="@+id/chat_input"
+            android:paddingStart="0dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@android:color/transparent"
+            android:cursorVisible="true"
+            android:fadingEdge="vertical"
+            android:gravity="center_vertical"
+            android:layout_gravity="center_vertical"
+            android:hint="@string/chat_input_hint"
+            android:imeOptions="flagNoExtractUi"
+            android:inputType="textAutoCorrect|textCapSentences|textMultiLine"
+            android:maxLines="4"
+            android:minHeight="40dp"
+            android:scrollbars="vertical"
+            />
+
+        <LinearLayout
+            android:id="@+id/ng_voice_recording_row"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_gravity="center_vertical"
+            android:clickable="true"
+            android:gravity="center_vertical"
+            android:paddingStart="14dp"
+            android:paddingEnd="8dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ng_voice_recording_dot" />
+
+            <TextView
+                android:id="@+id/ng_voice_recording_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/ng_voice_swipe_cancel"
+                android:textColor="?android:attr/textColorSecondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </FrameLayout>
 
     <ImageButton
         android:id="@+id/button_attach"

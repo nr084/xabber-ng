@@ -2,7 +2,6 @@ package com.xabber.android.ui.fragment;
 
 import android.app.Activity;
 import android.content.pm.PackageManager;
-import android.content.res.TypedArray;
 import android.os.Build;
 import android.os.Bundle;
 import androidx.annotation.Nullable;
@@ -17,7 +16,6 @@ import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import com.bumptech.glide.Glide;
 import com.xabber.android.R;
 import com.xabber.android.data.Application;
 import com.xabber.android.data.account.AccountItem;
@@ -30,7 +28,6 @@ import com.xabber.android.ui.activity.AccountAddActivity;
 import com.xabber.android.ui.activity.AccountListActivity;
 import com.xabber.android.ui.activity.StatusEditActivity;
 import com.xabber.android.ui.adapter.AccountListPreferenceAdapter;
-import com.xabber.android.ui.color.AccountPainter;
 import com.xabber.android.ui.color.ColorManager;
 import com.xabber.android.ui.dialog.AccountDeleteDialog;
 
@@ -42,8 +39,6 @@ public class ContactListDrawerFragment extends Fragment implements View.OnClickL
         OnAccountChangedListener, AdapterView.OnItemClickListener, AccountListPreferenceAdapter.Listener {
 
     ContactListDrawerListener listener;
-    private ImageView drawerHeaderImage;
-    private int[] headerImageResources;
 
     private AccountListPreferenceAdapter accountListAdapter;
     private ImageView ivReorder;
@@ -66,13 +61,7 @@ public class ContactListDrawerFragment extends Fragment implements View.OnClickL
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        TypedArray defaultAvatars = Application.getInstance().getResources()
-                .obtainTypedArray(R.array.navigation_drawer_header_images);
-        headerImageResources = new int[defaultAvatars.length()];
-        for (int index = 0; index < defaultAvatars.length(); index++) {
-            headerImageResources[index] = defaultAvatars.getResourceId(index, -1);
-        }
-        defaultAvatars.recycle();
+
     }
 
     @Nullable
@@ -90,9 +79,6 @@ public class ContactListDrawerFragment extends Fragment implements View.OnClickL
         } catch (PackageManager.NameNotFoundException e) {
             LogManager.exception(this, e);
         }
-
-        View drawerHeader = view.findViewById(R.id.drawer_header);
-        drawerHeaderImage = (ImageView) drawerHeader.findViewById(R.id.drawer_header_image);
 
         view.findViewById(R.id.drawer_action_settings).setOnClickListener(this);
         view.findViewById(R.id.drawer_action_about).setOnClickListener(this);
@@ -155,11 +141,6 @@ public class ContactListDrawerFragment extends Fragment implements View.OnClickL
     }
 
     private void update() {
-        Glide.with(this)
-                .load(headerImageResources[AccountPainter.getDefaultAccountColorLevel()])
-                .fitCenter()
-                .into(drawerHeaderImage);
-
         setupAccountList();
     }
 

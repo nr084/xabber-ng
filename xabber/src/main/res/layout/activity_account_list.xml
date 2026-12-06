@@ -1,26 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:orientation="vertical"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:orientation="vertical">
 
     <include layout="@layout/toolbar_default" />
 
     <TextView
-        android:id="@+id/tvSummary"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/reorder_summary"
-        android:gravity="center"
-        android:layout_below="@+id/toolbar_default"
-        />
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="10dp"
+        android:text="@string/ng_account_reorder_hint"
+        android:textColor="?android:attr/textColorSecondary"
+        android:textSize="13sp" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/account_list_recycler_view"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_below="@+id/toolbar_default"
-        tools:listitem="@layout/item_account" />
-
-</RelativeLayout>
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        tools:listitem="@layout/item_account_for_reorder" />
+</LinearLayout>

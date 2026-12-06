@@ -57,7 +57,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:layout_toRightOf="@+id/recentButtonView"
-            android:layout_toLeftOf="@+id/btnMenu"
+            android:layout_toLeftOf="@+id/btnAddContact"
             android:paddingTop="6dp"
             android:paddingBottom="6dp"
             >
@@ -115,6 +115,18 @@
 
         </LinearLayout>
 
+        <ImageButton
+            android:id="@+id/btnAddContact"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_centerVertical="true"
+            android:layout_toLeftOf="@id/btnMenu"
+            android:background="@drawable/ng_bottom_add_contact"
+            android:contentDescription="@string/contact_add"
+            android:padding="12dp"
+            android:src="@drawable/ic_add_contact"
+            app:tint="?attr/chat_input_background" />
+
         <ImageView
             android:id="@+id/btnMenu"
             android:layout_width="wrap_content"
@@ -136,13 +148,27 @@
             android:background="?attr/bottom_navigation_background"
             android:visibility="gone">
 
+            <ImageView
+                android:id="@+id/search"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="24dp"
+                android:layout_marginRight="4dp"
+                android:layout_centerVertical="true"
+                android:src="@drawable/ic_search"
+                app:tint="?attr/chat_input_button_color"
+                />
+
             <SearchView
                 android:id="@+id/searchView"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:layout_toRightOf="@id/search"
                 android:layout_marginBottom="2dp"
                 android:textSize="18sp"
                 android:queryBackground="@android:color/transparent"
+                android:searchHintIcon="@null"
+                android:searchIcon="@null"
                 />
 
         </RelativeLayout>

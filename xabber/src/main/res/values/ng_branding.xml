@@ -194,4 +194,8 @@
     <string name="ng_direct_receive_channel">Incoming files</string>
     <string name="ng_account_submit_help">Enter your XMPP address and password, then tap Add account in the top-right corner.</string>
     <string name="ng_presence_request_again">Resend presence request</string>
+    <string name="ng_voice_swipe_cancel">‹ Swipe left to cancel</string>
+    <string name="ng_voice_hold_again">Hold again to record a voice message</string>
+    <string name="ng_voice_elapsed">%1$d:%2$02d.%3$d</string>
+    <string name="ng_account_reorder_hint">Drag the handles to change the order on this device.</string>
 </resources>

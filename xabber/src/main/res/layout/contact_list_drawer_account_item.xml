@@ -50,7 +50,6 @@
             android:id="@+id/name"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:ellipsize="marquee"
             android:singleLine="true"
             android:text="Some Name"
@@ -63,7 +62,6 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="-2dp"
             android:layout_marginTop="-4dp"
-            android:layout_weight="1"
             android:ellipsize="marquee"
             android:singleLine="true"
             android:text="example@example.com"
@@ -74,12 +72,11 @@
             android:id="@+id/status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:ellipsize="marquee"
             android:gravity="top"
             android:singleLine="true"
             android:text="Online"
-            android:textColor="?android:attr/textColorSecondary"
+            android:textColor="?attr/colorAccent"
             android:textSize="14sp" />
     </LinearLayout>
 </LinearLayout>

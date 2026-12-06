@@ -130,7 +130,13 @@ public final class OmemoDevicesActivity extends ManagedActivity {
     }
 
     private void sectionTitle(int label) {
-        TextView title = text(getString(label), 16);
+        sectionTitle(label, -1);
+    }
+
+    private void sectionTitle(int label, int count) {
+        String heading = count < 0 ? getString(label)
+                : getString(R.string.omemo_device_section_count, getString(label), count);
+        TextView title = text(heading, 16);
         title.setTextColor(accentColor);
         androidx.core.view.ViewCompat.setAccessibilityHeading(title, true);
         title.setPadding(dp(4), dp(16), dp(4), dp(4));
@@ -209,7 +215,7 @@ public final class OmemoDevicesActivity extends ManagedActivity {
             java.util.List<OmemoSessions.Device> entries = own
                     ? sessions.modernOwnDevices(account) : sessions.modernDevices(account, user);
             show(() -> {
-                sectionTitle(heading);
+                sectionTitle(heading, entries.size());
                 renderDevices(entries);
                 if (entries.isEmpty()) {
                     devices.addView(text(getString(own ? R.string.omemo_no_own_devices : R.string.omemo_no_devices), 14));
@@ -236,11 +242,11 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         for (var device : snapshot.devices) {
             (account.getFullJid().asBareJid().equals(device.address.getJid()) ? ownEntries : peerEntries).add(device);
         }
-        sectionTitle(R.string.omemo_legacy_own_devices);
+        sectionTitle(R.string.omemo_legacy_own_devices, ownEntries.size());
         renderDevices(ownEntries);
         if (ownEntries.isEmpty()) devices.addView(text(getString(R.string.omemo_no_own_devices), 14));
         if (!ownScreen) {
-            sectionTitle(R.string.omemo_legacy_contact_devices);
+            sectionTitle(R.string.omemo_legacy_contact_devices, peerEntries.size());
             renderDevices(peerEntries);
             if (peerEntries.isEmpty()) devices.addView(text(getString(R.string.omemo_no_devices), 14));
         }

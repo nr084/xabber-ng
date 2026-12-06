@@ -128,4 +128,8 @@
     <string name="ng_direct_receive_channel">Входящие файлы</string>
     <string name="ng_account_submit_help">Введите XMPP-адрес и пароль, затем нажмите «Добавить учётную запись» в правом верхнем углу.</string>
     <string name="ng_presence_request_again">Повторить запрос подписки</string>
+    <string name="ng_voice_swipe_cancel">‹ Влево — отмена</string>
+    <string name="ng_voice_hold_again">Удерживайте кнопку ещё раз, чтобы записать голосовое</string>
+    <string name="ng_voice_elapsed">%1$d:%2$02d,%3$d</string>
+    <string name="ng_account_reorder_hint">Перетащите строки за ручки справа, чтобы изменить порядок на этом устройстве.</string>
 </resources>

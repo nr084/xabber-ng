@@ -65,6 +65,9 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
     private android.media.MediaRecorder voiceRecorder;
     private File voiceFile;
     private AlertDialog voiceDialog;
+    private AccountJid recordingAccount;
+    private UserJid recordingUser;
+    private boolean holdPermissionRequest;
     private AlertDialog playbackDialog;
 
     private int clickedAttachmentPos;
@@ -191,8 +194,16 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
 
         switch (requestCode) {
             case REQUEST_MICROPHONE:
-                if (PermissionsRequester.isPermissionGranted(grantResults) && isAdded() && !requireActivity().isFinishing()) startVoiceRecording();
-                else if (isAdded()) Toast.makeText(requireContext(), R.string.ng_voice_permission, Toast.LENGTH_SHORT).show();
+                boolean holdRequest = holdPermissionRequest;
+                holdPermissionRequest = false;
+                if (!isAdded() || requireActivity().isFinishing()) break;
+                if (!PermissionsRequester.isPermissionGranted(grantResults)) {
+                    Toast.makeText(requireContext(), R.string.ng_voice_permission, Toast.LENGTH_SHORT).show();
+                } else if (holdRequest) {
+                    Toast.makeText(requireContext(), R.string.ng_voice_hold_again, Toast.LENGTH_SHORT).show();
+                } else {
+                    startVoiceRecording();
+                }
                 break;
             case PERMISSIONS_REQUEST_CAMERA:
                 if (PermissionsRequester.isPermissionGranted(grantResults))
@@ -333,9 +344,30 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
     }
 
     private void startVoiceRecording() {
-        if (voiceRecorder != null) return;
-        AccountJid recordingAccount = account;
-        UserJid recordingUser = user;
+        if (!beginVoiceCapture()) return;
+        voiceDialog = new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.ng_recording_voice)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.ng_send_voice, (dialog, which) -> finishVoiceCapture(true))
+                .create();
+        voiceDialog.setOnDismissListener(dialog -> releaseVoiceRecording());
+        voiceDialog.show();
+    }
+
+    protected final boolean beginHeldVoiceCapture() {
+        if (requireContext().checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            holdPermissionRequest = true;
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQUEST_MICROPHONE);
+            return false;
+        }
+        return beginVoiceCapture();
+    }
+
+    private boolean beginVoiceCapture() {
+        if (voiceRecorder != null || account == null || user == null) return false;
+        recordingAccount = account;
+        recordingUser = user;
         try {
             voiceFile = File.createTempFile("voice-", ".m4a", requireContext().getCacheDir());
             voiceRecorder = new android.media.MediaRecorder();
@@ -347,22 +379,25 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
             voiceRecorder.setOutputFile(voiceFile.getPath());
             voiceRecorder.prepare();
             voiceRecorder.start();
-            voiceDialog = new AlertDialog.Builder(requireContext())
-                    .setTitle(R.string.ng_recording_voice)
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(R.string.ng_send_voice, (dialog, which) -> {
-                        if (!recordingAccount.equals(account) || !recordingUser.equals(user)) return;
-                        try {
-                            voiceRecorder.stop();
-                            uploadFile(voiceFile.getPath());
-                            voiceFile = null;
-                        } catch (RuntimeException error) { showVoiceError(); }
-                    }).create();
-            voiceDialog.setOnDismissListener(dialog -> releaseVoiceRecording());
-            voiceDialog.show();
+            return true;
         } catch (java.io.IOException | RuntimeException error) {
             releaseVoiceRecording();
             showVoiceError();
+            return false;
+        }
+    }
+
+    protected final void finishVoiceCapture(boolean send) {
+        try {
+            if (voiceRecorder == null || !send || !recordingAccount.equals(account)
+                    || !recordingUser.equals(user)) return;
+            voiceRecorder.stop();
+            uploadFile(voiceFile.getPath());
+            voiceFile = null;
+        } catch (RuntimeException error) {
+            showVoiceError();
+        } finally {
+            releaseVoiceRecording();
         }
     }
 
@@ -376,6 +411,8 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
         if (voiceFile != null) voiceFile.delete();
         voiceFile = null;
         voiceDialog = null;
+        recordingAccount = null;
+        recordingUser = null;
     }
 
     @Override public void onStop() {

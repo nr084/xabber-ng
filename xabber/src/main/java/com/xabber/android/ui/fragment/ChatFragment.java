@@ -140,6 +140,13 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     private String editingMessageId;
     private boolean savingEdit;
     private View messageMenuAnchor;
+    private View voiceRecordingRow;
+    private TextView voiceRecordingTime;
+    private int voicePointer = -1;
+    private float voiceStartX;
+    private long voiceStartTime;
+    private boolean voiceGestureConsumed;
+    private final Runnable voiceTimer = this::refreshVoiceTime;
     private ImageButton attachButton;
     private Boolean modernComposerProtocol;
     private int protocolLookup;
@@ -327,9 +334,17 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         sendButton.setOnClickListener(v -> {
             if (!isInputEmpty) sendMessage();
         });
+        voiceRecordingRow = view.findViewById(R.id.ng_voice_recording_row);
+        voiceRecordingTime = view.findViewById(R.id.ng_voice_recording_time);
+        sendButton.setOnTouchListener((button, event) -> onSendButtonTouch(event));
         sendButton.setOnLongClickListener(v -> {
             if (editingMessageId != null) return false;
-            onVoiceClick();
+            if (voicePointer == -1) {
+                onVoiceClick();
+            } else {
+                voiceGestureConsumed = true;
+                if (beginHeldVoiceCapture()) showHeldVoiceRecording();
+            }
             return true;
         });
 
@@ -415,6 +430,92 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         });
     }
 
+    private boolean onSendButtonTouch(android.view.MotionEvent event) {
+        switch (event.getActionMasked()) {
+            case android.view.MotionEvent.ACTION_DOWN:
+                voicePointer = event.getPointerId(0);
+                voiceStartX = event.getRawX();
+                voiceGestureConsumed = false;
+                break;
+            case android.view.MotionEvent.ACTION_MOVE:
+                if (voiceStartTime != 0 && voiceStartX - event.getRawX() >= Utils.dipToPx(64, requireContext()))
+                    endHeldVoiceRecording(false);
+                break;
+            case android.view.MotionEvent.ACTION_POINTER_DOWN:
+            case android.view.MotionEvent.ACTION_CANCEL:
+            case android.view.MotionEvent.ACTION_UP:
+                if (voiceGestureConsumed) {
+                    endHeldVoiceRecording(event.getActionMasked() == android.view.MotionEvent.ACTION_UP);
+                    sendButton.setPressed(false);
+                    sendButton.cancelLongPress();
+                    voicePointer = -1;
+                    voiceGestureConsumed = false;
+                    return true;
+                }
+                voicePointer = -1;
+                break;
+            default:
+        }
+        return voiceGestureConsumed;
+    }
+
+    private void showHeldVoiceRecording() {
+        voiceStartTime = android.os.SystemClock.elapsedRealtime();
+        hideEmojiPanel();
+        voiceRecordingRow.setVisibility(View.VISIBLE);
+        voiceRecordingTime.setTextColor(voiceRecordingColor());
+        inputView.setAlpha(0f);
+        inputView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        requireView().findViewById(R.id.button_emoji).setVisibility(View.GONE);
+        attachButton.setVisibility(View.GONE);
+        sendButton.getParent().requestDisallowInterceptTouchEvent(true);
+        animateVoiceIcon(R.drawable.ng_voice_mic, true);
+        refreshVoiceTime();
+    }
+
+    private void refreshVoiceTime() {
+        if (voiceStartTime == 0) return;
+        long tenths = (android.os.SystemClock.elapsedRealtime() - voiceStartTime) / 100;
+        voiceRecordingTime.setText(getString(R.string.ng_voice_elapsed, tenths / 600, (tenths / 10) % 60, tenths % 10));
+        voiceRecordingTime.postDelayed(voiceTimer, 100);
+    }
+
+    private void endHeldVoiceRecording(boolean released) {
+        if (voiceStartTime == 0) return;
+        boolean longEnough = android.os.SystemClock.elapsedRealtime() - voiceStartTime >= 3000;
+        voiceStartTime = 0;
+        voiceRecordingTime.removeCallbacks(voiceTimer);
+        voiceRecordingRow.setVisibility(View.GONE);
+        inputView.setAlpha(1f);
+        inputView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        requireView().findViewById(R.id.button_emoji).setVisibility(View.VISIBLE);
+        sendButton.getParent().requestDisallowInterceptTouchEvent(false);
+        animateVoiceIcon(R.drawable.ic_send, false);
+        finishVoiceCapture(released && longEnough);
+    }
+
+    private int voiceRecordingColor() {
+        return SettingsManager.interfaceTheme() == SettingsManager.InterfaceTheme.dark
+                ? 0xFFFF8189 : 0xFFAE2631;
+    }
+
+    private void animateVoiceIcon(int drawable, boolean recording) {
+        sendButton.animate().cancel();
+        sendButton.animate().alpha(.15f).scaleX(.88f).scaleY(.88f).setDuration(80)
+                .withEndAction(() -> {
+                    sendButton.setImageResource(drawable);
+                    if (recording) {
+                        sendButton.setColorFilter(voiceRecordingColor());
+                        sendButton.setContentDescription(getString(R.string.ng_recording_voice));
+                    } else {
+                        updateSendButtonSecurityLevel();
+                        updateComposerSecurity();
+                        setUpInputViewButtons();
+                    }
+                    sendButton.animate().alpha(1).scaleX(1).scaleY(1).setDuration(120).start();
+                }).start();
+    }
+
     private void toggleEmojiPanel() {
         if (emojiPanel.getVisibility() == View.VISIBLE) {
             hideEmojiPanel();
@@ -470,7 +571,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 if (chatMessageAdapter == null || chatMessageAdapter.isSelectingMessages()
                         || !(holder instanceof com.xabber.android.ui.adapter.chat.MessageVH)) return 0;
                 MessageItem message = chatMessageAdapter.getMessageItem(holder.getBindingAdapterPosition());
-                return canQuote(message) ? super.getSwipeDirs(recycler, holder) : 0;
+                return canQuote(message) ? ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT : ItemTouchHelper.RIGHT;
             }
 
             @Override
@@ -502,9 +603,39 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 if (position == RecyclerView.NO_POSITION || chatMessageAdapter == null) return;
                 MessageItem message = chatMessageAdapter.getMessageItem(position);
                 chatMessageAdapter.notifyItemChanged(position);
-                if (canQuote(message)) replyOrQuote(message);
+                if (direction == ItemTouchHelper.RIGHT) {
+                    requireActivity().finish();
+                } else if (canQuote(message)) {
+                    replyOrQuote(message);
+                }
             }
         };
+        var emptyAreaSwipe = new android.view.GestureDetector(requireContext(),
+                new android.view.GestureDetector.SimpleOnGestureListener() {
+                    @Override public boolean onDown(android.view.MotionEvent event) {
+                        View row = realmRecyclerView.findChildViewUnder(event.getX(), event.getY());
+                        return row == null || !(realmRecyclerView.getChildViewHolder(row)
+                                instanceof com.xabber.android.ui.adapter.chat.MessageVH);
+                    }
+
+                    @Override public boolean onFling(android.view.MotionEvent start, android.view.MotionEvent end,
+                                                     float velocityX, float velocityY) {
+                        if (start == null || chatMessageAdapter == null || chatMessageAdapter.isSelectingMessages())
+                            return false;
+                        View row = realmRecyclerView.findChildViewUnder(start.getX(), start.getY());
+                        if (row != null && realmRecyclerView.getChildViewHolder(row)
+                                instanceof com.xabber.android.ui.adapter.chat.MessageVH) return false;
+                        float dx = end.getX() - start.getX();
+                        if (dx < 64 * density || dx < 1.5f * Math.abs(end.getY() - start.getY())) return false;
+                        requireActivity().finish();
+                        return true;
+                    }
+                });
+        realmRecyclerView.addOnItemTouchListener(new RecyclerView.SimpleOnItemTouchListener() {
+            @Override public boolean onInterceptTouchEvent(RecyclerView view, android.view.MotionEvent event) {
+                return emptyAreaSwipe.onTouchEvent(event) && event.getActionMasked() == android.view.MotionEvent.ACTION_UP;
+            }
+        });
         new ItemTouchHelper(callback).attachToRecyclerView(realmRecyclerView);
     }
 
@@ -546,6 +677,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             finishEditing();
             hideEmojiPanel();
         }
+        endHeldVoiceRecording(false);
         this.account = accountJid;
         this.user = userJid;
 
@@ -611,6 +743,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
     @Override
     public void onPause() {
+        endHeldVoiceRecording(false);
         super.onPause();
 
         ChatStateManager.getInstance().onPaused(account, user);

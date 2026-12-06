@@ -24,8 +24,6 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import android.view.MenuItem;
 import android.view.View;
-import android.widget.RelativeLayout;
-import android.widget.TextView;
 
 import com.xabber.android.R;
 import com.xabber.android.data.Application;
@@ -51,7 +49,6 @@ public class AccountListActivity extends ManagedActivity implements OnAccountCha
     private BarPainter barPainter;
     private ItemTouchHelper touchHelper;
     private Toolbar toolbar;
-    private TextView tvSummary;
 
     public static Intent createIntent(Context context) {
         return new Intent(context, AccountListActivity.class);
@@ -79,7 +76,6 @@ public class AccountListActivity extends ManagedActivity implements OnAccountCha
         barPainter = new BarPainter(this, toolbar);
 
         RecyclerView recyclerView = (RecyclerView) findViewById(R.id.account_list_recycler_view);
-        tvSummary = (TextView) findViewById(R.id.tvSummary);
 
         accountListAdapter = new AccountListReorderAdapter(this, this);
 
@@ -102,16 +98,6 @@ public class AccountListActivity extends ManagedActivity implements OnAccountCha
 
         barPainter.setDefaultColor();
 
-        // set margin for textView
-        int height = 52 * (accountItems.size() + 1) + 16;
-        final float scale = getResources().getDisplayMetrics().density;
-        int pixels = (int) (height * scale + 0.5f);
-
-        RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
-                RelativeLayout.LayoutParams.WRAP_CONTENT,
-                RelativeLayout.LayoutParams.WRAP_CONTENT);
-        params.setMargins(16, pixels, 16, 0);
-        tvSummary.setLayoutParams(params);
     }
 
     public void updateAccountOrder() {
