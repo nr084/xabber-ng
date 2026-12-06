@@ -17,8 +17,8 @@
 
         <de.hdodenhof.circleimageview.CircleImageView
             android:id="@+id/ivAvatar"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
             app:civ_circle_background_color="@color/white"
             tools:src="@tools:sample/avatars"
             />
@@ -28,7 +28,6 @@
             android:layout_width="10dp"
             android:layout_height="10dp"
             android:src="@drawable/ic_status_grey_border"
-            android:layout_alignBaseline="@+id/imageView"
             android:layout_alignParentBottom="true"
             android:layout_alignParentRight="true"
             />

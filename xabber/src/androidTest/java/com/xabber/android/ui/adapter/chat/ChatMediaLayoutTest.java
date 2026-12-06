@@ -23,6 +23,18 @@ import static org.junit.Assert.assertTrue;
 @RunWith(AndroidJUnit4.class)
 public class ChatMediaLayoutTest {
     @Test
+    public void photoPositionUsesTheCurrentLanguage() {
+        var context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        var localized = new android.content.res.Configuration(context.getResources().getConfiguration());
+        localized.setLocale(java.util.Locale.forLanguageTag("ru-RU"));
+        assertEquals("1 из 1", context.createConfigurationContext(localized)
+                .getString(R.string.ng_photo_position, 1, 1));
+        localized.setLocale(java.util.Locale.US);
+        assertEquals("2 of 3", context.createConfigurationContext(localized)
+                .getString(R.string.ng_photo_position, 2, 3));
+    }
+
+    @Test
     public void outgoingPhotoUsesTheLocalCopyWhenRemoteImagesAreDisabled() throws Exception {
         var instrumentation = InstrumentationRegistry.getInstrumentation();
         var context = instrumentation.getTargetContext();

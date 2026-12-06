@@ -12,7 +12,7 @@
     <string name="ng_composer_otr_finished">Сеанс OTR завершён</string>
     <string name="ng_composer_otr_finished_detail">Проверьте защиту перед отправкой</string>
     <string name="ng_composer_otr_detail">Устаревший протокол · Оба устройства должны быть в сети</string>
-    <string name="ng_composer_open_devices">Настройки OMEMO и отпечатки устройств</string>
+    <string name="ng_composer_open_devices">Настройки OMEMO</string>
     <string name="ng_composer_send_omemo">Отправить с обязательным шифрованием OMEMO</string>
     <string name="ng_composer_send_plain">Отправить без сквозного шифрования</string>
     <string name="ng_composer_send_otr">Отправить через OTR</string>
@@ -29,4 +29,8 @@
     <string name="ng_protected_no_devices">Для зашифрованного файла собеседнику нужно опубликовать устройства OMEMO 2.</string>
     <string name="ng_protected_verify_devices">Перед отправкой файла подтвердите активные устройства OMEMO 2.</string>
     <string name="ng_protected_pep_unavailable">Не удалось проверить устройства OMEMO 2. Проверьте подключение и поддержку PEP у XMPP-провайдера.</string>
+    <string name="ng_photo_position">%1$d из %2$d</string>
+    <string name="ng_editing_message">Редактирование сообщения</string>
+    <string name="ng_edit_save">Сохранить правку</string>
+    <string name="ng_emoji_keyboard">Клавиатура</string>
 </resources>

@@ -1,6 +1,5 @@
 package com.xabber.android.ui.widget.bottomnavigation;
 
-import android.content.Context;
 import androidx.recyclerview.widget.RecyclerView;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -20,13 +19,11 @@ import de.hdodenhof.circleimageview.CircleImageView;
 public class AccountShortcutAdapter extends RecyclerView.Adapter<AccountShortcutAdapter.ViewHolder> {
 
     private ArrayList<AccountShortcutVO> items;
-    private Context context;
     private View.OnClickListener listener;
 
-    public AccountShortcutAdapter(ArrayList<AccountShortcutVO> items, Context context,
+    public AccountShortcutAdapter(ArrayList<AccountShortcutVO> items,
                                   View.OnClickListener listener) {
         this.items = items;
-        this.context = context;
         this.listener = listener;
     }
 
@@ -46,17 +43,6 @@ public class AccountShortcutAdapter extends RecyclerView.Adapter<AccountShortcut
     @Override
     public AccountShortcutAdapter.ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.avatar_view_xsmall, parent, false);
-
-        // set equals view sizes
-        if (getItemCount() < 6) {
-            int height = 44;
-            final float scale = context.getResources().getDisplayMetrics().density;
-            int pixelsHeight = (int) (height * scale + 0.5f);
-
-            int width = parent.getMeasuredWidth() / getItemCount();
-
-            view.setLayoutParams(new RecyclerView.LayoutParams(width, pixelsHeight));
-        }
 
         view.setOnClickListener(listener);
         return new AccountShortcutAdapter.ViewHolder(view);

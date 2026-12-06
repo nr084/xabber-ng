@@ -99,6 +99,7 @@ import com.xabber.android.ui.helper.PermissionsRequester;
 import com.xabber.android.ui.widget.CustomMessageMenu;
 import com.xabber.android.ui.widget.ForwardPanel;
 import com.xabber.android.utils.StringUtils;
+import com.xabber.android.utils.Utils;
 
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -133,6 +134,12 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
     private EditText inputView;
     private ImageButton sendButton;
+    private View editBanner;
+    private View cancelEditButton;
+    private android.widget.FrameLayout emojiPanel;
+    private String editingMessageId;
+    private boolean savingEdit;
+    private View messageMenuAnchor;
     private ImageButton attachButton;
     private Boolean modernComposerProtocol;
     private int protocolLookup;
@@ -242,7 +249,16 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         sendButton = (ImageButton) view.findViewById(R.id.button_send_message);
         sendButton.setColorFilter(ColorManager.getInstance().getAccountPainter().getGreyMain());
 
-        view.findViewById(R.id.button_emoji).setOnClickListener(anchor -> showSystemEmoji());
+        View emojiButton = view.findViewById(R.id.button_emoji);
+        emojiPanel = view.findViewById(R.id.ng_emoji_panel);
+        emojiButton.setOnClickListener(anchor -> toggleEmojiPanel());
+        emojiButton.setOnLongClickListener(anchor -> {
+            openKeyboard();
+            return true;
+        });
+        editBanner = view.findViewById(R.id.ng_edit_banner);
+        cancelEditButton = view.findViewById(R.id.ng_cancel_edit);
+        cancelEditButton.setOnClickListener(v -> finishEditing());
         composerSecurityRow = view.findViewById(R.id.ng_composer_security_row);
         composerSecurityIcon = view.findViewById(R.id.ng_composer_security_icon);
         composerSecurityTitle = view.findViewById(R.id.ng_composer_security_title);
@@ -312,11 +328,13 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             if (!isInputEmpty) sendMessage();
         });
         sendButton.setOnLongClickListener(v -> {
+            if (editingMessageId != null) return false;
             onVoiceClick();
             return true;
         });
 
         setUpInputView(view);
+        inputView.setOnClickListener(v -> hideEmojiPanel());
 
         realmRecyclerView = (RecyclerView) view.findViewById(R.id.chat_messages_recycler_view);
         attachQuoteSwipe();
@@ -397,21 +415,49 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         });
     }
 
-    private void showSystemEmoji() {
-        var builder = new AlertDialog.Builder(requireContext())
-                .setTitle(R.string.ng_composer_emoji)
-                .setPositiveButton(android.R.string.ok, null);
-        var context = builder.getContext();
-        var container = new android.widget.FrameLayout(context);
+    private void toggleEmojiPanel() {
+        if (emojiPanel.getVisibility() == View.VISIBLE) {
+            hideEmojiPanel();
+            return;
+        }
+
+        Context context = requireContext();
+        ChatActivity.hideKeyboard(requireActivity());
+        var content = new LinearLayout(context);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setBackgroundColor(ColorManager.getInstance().getChatInputBackgroundColor());
+
+        var toolbar = new androidx.appcompat.widget.Toolbar(context);
+        toolbar.setTitle(R.string.ng_composer_emoji);
+        toolbar.getMenu().add(R.string.ng_emoji_keyboard).setIcon(R.drawable.ic_keyboard_black_24dp)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        toolbar.setOnMenuItemClickListener(item -> {
+            openKeyboard();
+            return true;
+        });
+        content.addView(toolbar, new LinearLayout.LayoutParams(-1, -2));
+
         var picker = new androidx.emoji2.emojipicker.EmojiPickerView(context, null);
-        float density = getResources().getDisplayMetrics().density;
-        int available = requireView().getHeight();
-        int height = Math.min(Math.round(320 * density),
-                Math.max(Math.round(132 * density), available * 2 / 3));
-        container.addView(picker, new android.widget.FrameLayout.LayoutParams(-1, height));
-        var dialog = builder.setView(container).create();
+        int height = Math.min(Utils.dipToPx(252f, context),
+                Math.max(Utils.dipToPx(116f, context), requireView().getHeight() / 2));
+        content.addView(picker, new LinearLayout.LayoutParams(-1, height));
         picker.setOnEmojiPickedListener(item -> setInputTextAtCursor(item.getEmoji()));
-        dialog.show();
+        emojiPanel.addView(content);
+        emojiPanel.setVisibility(View.VISIBLE);
+    }
+
+    private void hideEmojiPanel() {
+        if (emojiPanel == null) return;
+        emojiPanel.setVisibility(View.GONE);
+        emojiPanel.removeAllViews();
+    }
+
+    private void openKeyboard() {
+        hideEmojiPanel();
+        inputView.requestFocus();
+        var keyboard = requireContext().getSystemService(android.view.inputmethod.InputMethodManager.class);
+        if (keyboard != null) keyboard.showSoftInput(inputView,
+                android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
     }
 
     private void attachQuoteSwipe() {
@@ -478,6 +524,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     private void startReply(MessageItem message, String[] reference) {
+        if (savingEdit) return;
+        finishEditing();
         setForwardIds(new ArrayList<>(java.util.Collections.singletonList(message.getUniqueId())));
         pendingReplyId = reference[0];
         pendingReplyTo = reference[1];
@@ -494,6 +542,10 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     public void setChat(AccountJid accountJid, UserJid userJid) {
+        if (!java.util.Objects.equals(account, accountJid) || !java.util.Objects.equals(user, userJid)) {
+            finishEditing();
+            hideEmojiPanel();
+        }
         this.account = accountJid;
         this.user = userJid;
 
@@ -785,7 +837,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
         if (isInputEmpty) {
             sendButton.setColorFilter(ColorManager.getInstance().getAccountPainter().getGreyMain());
-            attachButton.setVisibility(View.VISIBLE);
+            attachButton.setVisibility(editingMessageId == null ? View.VISIBLE : View.GONE);
         } else {
             sendButton.setColorFilter(ColorManager.getInstance().getAccountPainter().getAccountSendButtonColor(account));
             attachButton.setVisibility(View.GONE);
@@ -795,6 +847,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
 
     public void restoreInputState() {
+        if (editingMessageId != null) return;
         skipOnTextChanges = true;
 
         inputView.setText(ChatManager.getInstance().getTypedMessage(account, user));
@@ -809,6 +862,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     public void saveInputState() {
+        if (editingMessageId != null) return;
         ChatManager.getInstance().setTyped(account, user, inputView.getText().toString(),
                 inputView.getSelectionStart(), inputView.getSelectionEnd());
     }
@@ -816,6 +870,10 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     private void sendMessage() {
         updateComposerSecurity();
         String text = inputView.getText().toString().trim();
+        if (editingMessageId != null) {
+            saveEditing(text);
+            return;
+        }
         if (pendingReplyId != null && text.isEmpty()) return;
         clearInputText();
         scrollDown();
@@ -934,7 +992,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         composerSecurityRow.setContentDescription(getString(title) + ". " + getString(detail)
                 + ". " + getString(R.string.ng_composer_open_options));
         composerSecurityRow.setVisibility(View.VISIBLE);
-        if (sendButton != null) sendButton.setContentDescription(getString(sendDescription));
+        if (sendButton != null) sendButton.setContentDescription(getString(
+                editingMessageId == null ? sendDescription : R.string.ng_edit_save));
     }
 
     private void onScrollDownClick() {
@@ -963,7 +1022,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
     private void updateSendButtonSecurityLevel() {
         SecurityLevel securityLevel = OTRManager.getInstance().getSecurityLevel(account, user);
-        if (sendButton != null)
+        if (sendButton != null && editingMessageId == null)
             sendButton.setImageLevel(supportsOmemo(getChat()) ? 0 : securityLevel.getImageLevel());
     }
 
@@ -1088,43 +1147,48 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 items.add(map);
             }
         }
-        final ResourceAdapter adapter = new ResourceAdapter(getActivity(), items);
-        adapter.setCheckedItem(checkedResource);
-
-        if (items.size() > 0) {
-            AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());
-            builder.setTitle(R.string.otr_select_resource);
-            builder.setNegativeButton(R.string.cancel, new DialogInterface.OnClickListener() {
-                @Override
-                public void onClick(DialogInterface dialog, int which) {
-                    dialog.dismiss();
-                    checkedResource = adapter.getCheckedItem();
-                }
-            });
-            builder.setPositiveButton(R.string.ok, new DialogInterface.OnClickListener() {
-                @Override
-                public void onClick(DialogInterface dialog, int which) {
-                    dialog.dismiss();
-                    checkedResource = adapter.getCheckedItem();
-                    try {
-                        AbstractChat chat = getChat();
-                        if (chat instanceof RegularChat) {
-                            ((RegularChat)chat).setOTRresource(Resourcepart.from(items.get(checkedResource).get(ResourceAdapter.KEY_RESOURCE)));
-                            if (restartSession) restartEncryption(account, user);
-                            else startEncryption(account, user);
-                        } else {
-                            Toast.makeText(getActivity(), R.string.otr_select_toast_error, Toast.LENGTH_SHORT).show();
-                        }
-                    } catch (XmppStringprepException e) {
-                        e.printStackTrace();
-                        Toast.makeText(getActivity(), R.string.otr_select_toast_error, Toast.LENGTH_SHORT).show();
-                    }
-                }
-            });
-            builder.setSingleChoiceItems(adapter, checkedResource, null).show();
-        } else {
-            Toast.makeText(getActivity(), R.string.otr_select_toast_resources_not_found, Toast.LENGTH_SHORT).show();
+        AbstractChat chat = getChat();
+        if (!(chat instanceof RegularChat regular)) {
+            Toast.makeText(requireContext(), R.string.otr_select_toast_error, Toast.LENGTH_SHORT).show();
+            return;
         }
+        if (items.isEmpty()) {
+            beginOtr(regular, regular.getResource(), account, user, restartSession);
+            return;
+        }
+        if (items.size() == 1) {
+            beginOtr(regular, items.get(0), account, user, restartSession);
+            return;
+        }
+        final ResourceAdapter adapter = new ResourceAdapter(getActivity(), items);
+        int initial = Math.max(0, Math.min(checkedResource, items.size() - 1));
+        adapter.setCheckedItem(initial);
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.otr_select_resource)
+                .setSingleChoiceItems(adapter, initial, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (dialog, button) -> {
+                    checkedResource = adapter.getCheckedItem();
+                    if (checkedResource >= 0 && checkedResource < items.size()) {
+                        beginOtr(regular, items.get(checkedResource), account, user, restartSession);
+                    }
+                }).show();
+    }
+
+    private void beginOtr(RegularChat chat, Map<String, String> item,
+                          AccountJid account, UserJid user, boolean restartSession) {
+        try {
+            beginOtr(chat, Resourcepart.from(item.get(ResourceAdapter.KEY_RESOURCE)), account, user, restartSession);
+        } catch (XmppStringprepException invalidResource) {
+            Toast.makeText(requireContext(), R.string.otr_select_toast_error, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void beginOtr(RegularChat chat, @Nullable Resourcepart resource,
+                          AccountJid account, UserJid user, boolean restartSession) {
+        chat.setOTRresource(resource);
+        if (restartSession) restartEncryption(account, user);
+        else startEncryption(account, user);
     }
 
     @Override
@@ -1257,8 +1321,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         }
     }
 
-    private void chooseReactions(MessageItem item) {
-        if (!supportsReactions(item)) return;
+    private void chooseReactions(MessageItem item, View anchor) {
+        if (anchor == null || !anchor.isAttachedToWindow() || !supportsReactions(item)) return;
         var popup = new android.widget.PopupWindow(requireContext());
         popup.setContentView(createReactionStrip(item, popup::dismiss));
         popup.setWidth(ViewGroup.LayoutParams.MATCH_PARENT);
@@ -1267,7 +1331,14 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         popup.setOutsideTouchable(true);
         popup.setFocusable(true);
         popup.setElevation(6 * getResources().getDisplayMetrics().density);
-        popup.showAsDropDown(inputLayout);
+        var bounds = new android.graphics.Rect();
+        anchor.getWindowVisibleDisplayFrame(bounds);
+        int[] location = new int[2];
+        anchor.getLocationOnScreen(location);
+        int panelHeight = Utils.dipToPx(56f, requireContext());
+        int top = location[1] - panelHeight;
+        if (top < bounds.top) top = Math.min(location[1] + anchor.getHeight(), bounds.bottom - panelHeight);
+        popup.showAtLocation(inputLayout, Gravity.TOP | Gravity.START, 0, Math.max(top, bounds.top));
     }
 
     private View createReactionStrip(MessageItem item, Runnable closePanel) {
@@ -1374,6 +1445,19 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     public void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putStringArrayList("joinedConferences", new ArrayList<>(joinedConferences));
+        if (editingMessageId != null) {
+            outState.putString("editingMessageId", editingMessageId);
+            outState.putString("editingMessageText", inputView.getText().toString());
+        }
+    }
+
+    @Override public void onViewStateRestored(Bundle state) {
+        super.onViewStateRestored(state);
+        if (state == null || !state.containsKey("editingMessageId")) return;
+        editingMessageId = state.getString("editingMessageId");
+        inputView.setText(state.getString("editingMessageText"));
+        inputView.setSelection(inputView.length());
+        updateEditControls();
     }
 
     private void updateConference(MessageItem item, boolean leave) {
@@ -1425,30 +1509,49 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
     private void editSelectedMessage(MessageItem selected) {
         AbstractChat chat = getChat();
-        if (chat == null || !chat.canEditMessage(selected)) return;
-        String id = selected.getUniqueId();
-        EditText text = new EditText(requireContext());
-        text.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        text.setText(selected.getText());
-        text.setSelection(text.length());
-        AlertDialog dialog = new AlertDialog.Builder(requireContext())
-                .setTitle(R.string.ng_message_edit_action)
-                .setView(text)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, null).create();
-        dialog.show();
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
-            String replacement = text.getText().toString();
-            if (replacement.trim().isEmpty()) return;
-            button.setEnabled(false);
-            chat.editMessage(id, replacement, sent -> {
-                if (!dialog.isShowing()) return;
-                if (sent) dialog.dismiss();
-                else {
-                    text.setError(text.getContext().getString(R.string.ng_message_edit_failed));
-                    button.setEnabled(true);
-                }
-            });
+        if (savingEdit || chat == null || !chat.canEditMessage(selected)) return;
+        saveInputState();
+        editingMessageId = selected.getUniqueId();
+        inputView.setText(selected.getText());
+        inputView.setSelection(inputView.length());
+        updateEditControls();
+        openKeyboard();
+    }
+
+    private void updateEditControls() {
+        if (editBanner == null) return;
+        editBanner.setVisibility(editingMessageId == null ? View.GONE : View.VISIBLE);
+        sendButton.setImageResource(editingMessageId == null ? R.drawable.ic_send : R.drawable.ic_done);
+        sendButton.setEnabled(!savingEdit);
+        cancelEditButton.setEnabled(!savingEdit);
+        updateComposerSecurity();
+        setUpInputViewButtons();
+    }
+
+    private void finishEditing() {
+        if (editingMessageId == null) return;
+        editingMessageId = null;
+        savingEdit = false;
+        inputView.setError(null);
+        restoreInputState();
+        updateEditControls();
+    }
+
+    private void saveEditing(String text) {
+        if (savingEdit || text.isEmpty()) return;
+        String id = editingMessageId;
+        AbstractChat chat = getChat();
+        if (chat == null) return;
+        savingEdit = true;
+        updateEditControls();
+        chat.editMessage(id, text, sent -> {
+            if (!isAdded() || getView() == null || chat != getChat() || !id.equals(editingMessageId)) return;
+            savingEdit = false;
+            if (sent) finishEditing();
+            else {
+                inputView.setError(getString(R.string.ng_message_edit_failed));
+                updateEditControls();
+            }
         });
     }
 
@@ -1470,6 +1573,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     public void showCustomMenu(View anchor) {
+        messageMenuAnchor = anchor;
         menuItems = new ArrayList<HashMap<String, String>>();
         AbstractChat chat = getChat();
         if (chat instanceof com.xabber.android.data.extension.muc.RoomChat
@@ -1581,7 +1685,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                     quoteMessage(clickedMessageItem);
                     break;
                 case "action_reactions":
-                    chooseReactions(clickedMessageItem);
+                    chooseReactions(clickedMessageItem, messageMenuAnchor);
                     break;
                 case "action_reply":
                     String[] reference = protocolReplyReference(clickedMessageItem);
@@ -1858,6 +1962,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     public void setForwardIds(List<String> forwardIds) {
+        if (savingEdit) return;
+        finishEditing();
         pendingReplyId = pendingReplyTo = null;
         this.forwardIds = forwardIds;
         setUpInputViewButtons();

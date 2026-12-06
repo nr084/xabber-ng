@@ -237,7 +237,7 @@ public class ImageViewerActivity extends ManagedActivity implements Toolbar.OnMe
         int current = 0, total = 0;
         if (viewPager != null) current = viewPager.getCurrentItem() + 1;
         if (imageAttachments != null) total = imageAttachments.size();
-        toolbar.setTitle(current + " of " + total);
+        toolbar.setTitle(getString(R.string.ng_photo_position, current, total));
         setUpMenuOptions(toolbar.getMenu());
     }
 

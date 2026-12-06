@@ -187,6 +187,7 @@ public class OTRManager implements OtrEngineHost, OtrEngineListener,
     public void startSession(AccountJid account, UserJid user) throws NetworkException {
         LogManager.i(this, "Starting session for " + user);
         try {
+            getLocalKeyPair(account.toString());
             getOrCreateSession(account.toString(), user.toString()).startSession();
         } catch (OtrException e) {
             throw new NetworkException(R.string.OTR_ERROR, e);
@@ -264,8 +265,11 @@ public class OTRManager implements OtrEngineHost, OtrEngineListener,
     private void injectMessage(String account, String user, String msg) throws OtrException {
         LogManager.i(this, "Sending OTR protocol message");
         AbstractChat abstractChat = getChat(account, user);
-        SSNManager.getInstance().setSessionOtrMode(account, user, abstractChat.getThreadId(), OtrMode.prefer);
-        Message message = abstractChat.createMessagePacket(msg);
+        if (!(abstractChat instanceof RegularChat chat)) throw new OtrException(new IllegalStateException("OTR chat is unavailable"));
+        SSNManager.getInstance().setSessionOtrMode(account, user, chat.getThreadId(), OtrMode.prefer);
+        Message message = chat.createMessagePacket(msg);
+        message.setTo(chat.getOtrTarget());
+        message.addExtension(org.jivesoftware.smackx.hints.element.NoStoreHint.INSTANCE);
         CarbonManager.getInstance().setMessageToIgnoreCarbons(message);
         try {
             StanzaSender.sendStanza(abstractChat.getAccount(), message);
@@ -409,6 +413,8 @@ public class OTRManager implements OtrEngineHost, OtrEngineListener,
             } catch (OtrException e) {
                 LogManager.exception(this, e);
             }
+            if (getChat(sessionID.getAccountID(), sessionID.getUserID()) instanceof RegularChat chat)
+                chat.setOTRresource(null);
             newAction(sessionID.getAccountID(), sessionID.getUserID(), null, ChatAction.otr_plain);
         } else if (sStatus == SessionStatus.FINISHED) {
             actives.remove(sessionID.getAccountID(), sessionID.getUserID());

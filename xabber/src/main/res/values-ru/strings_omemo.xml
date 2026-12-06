@@ -50,4 +50,6 @@
     <string name="omemo_unpublish_device">Убрать из списка устройств</string>
     <string name="omemo_unpublish_explanation">Устройство %1$d перестанет получать новые зашифрованные сообщения по этому протоколу. При повторном подключении оно может снова появиться в списке.</string>
     <string name="omemo_unpublish_error">Не удалось обновить список устройств OMEMO.</string>
+    <string name="omemo_legacy_current_device">OMEMO · Это устройство · %1$d</string>
+    <string name="omemo_device_id">Устройство %1$d</string>
 </resources>

@@ -12,7 +12,7 @@
     <string name="ng_composer_otr_finished">OTR session ended</string>
     <string name="ng_composer_otr_finished_detail">Check protection before sending</string>
     <string name="ng_composer_otr_detail">Legacy protocol · Both devices must be online</string>
-    <string name="ng_composer_open_devices">Open OMEMO settings and device fingerprints</string>
+    <string name="ng_composer_open_devices">OMEMO settings</string>
     <string name="ng_composer_send_omemo">Send with required OMEMO encryption</string>
     <string name="ng_composer_send_plain">Send without end-to-end encryption</string>
     <string name="ng_composer_send_otr">Send using OTR</string>
@@ -37,4 +37,8 @@
     <string name="ng_protected_no_devices">Encrypted files require OMEMO 2 devices published by your contact.</string>
     <string name="ng_protected_verify_devices">Verify the active OMEMO 2 devices before sending files.</string>
     <string name="ng_protected_pep_unavailable">Could not check OMEMO 2 devices. Check the connection and PEP support on your XMPP provider.</string>
+    <string name="ng_photo_position">%1$d of %2$d</string>
+    <string name="ng_editing_message">Editing message</string>
+    <string name="ng_edit_save">Save edit</string>
+    <string name="ng_emoji_keyboard">Keyboard</string>
 </resources>

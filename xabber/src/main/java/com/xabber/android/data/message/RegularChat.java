@@ -68,7 +68,7 @@ public class RegularChat extends AbstractChat {
      * Resource used for contact.
      */
     private Resourcepart resource;
-    private Resourcepart OTRresource;
+    private volatile Resourcepart OTRresource;
     private Intent intent;
 
 
@@ -93,6 +93,12 @@ public class RegularChat extends AbstractChat {
         this.OTRresource = OTRresource;
     }
 
+    public Jid getOtrTarget() {
+        Resourcepart target = OTRresource;
+        if (target == null || isPrivateMucChat()) return user.getJid();
+        return JidCreate.fullFrom(user.getJid().asEntityBareJidIfPossible(), target);
+    }
+
     public Resourcepart getResource() {
         return resource;
     }
@@ -100,8 +106,9 @@ public class RegularChat extends AbstractChat {
     @NonNull
     @Override
     public Jid getTo() {
-        if (OTRresource != null) {
-            return JidCreate.fullFrom(user.getJid().asEntityBareJidIfPossible(), OTRresource);
+        SecurityLevel level = OTRManager.getInstance().getSecurityLevel(account, user);
+        if (OTRresource != null && (level == SecurityLevel.encrypted || level == SecurityLevel.verified)) {
+            return getOtrTarget();
         } else {
             if (resource == null
                     || (MUCManager.getInstance().hasRoom(account, user.getJid().asEntityBareJidIfPossible()) && getType() != Message.Type.groupchat)) {
@@ -212,6 +219,16 @@ public class RegularChat extends AbstractChat {
 
             if (!isCarbons && !omemoDecrypted && !text.isEmpty()) {
                 try {
+                    if ((text.startsWith("?OTR:") || text.startsWith("?OTR?")
+                            || text.startsWith("?OTRv") || text.startsWith("?OTR,") || text.startsWith("?OTR|"))
+                            && resource != null && !Resourcepart.EMPTY.equals(resource)
+                            && !isPrivateMucChat()) {
+                        if (SettingsManager.securityOtrMode() == SettingsManager.SecurityOtrMode.disabled
+                                || OmemoSessions.getInstance().isRequired(account, user)) return true;
+                        Resourcepart target = OTRresource;
+                        if (target != null && !target.equals(resource)) return true;
+                        OTRresource = resource;
+                    }
                     text = OTRManager.getInstance().transformReceiving(account, user, text);
                 } catch (OtrException e) {
                     if (e.getCause() instanceof OTRUnencryptedException) {

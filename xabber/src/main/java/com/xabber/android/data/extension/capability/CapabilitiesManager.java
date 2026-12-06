@@ -79,6 +79,7 @@ public class CapabilitiesManager {
         setServiceDiscoveryClientIdentity(applicationContext);
         XMPPConnectionRegistry.addConnectionCreationListener(connection -> {
             var discovery = ServiceDiscoveryManager.getInstanceFor(connection);
+            discovery.addFeature(com.xabber.android.data.message.MessageReactions.NAMESPACE);
             discovery.addFeature(Jingle.NAMESPACE);
             discovery.addFeature(JingleInvitation.NAMESPACE);
             discovery.addFeature(JingleInvitation.RTP);

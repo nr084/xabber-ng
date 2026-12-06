@@ -50,4 +50,6 @@
     <string name="omemo_unpublish_device">Remove from the device list</string>
     <string name="omemo_unpublish_explanation">Device %1$d will stop receiving new encrypted messages for this protocol. It may return to the list if it reconnects.</string>
     <string name="omemo_unpublish_error">Could not update the OMEMO device list.</string>
+    <string name="omemo_legacy_current_device">OMEMO · This device · %1$d</string>
+    <string name="omemo_device_id">Device %1$d</string>
 </resources>

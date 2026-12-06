@@ -13,14 +13,14 @@
 
         <RelativeLayout
             android:id="@+id/recentButtonView"
-            android:layout_width="50dp"
+            android:layout_width="48dp"
             android:layout_height="match_parent">
 
             <ImageView
                 android:id="@+id/btnRecent"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:layout_marginLeft="4dp"
+                android:layout_centerHorizontal="true"
                 android:padding="10dp"
                 android:layout_centerVertical="true"
                 android:src="@drawable/ic_message"
@@ -64,19 +64,18 @@
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/accountList"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:overScrollMode="never"
                 tools:listitem="@layout/avatar_view_xsmall"
-                android:layout_weight="1"
                 />
 
             <RelativeLayout
                 android:id="@+id/searchLayout"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:visibility="visible"
-                android:layout_weight="0.3"
+                android:layout_weight="1"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 >
 
@@ -103,7 +102,7 @@
 
             <ImageView
                 android:id="@+id/btnSearch"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:padding="10dp"
                 android:src="@drawable/ic_search"

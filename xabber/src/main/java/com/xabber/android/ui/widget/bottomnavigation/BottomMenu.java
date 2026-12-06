@@ -94,7 +94,7 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
         RecyclerView.LayoutManager layoutManager = new LinearLayoutManager(getActivity(), LinearLayoutManager.HORIZONTAL, false);
         accountList.setLayoutManager(layoutManager);
 
-        adapter = new AccountShortcutAdapter(items, getActivity(), this);
+        adapter = new AccountShortcutAdapter(items, this);
         accountList.setAdapter(adapter);
 
         searchView = (SearchView) view.findViewById(R.id.searchView);
@@ -161,7 +161,7 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
 
         this.items.clear();
         this.items.addAll(AccountShortcutVO.convert(list));
-        adapter = new AccountShortcutAdapter(items, getActivity(), this);
+        adapter = new AccountShortcutAdapter(items, this);
         accountList.setAdapter(adapter);
         setLayoutParamToRecyclerView();
     }
@@ -177,53 +177,16 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
     }
 
     private void setLayoutParamToRecyclerView() {
-        float weightList;
-        float weightSearch;
-
-        switch (items.size()) {
-            case 1:
-                weightList = 1.0f;
-                weightSearch = 0.3f;
-                searchLayout.setVisibility(View.VISIBLE);
-                btnSearch.setVisibility(View.GONE);
-                break;
-            case 2:
-                weightList = 1.0f;
-                weightSearch = 0.7f;
-                searchLayout.setVisibility(View.VISIBLE);
-                btnSearch.setVisibility(View.GONE);
-                break;
-            case 3:
-                weightList = 0.33f;
-                weightSearch = 1.0f;
-                searchLayout.setVisibility(View.GONE);
-                btnSearch.setVisibility(View.VISIBLE);
-                break;
-            case 4:
-                weightList = 0.25f;
-                weightSearch = 1.0f;
-                searchLayout.setVisibility(View.GONE);
-                btnSearch.setVisibility(View.VISIBLE);
-                break;
-            default:
-                weightList = 0.2f;
-                weightSearch = 1.0f;
-                searchLayout.setVisibility(View.GONE);
-                btnSearch.setVisibility(View.VISIBLE);
-                break;
-        }
-
-        LinearLayout.LayoutParams param = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                weightList);
-        accountList.setLayoutParams(param);
-
-        LinearLayout.LayoutParams searchParam = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                weightSearch);
-        searchLayout.setLayoutParams(searchParam);
+        boolean expandedSearch = items.size() < 3;
+        searchLayout.setVisibility(expandedSearch ? View.VISIBLE : View.GONE);
+        btnSearch.setVisibility(expandedSearch ? View.GONE : View.VISIBLE);
+        float density = getResources().getDisplayMetrics().density;
+        int availableWidth = getResources().getDisplayMetrics().widthPixels;
+        int searchAndActions = Math.round(density * (expandedSearch ? 208 : 144));
+        int maxAccountsWidth = Math.max(Math.round(44 * density), availableWidth - searchAndActions);
+        int accountWidth = Math.min(maxAccountsWidth, Math.round(44 * density * items.size()));
+        accountList.setLayoutParams(new LinearLayout.LayoutParams(accountWidth,
+                LinearLayout.LayoutParams.MATCH_PARENT));
     }
 
     private void openSearch() {
