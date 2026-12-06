@@ -156,7 +156,7 @@ class ConnectionThread {
                 SessionsIQ.NAMESPACE, new SessionsProvider());
 
         try {
-            com.xabber.android.data.extension.omemo.OmemoSessions.getInstance().attach(connectionItem);
+            com.xabber.android.data.extension.omemo.OmemoSessions.getInstance().attach(connectionItem, connection);
             if (cancelled || com.xabber.android.data.Application.getInstance().isClosing()) return;
             LogManager.i(this, "Trying to connect and login...");
             if (!connection.isConnected()) {

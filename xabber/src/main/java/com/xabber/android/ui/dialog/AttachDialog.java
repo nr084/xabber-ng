@@ -53,7 +53,8 @@ public class AttachDialog extends BottomSheetDialogFragment implements RecentIma
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
 
-        View view = inflater.inflate(R.layout.attach_dialog, container, false);
+        View view = inflater.cloneInContext(requireActivity())
+                .inflate(R.layout.attach_dialog, container, false);
 
         view.findViewById(R.id.attach_send_button).setOnClickListener(this);
         view.findViewById(R.id.attach_file_button).setOnClickListener(this);

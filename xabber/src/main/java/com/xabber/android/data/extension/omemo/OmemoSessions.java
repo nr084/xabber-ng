@@ -134,9 +134,9 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         serviceReady = true;
     }
     /** Attach before login so offline stanzas cannot pass through as cleartext hints. */
-    public synchronized void attach(final ConnectionItem item) throws IOException {
-        XMPPConnection connection = item.getConnection();
-        if (terminal || Application.getInstance().isClosing()) throw new IOException("Connection cancelled");
+    public synchronized void attach(ConnectionItem item, XMPPConnection connection) throws IOException {
+        if (terminal || item.isRetired() || connection != item.getConnection()
+                || Application.getInstance().isClosing()) throw new IOException("Connection cancelled");
         if (connections.containsKey(connection)) return;
         Session owner = accounts.get(accountKey(item.getAccount()));
         if (owner != null && !owner.stopped) throw new IOException("OMEMO supports one active connection per Jabber address. Remove the duplicate account before connecting.");
@@ -152,7 +152,7 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
             if (record.length != 4 || (deviceId = ByteBuffer.wrap(record).getInt()) <= 0) throw new IOException("Invalid OMEMO device identity");
         }
         OmemoManager manager = OmemoManager.getInstanceFor(connection,deviceId);
-        final Session session = new Session(item,manager);
+        final Session session = new Session(item, connection, manager);
         manager.setTrustCallback(session.trust);
         connection.addAsyncStanzaListener(stanza -> {
             Message original = (Message) stanza;
@@ -395,6 +395,45 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         }
     }
 
+    public long localModernDeviceId(AccountJid account) throws Exception {
+        BareJid own = account.getFullJid().asBareJid();
+        try (Omemo2StateBackend backend = new Omemo2StateBackend(Application.getInstance(), own)) {
+            return omemo2.Omemo2.localBundle(backend, own.toString()).getDeviceID();
+        }
+    }
+
+    public void removeOwnDevice(AccountJid account, Device device) throws Exception {
+        BareJid own = account.getFullJid().asBareJid();
+        if (!own.equals(device.address.getJid())) throw new IOException("Not an own OMEMO device");
+        Session session = session(account);
+        int target = device.address.getDeviceId();
+        if (device.modernKey != null) {
+            new Omemo2PeerDirectory(session.connection).removeOwnDevice(
+                    own.toString(), target, localModernDeviceId(account));
+            return;
+        }
+        session.initialize();
+        synchronized (session.manager) {
+            int current = session.manager.getDeviceId();
+            if (target == current) throw new IOException("Cannot remove the current OMEMO device");
+            String node = org.jivesoftware.smackx.omemo.util.OmemoConstants.PEP_NODE_DEVICE_LIST;
+            var publisher = org.jivesoftware.smackx.pubsub.PubSubManager
+                    .getInstanceFor(session.connection, own.asEntityBareJidIfPossible()).getLeafNode(node);
+            java.util.List<org.jivesoftware.smackx.pubsub.Item> items = publisher.getItems(1);
+            if (items.isEmpty() || !(items.get(0) instanceof org.jivesoftware.smackx.pubsub.PayloadItem<?> item)
+                    || !(item.getPayload() instanceof org.jivesoftware.smackx.omemo.element.OmemoDeviceListElement list)) {
+                throw new IOException("Unexpected OMEMO device list");
+            }
+            var updated = list.copyDeviceIds();
+            if (!updated.contains(current)) throw new IOException("Current OMEMO device missing from the list");
+            if (updated.remove(target)) {
+                var payload = new org.jivesoftware.smackx.omemo.element.OmemoDeviceListElement_VAxolotl(updated);
+                publisher.publish(new org.jivesoftware.smackx.pubsub.PayloadItem<>(item.getId(), payload));
+                session.manager.requestDeviceListUpdateFor(own);
+            }
+        }
+    }
+
     private static String fingerprintHex(byte[] key) {
         StringBuilder hex = new StringBuilder(key.length * 2);
         for (byte b : key) hex.append(String.format(java.util.Locale.ROOT, "%02x", b & 255));
@@ -500,18 +539,29 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
     }
     /** Stop retaining a connection after an account resource/transport is rebuilt. */
     public void detach(XMPPConnection connection) {
-        final Session old;
-        synchronized (this) {
-            old=connections.remove(connection);
-            if(old!=null) {
-                old.stopped=true;
-                if(accounts.get(accountKey(old.item.getAccount()))==old) accounts.remove(accountKey(old.item.getAccount()));
+        stopListeners(releaseSession(connection));
+    }
+
+    private synchronized Session releaseSession(XMPPConnection connection) {
+        Session old = connections.remove(connection);
+        if (old != null) {
+            old.stopped = true;
+            accounts.remove(accountKey(old.item.getAccount()), old);
+        }
+        return old;
+    }
+
+    private void stopListeners(Session session) {
+        if (session != null) {
+            synchronized (session.manager) {
+                session.manager.stopStanzaAndPEPListeners();
             }
         }
-        if(old!=null) synchronized(old.manager) { old.manager.stopStanzaAndPEPListeners(); }
     }
+
     @Override public void onAccountRemoved(com.xabber.android.data.account.AccountItem account) {
-        Application.getInstance().runInBackground(() -> detach(account.getConnection()));
+        Session old = releaseSession(account.getConnection());
+        if (old != null) Application.getInstance().runInBackground(() -> stopListeners(old));
     }
     @Override public void onWipe() {
         final List<Session> sessions;
@@ -531,8 +581,8 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
     private final class Session {
         final ConnectionItem item; final XMPPConnection connection; final OmemoManager manager; volatile boolean ready; volatile boolean stopped; volatile String lastError;
         final OmemoTrustCallback trust;
-        Session(ConnectionItem item,OmemoManager manager) {
-            this.item=item;this.connection=item.getConnection();this.manager=manager;
+        Session(ConnectionItem item, XMPPConnection connection, OmemoManager manager) {
+            this.item=item;this.connection=connection;this.manager=manager;
             trust=new OmemoTrustCallback() {
                 private String key(OmemoDevice d,OmemoFingerprint fingerprint) {
                     return "trust/"+encode(accountKey(item.getAccount()))+"/"+encode(d.getJid().toString())+"/"+d.getDeviceId()+"/"+encode(fingerprint.toString());

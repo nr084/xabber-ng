@@ -27,6 +27,7 @@ import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.Gravity;
 import android.view.ViewGroup;
 import android.view.ViewStub;
 import android.view.inputmethod.InputMethodManager;
@@ -163,6 +164,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     private ImageView ivDelete;
     private ImageView ivCopy;
     private View selectionEdit;
+    private android.widget.FrameLayout selectionReactions;
+    private final java.util.Set<String> sendingReactions = new java.util.HashSet<>();
     private TextView tvTopDate;
 
     boolean isInputEmpty = true;
@@ -280,6 +283,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             }
         });
         selectionEdit = view.findViewById(R.id.ivSelectionEdit);
+        selectionReactions = view.findViewById(R.id.selection_reaction_panel);
         selectionEdit.setOnClickListener(viewToEdit -> {
             MessageItem message = singleSelectedMessage();
             if (message != null) {
@@ -316,14 +320,13 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             }
         });
 
-        view.findViewById(R.id.button_send_message).setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        sendMessage();
-                    }
-                }
-        );
+        sendButton.setOnClickListener(v -> {
+            if (!isInputEmpty) sendMessage();
+        });
+        sendButton.setOnLongClickListener(v -> {
+            onVoiceClick();
+            return true;
+        });
 
         setUpInputView(view);
 
@@ -799,11 +802,9 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
         if (isInputEmpty) {
             sendButton.setColorFilter(ColorManager.getInstance().getAccountPainter().getGreyMain());
-            sendButton.setEnabled(false);
             showSecurityButton(true);
             attachButton.setVisibility(View.VISIBLE);
         } else {
-            sendButton.setEnabled(true);
             sendButton.setColorFilter(ColorManager.getInstance().getAccountPainter().getAccountSendButtonColor(account));
             showSecurityButton(false);
             attachButton.setVisibility(View.GONE);
@@ -1234,8 +1235,14 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             interactionView.setVisibility(View.VISIBLE);
             tvCount.setText(String.valueOf(checkedItems));
             AbstractChat chat = getChat();
-            selectionEdit.setVisibility(checkedItems == 1 && chat != null
-                    && chat.canEditMessage(singleSelectedMessage()) ? View.VISIBLE : View.GONE);
+            MessageItem selected = checkedItems == 1 ? singleSelectedMessage() : null;
+            selectionEdit.setVisibility(chat != null && chat.canEditMessage(selected) ? View.VISIBLE : View.GONE);
+            selectionReactions.removeAllViews();
+            boolean reactionsAvailable = supportsReactions(selected);
+            selectionReactions.setVisibility(reactionsAvailable ? View.VISIBLE : View.GONE);
+            if (reactionsAvailable) {
+                selectionReactions.addView(createReactionStrip(selected, this::closeInteractionPanel));
+            }
         } else interactionView.setVisibility(View.GONE);
     }
 
@@ -1261,57 +1268,123 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         AbstractChat chat = getChat();
         return chat != null && !chat.isPrivateMucChat() && !requiresOmemo()
                 && (chat instanceof RoomChat || !chat.isGroupchat())
+                && SettingsManager.securityOtrMode() != SettingsManager.SecurityOtrMode.required
                 && OTRManager.getInstance().getSecurityLevel(account, user) == SecurityLevel.plain;
     }
 
+    private boolean supportsReactions(MessageItem item) {
+        if (item == null || !item.isValid() || item.isEncrypted() || item.isRetracted() || !allowsPlainReactions()
+                || replyReference(item) == null) return false;
+        if (getChat() instanceof RoomChat room) return room.getNickname() != null;
+        var caps = com.xabber.android.data.extension.capability.CapabilitiesManager.getInstance();
+        for (var presence : RosterManager.getInstance().getPresences(account, user.getBareJid())) {
+            if (presence.getFrom() != null
+                    && caps.isFeatureSupported(presence.getFrom(), MessageReactions.NAMESPACE)) return true;
+        }
+        try {
+            var original = org.jivesoftware.smack.util.PacketParserUtils.parseStanza(item.getOriginalStanza());
+            var from = original.getFrom();
+            return from != null && from.asBareJid().equals(user.getBareJid())
+                    && caps.isFeatureSupported(from, MessageReactions.NAMESPACE);
+        } catch (Exception unreadable) {
+            return false;
+        }
+    }
+
     private void chooseReactions(MessageItem item) {
-        String[] reference = replyReference(item);
-        if (reference == null || item.isEncrypted() || !allowsPlainReactions()) return;
-        final boolean allowStorage;
+        if (!supportsReactions(item)) return;
+        var popup = new android.widget.PopupWindow(requireContext());
+        popup.setContentView(createReactionStrip(item, popup::dismiss));
+        popup.setWidth(ViewGroup.LayoutParams.MATCH_PARENT);
+        popup.setHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
+        popup.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+        popup.setOutsideTouchable(true);
+        popup.setFocusable(true);
+        popup.setElevation(6 * getResources().getDisplayMetrics().density);
+        popup.showAsDropDown(inputLayout);
+    }
+
+    private View createReactionStrip(MessageItem item, Runnable closePanel) {
+        Context context = requireContext();
+        float density = getResources().getDisplayMetrics().density;
+        var rail = new android.widget.HorizontalScrollView(context);
+        rail.setHorizontalScrollBarEnabled(false);
+        rail.setFillViewport(true);
+        var emojis = new LinearLayout(context);
+        emojis.setGravity(Gravity.CENTER_HORIZONTAL);
+        int inset = Math.round(8 * density);
+        emojis.setPadding(inset, Math.round(4 * density), inset, Math.round(4 * density));
+        var surface = new android.graphics.drawable.GradientDrawable();
+        surface.setColor(ColorManager.getInstance().getChatInputBackgroundColor());
+        surface.setCornerRadius(24 * density);
+        rail.setBackground(surface);
+        rail.addView(emojis);
+        String author = reactionAuthor(getChat(), account, user);
+        var selected = MessageReactions.selectedBy(item.getReactions(), author);
+        var choices = new java.util.LinkedHashSet<>(List.of("👍", "❤️", "😂", "🎉", "😮", "😢", "👎"));
+        choices.addAll(selected);
+        for (String emoji : choices) {
+            var button = new TextView(context);
+            button.setText(emoji);
+            button.setTextSize(25);
+            button.setGravity(Gravity.CENTER);
+            button.setContentDescription(emoji);
+            button.setSelected(selected.contains(emoji));
+            if (button.isSelected()) {
+                var outline = new android.graphics.drawable.GradientDrawable();
+                outline.setCornerRadius(20 * density);
+                outline.setStroke(Math.round(2 * density), ColorManager.getInstance()
+                        .getThemeColor(context, R.attr.ng_chat_preview_self_color));
+                button.setBackground(outline);
+            }
+            int size = Math.round(43 * density);
+            emojis.addView(button, new LinearLayout.LayoutParams(size, size));
+            button.setOnClickListener(v -> {
+                toggleReaction(item, emoji);
+                closePanel.run();
+            });
+        }
+        return rail;
+    }
+
+    private static String reactionAuthor(AbstractChat chat, AccountJid sender, UserJid recipient) {
+        return chat instanceof RoomChat room ? recipient.getBareJid() + "/" + room.getNickname()
+                : sender.getFullJid().asBareJid().toString();
+    }
+
+    private void toggleReaction(MessageItem item, String emoji) {
+        if (!supportsReactions(item) || !sendingReactions.add(item.getUniqueId())) return;
+        String uniqueId = item.getUniqueId();
+        String id = replyReference(item)[0];
+        boolean allowStorage;
         try {
             org.jivesoftware.smack.packet.Message original =
                     org.jivesoftware.smack.util.PacketParserUtils.parseStanza(item.getOriginalStanza());
             allowStorage = !original.hasExtension("no-store", "urn:xmpp:hints");
         } catch (Exception unreadable) {
+            sendingReactions.remove(uniqueId);
             return;
         }
         AbstractChat chat = getChat();
         boolean room = chat instanceof RoomChat;
-        if (room && ((RoomChat) chat).getNickname() == null) return;
         AccountJid sender = account;
         UserJid recipient = user;
-        String author = room ? recipient.getBareJid() + "/" + ((RoomChat) chat).getNickname()
-                : sender.getFullJid().asBareJid().toString();
-        java.util.LinkedHashSet<String> selected = MessageReactions.selectedBy(item.getReactions(), author);
-        java.util.LinkedHashSet<String> choices = new java.util.LinkedHashSet<>(
-                java.util.Arrays.asList("👍", "❤️", "😂", "🎉", "😮", "😢", "👎"));
-        choices.addAll(selected);
-        String[] emojis = choices.toArray(new String[0]);
-        boolean[] checked = new boolean[emojis.length];
-        for (int i = 0; i < emojis.length; i++) checked[i] = selected.contains(emojis[i]);
-        new AlertDialog.Builder(requireContext()).setTitle(R.string.ng_reactions)
-                .setMultiChoiceItems(emojis, checked, (dialog, index, enabled) -> {
-                    if (enabled) selected.add(emojis[index]);
-                    else selected.remove(emojis[index]);
-                }).setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                    if (chat != getChat() || !allowsPlainReactions()) return;
-                    org.jivesoftware.smack.packet.Message stanza = MessageReactions.create(
-                            recipient.getBareJid(), chat.getType(), reference[0], selected, allowStorage);
-                    Application app = Application.getInstance();
-                    app.runInBackground(() -> {
-                        try {
-                            com.xabber.android.data.connection.StanzaSender.sendStanza(sender, stanza);
-                            if (!room) app.runOnUiThread(() -> MessageReactions.store(sender, recipient,
-                                    reference[0], author, selected, false));
-                        } catch (com.xabber.android.data.NetworkException e) {
-                            app.runOnUiThread(() -> Toast.makeText(app, R.string.ng_reaction_failed,
-                                    Toast.LENGTH_SHORT).show());
-                        }
-                    });
-                }).show();
+        String author = reactionAuthor(chat, sender, recipient);
+        var selected = MessageReactions.selectedBy(item.getReactions(), author);
+        if (!selected.add(emoji)) selected.remove(emoji);
+        var stanza = MessageReactions.create(recipient.getBareJid(), chat.getType(), id, selected, allowStorage);
+        Application app = Application.getInstance();
+        app.runInBackground(() -> {
+            try {
+                com.xabber.android.data.connection.StanzaSender.sendStanza(sender, stanza);
+                if (!room) app.runOnUiThread(() -> MessageReactions.store(sender, recipient, id, author, selected, false));
+            } catch (com.xabber.android.data.NetworkException error) {
+                app.runOnUiThread(() -> Toast.makeText(app, R.string.ng_reaction_failed, Toast.LENGTH_SHORT).show());
+            } finally {
+                app.runOnUiThread(() -> sendingReactions.remove(uniqueId));
+            }
+        });
     }
-
     private org.jivesoftware.smack.packet.Message conferenceMessage(MessageItem item) {
         if (!item.isFromMUC() || item.getOriginalStanza() == null) return null;
         try {
@@ -1452,7 +1525,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         }
         if (protocolReplyReference(clickedMessageItem) != null)
             CustomMessageMenu.addMenuItem(menuItems, "action_reply", getString(R.string.ng_reply_action));
-        if (allowsPlainReactions() && !clickedMessageItem.isEncrypted() && replyReference(clickedMessageItem) != null)
+        if (supportsReactions(clickedMessageItem))
             CustomMessageMenu.addMenuItem(menuItems, "action_reactions", getString(R.string.ng_reactions));
         if (chatMessageAdapter.findReplyTarget(clickedMessageItem) >= 0) {
             CustomMessageMenu.addMenuItem(menuItems, "action_reply_original", getString(R.string.ng_reply_original));

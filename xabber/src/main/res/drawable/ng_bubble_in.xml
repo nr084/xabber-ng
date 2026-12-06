@@ -1,4 +1,17 @@
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@android:color/white" />
-    <corners android:radius="14dp" android:bottomLeftRadius="4dp" />
-</shape>
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    android:paddingMode="stack">
+    <item android:left="5dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/white" />
+            <corners android:radius="14dp" android:bottomLeftRadius="2dp" />
+        </shape>
+    </item>
+    <item android:width="7dp" android:height="8dp" android:gravity="bottom|left">
+        <vector android:width="7dp" android:height="8dp"
+            android:viewportWidth="7" android:viewportHeight="8">
+            <path android:fillColor="#FFFFFF"
+                android:pathData="M0,8 C4,6 5,3 5,0 L7,0 L7,7 Q7,8 6,8 Z" />
+        </vector>
+    </item>
+</layer-list>

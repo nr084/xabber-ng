@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Layout used by android-crop's AvatarCropActivity. Keep the library view IDs. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#111722"
+    android:orientation="vertical">
+
+    <com.soundcloud.android.crop.CropImageView
+        android:id="@id/crop_image"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@drawable/crop__texture" />
+
+    <LinearLayout
+        android:id="@id/done_cancel_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#1A2232"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="8dp">
+
+        <Button
+            android:id="@id/btn_cancel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="48dp"
+            android:text="@android:string/cancel"
+            android:textAllCaps="false" />
+
+        <Button
+            android:id="@id/btn_done"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:minHeight="48dp"
+            android:text="@string/save"
+            android:textAllCaps="false" />
+    </LinearLayout>
+</LinearLayout>

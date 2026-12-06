@@ -32,24 +32,39 @@ public final class OmemoDevicesActivity extends ManagedActivity {
     private AccountJid account; private UserJid user;
     private SwitchCompat required; private TextView status; private LinearLayout devices;
     private boolean rendering;
+    private boolean ownScreen;
     public static Intent createIntent(Context context,AccountJid account,UserJid user) {
         return new Intent(context,OmemoDevicesActivity.class).putExtra(ACCOUNT,(Parcelable)account).putExtra(USER,(Parcelable)user);
     }
+    public static Intent createOwnIntent(Context context, AccountJid account) {
+        return new Intent(context, OmemoDevicesActivity.class).putExtra(ACCOUNT, (Parcelable) account);
+    }
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);if(isFinishing())return;
         account=getIntent().getParcelableExtra(ACCOUNT);user=getIntent().getParcelableExtra(USER);
-        if(account==null||user==null){finish();return;}
+        if (account == null) { finish(); return; }
+        ownScreen = user == null;
+        if (ownScreen) {
+            try {
+                user = UserJid.from(account.getFullJid().asBareJid());
+            } catch (UserJid.UserJidCreateException invalid) {
+                finish();
+                return;
+            }
+        }
         AbstractChat chat=MessageManager.getInstance().getChat(account,user);
         if(chat!=null&&(chat.isPrivateMucChat()||chat.getType()!=org.jivesoftware.smack.packet.Message.Type.chat)){finish();return;}
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
-        Toolbar toolbar=new Toolbar(this);toolbar.setTitle(R.string.omemo_title);toolbar.setSubtitle(user.toString());
+        Toolbar toolbar=new Toolbar(this);toolbar.setTitle(ownScreen ? R.string.omemo_my_devices : R.string.omemo_title);toolbar.setSubtitle(user.toString());
         toolbar.setNavigationIcon(R.drawable.ic_clear_white_24dp);toolbar.setNavigationContentDescription(R.string.omemo_close);
         toolbar.setNavigationOnClickListener(v->finish());root.addView(toolbar,new LinearLayout.LayoutParams(-1,dp(64)));
         ScrollView scroll=new ScrollView(this);LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(20),dp(12),dp(20),dp(24));scroll.addView(content);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        TextView intro=text(getString(R.string.omemo_explanation),16);content.addView(intro);
+        TextView intro=text(getString(ownScreen ? R.string.omemo_my_devices_explanation : R.string.omemo_explanation),16);content.addView(intro);
         required=new SwitchCompat(this);required.setText(R.string.omemo_required);required.setPadding(0,dp(18),0,dp(18));content.addView(required);
         rendering=true;required.setChecked(OmemoSessions.getInstance().isRequired(account,user));rendering=false;
         required.setOnCheckedChangeListener((button,enabled)->{if(rendering)return;if(enabled)savePolicy(true);else confirmDisable();});
+        if (ownScreen) required.setVisibility(View.GONE);
         status=text(getString(R.string.omemo_loading),14);status.setPadding(0,dp(12),0,dp(12));content.addView(status);
         AppCompatButton refresh=new AppCompatButton(this);refresh.setAllCaps(false);refresh.setText(R.string.omemo_refresh);refresh.setOnClickListener(v->refresh());content.addView(refresh);
         devices=new LinearLayout(this);devices.setOrientation(LinearLayout.VERTICAL);content.addView(devices);
@@ -77,9 +92,10 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         worker.execute(()->{
             try {
                 String ownFingerprint = OmemoSessions.getInstance().localModernFingerprint(account);
+                long modernId = OmemoSessions.getInstance().localModernDeviceId(account);
                 show(()->{
                     LinearLayout own = card();
-                    own.addView(text("OMEMO 2",18));
+                    own.addView(text(getString(R.string.omemo_modern_current_device, modernId),18));
                     own.addView(text(getString(R.string.omemo_compare_own),14));
                     fingerprint(own,ownFingerprint);
                     addShareButton(own, "OMEMO 2\n" + account.getFullJid().asBareJid() + "\n" + groupedFingerprint(ownFingerprint));
@@ -130,8 +146,19 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         own.addView(text(getString(R.string.omemo_compare_own),14));
         String contact = legacyContactUri(account.getFullJid().asBareJid().toString(), snapshot.deviceId, snapshot.fingerprint);
         if (contact != null) addShareButton(own, contact);
-        renderDevices(snapshot.devices);
-        if(snapshot.devices.isEmpty())devices.addView(text(getString(R.string.omemo_no_devices),16));
+        var ownEntries = new java.util.ArrayList<OmemoSessions.Device>();
+        var peerEntries = new java.util.ArrayList<OmemoSessions.Device>();
+        for (var device : snapshot.devices) {
+            (account.getFullJid().asBareJid().equals(device.address.getJid()) ? ownEntries : peerEntries).add(device);
+        }
+        devices.addView(text(getString(R.string.omemo_legacy_own_devices), 18));
+        renderDevices(ownEntries);
+        if (ownEntries.isEmpty()) devices.addView(text(getString(R.string.omemo_no_own_devices), 14));
+        if (!ownScreen) {
+            devices.addView(text(getString(R.string.omemo_legacy_contact_devices), 18));
+            renderDevices(peerEntries);
+            if (peerEntries.isEmpty()) devices.addView(text(getString(R.string.omemo_no_devices), 14));
+        }
     }
     private void renderDevices(java.util.List<OmemoSessions.Device> entries){
         for(OmemoSessions.Device device:entries){
@@ -142,7 +169,14 @@ public final class OmemoDevicesActivity extends ManagedActivity {
             fingerprint(body,device.fingerprint.toString());
             AppCompatButton action=new AppCompatButton(this);action.setAllCaps(false);boolean verified=device.trust==TrustState.trusted;
             action.setText(verified?R.string.omemo_remove_trust:R.string.omemo_verify);
-            action.setOnClickListener(v->confirmTrust(device,!verified));body.addView(action);
+                        action.setOnClickListener(v->confirmTrust(device,!verified));body.addView(action);
+            if (ownScreen && account.getFullJid().asBareJid().equals(device.address.getJid())) {
+                AppCompatButton remove = new AppCompatButton(this);
+                remove.setAllCaps(false);
+                remove.setText(R.string.omemo_unpublish_device);
+                remove.setOnClickListener(v -> confirmUnpublish(device));
+                body.addView(remove);
+            }
         }
     }
     private LinearLayout card(){
@@ -174,6 +208,25 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         });
         card.addView(share);
     }
+    private void confirmUnpublish(OmemoSessions.Device device) {
+        new AlertDialog.Builder(this).setTitle(R.string.omemo_unpublish_device)
+                .setMessage(getString(R.string.omemo_unpublish_explanation, device.address.getDeviceId()))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (dialog, button) -> {
+                    status.setText(R.string.omemo_loading);
+                    worker.execute(() -> {
+                        try {
+                            OmemoSessions.getInstance().removeOwnDevice(account, device);
+                            show(this::refresh);
+                        } catch (InterruptedException interrupted) {
+                            Thread.currentThread().interrupt();
+                        } catch (Exception failure) {
+                            show(() -> status.setText(R.string.omemo_unpublish_error));
+                        }
+                    });
+                }).show();
+    }
+
     private void confirmTrust(OmemoSessions.Device device,boolean trust){
         String warning=getString(trust?R.string.omemo_verify_warning:R.string.omemo_remove_warning)+"\n\n"+device.address+"\n\n"+groupedFingerprint(device.fingerprint.toString());
         new AlertDialog.Builder(this).setTitle(trust?R.string.omemo_verify:R.string.omemo_remove_trust).setMessage(warning)

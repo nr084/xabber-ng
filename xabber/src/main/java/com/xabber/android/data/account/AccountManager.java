@@ -528,7 +528,7 @@ public class AccountManager implements OnLoadListener, OnUnloadListener, OnWipeL
 
         boolean wasEnabled = accountItem.isEnabled();
         accountItem.setEnabled(false);
-        accountItem.disconnect();
+        accountItem.retire();
         if (wasEnabled) {
             if (accountItem.getRawStatusMode().isOnline()) {
                 onAccountOffline(accountItem);

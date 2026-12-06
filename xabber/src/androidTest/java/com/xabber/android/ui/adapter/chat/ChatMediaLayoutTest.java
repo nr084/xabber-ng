@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package com.xabber.android.ui.adapter.chat;
+
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.view.ContextThemeWrapper;
+import android.view.Gravity;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.LinearLayout;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.xabber.android.R;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+@RunWith(AndroidJUnit4.class)
+public class ChatMediaLayoutTest {
+    @Test
+    public void outgoingPhotoUsesTheLocalCopyWhenRemoteImagesAreDisabled() throws Exception {
+        var instrumentation = InstrumentationRegistry.getInstrumentation();
+        var context = instrumentation.getTargetContext();
+        var prefs = android.preference.PreferenceManager.getDefaultSharedPreferences(context);
+        String key = context.getString(R.string.connection_load_images_key);
+        boolean previous = prefs.getBoolean(key, true);
+        boolean stored = prefs.contains(key);
+        var file = java.io.File.createTempFile("photo-preview", ".png", context.getCacheDir());
+        try {
+            var bitmap = android.graphics.Bitmap.createBitmap(96, 64, android.graphics.Bitmap.Config.ARGB_8888);
+            try (var output = new java.io.FileOutputStream(file)) {
+                bitmap.eraseColor(Color.MAGENTA);
+                bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output);
+            } finally {
+                bitmap.recycle();
+            }
+            prefs.edit().putBoolean(key, false).commit();
+            var preview = new java.util.concurrent.atomic.AtomicReference<android.widget.ImageView>();
+            instrumentation.runOnMainSync(() -> {
+                var themed = new ContextThemeWrapper(context, R.style.ThemeDark);
+                var view = LayoutInflater.from(themed).inflate(R.layout.item_message_noflex, null);
+                var holder = new FileMessageVH(view, null, null, null, R.style.ThemeDark);
+                var message = new com.xabber.android.data.database.messagerealm.MessageItem();
+                var attachment = new com.xabber.android.data.database.messagerealm.Attachment();
+                attachment.setIsImage(true);
+                attachment.setFilePath(file.getPath());
+                attachment.setImageWidth(96);
+                attachment.setImageHeight(64);
+                message.setAttachments(new io.realm.RealmList<>(attachment));
+                holder.setupImageOrFile(message, themed);
+                assertEquals(View.VISIBLE, view.findViewById(R.id.imageGridContainer).getVisibility());
+                var image = (android.widget.ImageView) view.findViewById(R.id.ivImage0);
+                assertTrue(image != null);
+                view.measure(View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(1600, View.MeasureSpec.AT_MOST));
+                view.layout(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight());
+                preview.set(image);
+            });
+            var loaded = new java.util.concurrent.atomic.AtomicBoolean();
+            for (int attempt = 0; attempt < 30 && !loaded.get(); attempt++) {
+                instrumentation.runOnMainSync(() -> {
+                    var drawable = preview.get().getDrawable();
+                    loaded.set(drawable instanceof android.graphics.drawable.BitmapDrawable photo
+                            && photo.getBitmap().getPixel(0, 0) == Color.MAGENTA);
+                });
+                if (!loaded.get()) Thread.sleep(100);
+            }
+            assertTrue("The outgoing bubble should display the local bitmap", loaded.get());
+        } finally {
+            if (stored) prefs.edit().putBoolean(key, previous).commit();
+            else prefs.edit().remove(key).commit();
+            file.delete();
+        }
+    }
+
+    @Test
+    public void attachmentSheetUsesTheSelectedChatTheme() {
+        var instrumentation = InstrumentationRegistry.getInstrumentation();
+        var context = instrumentation.getTargetContext();
+        instrumentation.runOnMainSync(() -> {
+            for (boolean dark : new boolean[]{true, false}) {
+                var themed = new ContextThemeWrapper(context, dark ? R.style.ThemeDark : R.style.Theme);
+                var sheet = LayoutInflater.from(themed).inflate(R.layout.attach_dialog, null);
+                int expected = dark ? context.getColor(R.color.ng_dark_surface) : Color.WHITE;
+                assertEquals(expected, ((ColorDrawable) sheet.getBackground()).getColor());
+            }
+        });
+    }
+
+    @Test
+    public void cropActionsFollowTheImageAndReactionsFinishTheBubble() {
+        var instrumentation = InstrumentationRegistry.getInstrumentation();
+        instrumentation.runOnMainSync(() -> {
+            var context = new ContextThemeWrapper(instrumentation.getTargetContext(), R.style.ThemeDark);
+            var inflater = LayoutInflater.from(context);
+            var crop = (LinearLayout) inflater.inflate(R.layout.crop__activity_crop, null);
+            View photo = crop.findViewById(com.soundcloud.android.crop.R.id.crop_image);
+            View actions = crop.findViewById(com.soundcloud.android.crop.R.id.done_cancel_bar);
+            assertTrue(crop.indexOfChild(actions) > crop.indexOfChild(photo));
+            View save = crop.findViewById(com.soundcloud.android.crop.R.id.btn_done);
+            assertTrue(save.getMinimumHeight() >= 48 * context.getResources().getDisplayMetrics().density - 1);
+
+            for (int layout : new int[]{R.layout.item_message, R.layout.item_message_noflex,
+                    R.layout.item_message_crowdfunding, R.layout.item_message_noflex_crowdfunding}) {
+                var row = inflater.inflate(layout, null);
+                var bubble = (LinearLayout) row.findViewById(R.id.message_balloon);
+                View reactions = row.findViewById(R.id.message_reactions);
+                assertEquals(bubble.getChildCount() - 1, bubble.indexOfChild(reactions));
+                assertEquals(Gravity.END, ((LinearLayout.LayoutParams) reactions.getLayoutParams()).gravity);
+            }
+        });
+    }
+}

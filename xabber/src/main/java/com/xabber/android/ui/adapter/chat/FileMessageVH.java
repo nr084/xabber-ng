@@ -114,11 +114,11 @@ public class FileMessageVH extends MessageVH
     private void setUpImage(RealmList<Attachment> attachments) {
         final ImageGridBuilder gridBuilder = new ImageGridBuilder();
 
-        if (!SettingsManager.connectionLoadImages()) return;
-
         RealmList<Attachment> imageAttachments = new RealmList<>();
         for (Attachment attachment : attachments) {
-            if (attachment.isImage()) imageAttachments.add(attachment);
+            if (attachment.isImage()) {
+                imageAttachments.add(attachment);
+            }
         }
 
         if (imageAttachments.size() > 0) {
@@ -148,7 +148,12 @@ public class FileMessageVH extends MessageVH
     private void setUpImage(String imagePath, String imageUrl, final String uniqueId, Integer imageWidth,
                             Integer imageHeight, Context context) {
 
-        if (!SettingsManager.connectionLoadImages()) return;
+        if (!SettingsManager.connectionLoadImages() && imagePath == null) {
+            Glide.with(context).clear(messageImage);
+            messageImage.setImageResource(R.drawable.ic_recent_image_placeholder);
+            messageImage.setVisibility(View.VISIBLE);
+            return;
+        }
 
         if (imagePath != null) {
             boolean result = FileManager.loadImageFromFile(context, imagePath, messageImage);
@@ -180,7 +185,7 @@ public class FileMessageVH extends MessageVH
                             @Override
                             public boolean onLoadFailed(@Nullable GlideException e, Object model,
                                     Target<Drawable> target, boolean isFirstResource) {
-                                messageImage.setVisibility(View.GONE);
+                                messageImage.setImageResource(R.drawable.ic_recent_image_placeholder);
                                 return true;
                             }
 

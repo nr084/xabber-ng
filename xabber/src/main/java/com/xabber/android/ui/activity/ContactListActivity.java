@@ -668,6 +668,10 @@ public class ContactListActivity extends ManagedActivity implements OnAccountCha
         else if ((viewId) == R.id.drawer_action_about) {
             startActivity(AboutActivity.createIntent(this));
         }
+        else if (viewId == R.id.drawer_action_check_update) {
+            startActivity(AboutActivity.createIntent(this)
+                    .setAction(com.xabber.android.service.ReleaseCheckJob.REVIEW));
+        }
         else if ((viewId) == R.id.drawer_action_exit) {
             exit();
         }

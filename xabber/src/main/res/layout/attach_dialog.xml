@@ -5,7 +5,7 @@
     android:orientation="vertical"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/white"
+    android:background="?attr/chat_input_background"
     android:elevation="8dp"
     >
 
@@ -22,8 +22,8 @@
 
     <View
         android:layout_width="match_parent"
-        android:layout_height="1px"
-        android:background="@color/grey_300"/>
+        android:layout_height="1dp"
+        android:background="?attr/settings_separator_background_color"/>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -52,6 +52,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:textColor="?android:attr/textColorPrimary"
                 android:text="@string/ng_attach_camera"
                 android:layout_below="@id/attach_camera_icon"
                 android:layout_centerHorizontal="true"
@@ -79,6 +80,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:textColor="?android:attr/textColorPrimary"
                 android:text="@string/ng_attach_gallery"
                 android:id="@+id/attach_file_label"
                 android:layout_below="@id/attach_gallery_icon"
@@ -107,6 +109,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:textColor="?android:attr/textColorPrimary"
                 android:text="@string/ng_attach_file"
                 android:layout_below="@id/attach_file_icon"
                 android:layout_centerHorizontal="true"

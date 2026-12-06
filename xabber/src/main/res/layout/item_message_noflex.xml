@@ -28,7 +28,6 @@
             tools:text="nickname@example.com"
             android:textSize="12sp" />
         <include layout="@layout/reply_preview" />
-        <include layout="@layout/message_reactions" />
 
         <FrameLayout
             android:id="@+id/imageGridContainer"
@@ -151,6 +150,7 @@
 
         </LinearLayout>
 
+        <include layout="@layout/message_reactions" />
     </LinearLayout>
 
 </LinearLayout>

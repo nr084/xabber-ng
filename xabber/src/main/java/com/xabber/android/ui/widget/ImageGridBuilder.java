@@ -1,6 +1,5 @@
 package com.xabber.android.ui.widget;
 
-import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -8,19 +7,14 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
 import com.bumptech.glide.Glide;
-import com.bumptech.glide.request.target.CustomTarget;
-import com.bumptech.glide.request.transition.Transition;
+import com.xabber.android.data.SettingsManager;
 import com.xabber.android.R;
-import com.xabber.android.data.database.MessageDatabaseManager;
 import com.xabber.android.data.database.messagerealm.Attachment;
 import com.xabber.android.data.extension.file.FileManager;
-import com.xabber.android.data.message.MessageManager;
+import com.bumptech.glide.RequestBuilder;
 
-import io.realm.Realm;
 import io.realm.RealmList;
 
 public class ImageGridBuilder {
@@ -63,76 +57,35 @@ public class ImageGridBuilder {
     }
 
     private void bindImage(Attachment attachment, View parent, ImageView imageView) {
-        String uri = attachment.getFilePath();
-        if (uri == null || uri.isEmpty())
-            uri = attachment.getFileUrl();
-
-        Glide.with(parent.getContext())
-                .load(uri)
+        imageRequest(Glide.with(parent).asDrawable(), attachment)
                 .centerCrop()
                 .placeholder(R.drawable.ic_recent_image_placeholder)
                 .error(R.drawable.ic_recent_image_placeholder)
                 .into(imageView);
     }
 
-    private void bindOneImage(final Attachment attachment, View parent, final ImageView imageView) {
-        String imagePath = attachment.getFilePath();
-        String imageUrl = attachment.getFileUrl();
+    private void bindOneImage(Attachment attachment, View parent, ImageView imageView) {
         Integer imageWidth = attachment.getImageWidth();
         Integer imageHeight = attachment.getImageHeight();
-        final String uniqId = attachment.getUniqueId();
-
-        if (imagePath != null) {
-            boolean result = FileManager.loadImageFromFile(parent.getContext(), imagePath, imageView);
-
-            if (!result) {
-                MessageManager.setAttachmentLocalPathToNull(uniqId);
-            }
-        } else {
-            final ViewGroup.LayoutParams layoutParams = imageView.getLayoutParams();
-
-            if (imageWidth != null && imageHeight != null) {
-                FileManager.scaleImage(layoutParams, imageHeight, imageWidth);
-                Glide.with(parent.getContext())
-                        .load(imageUrl)
-                        .into(imageView);
-            } else {
-
-                Glide.with(parent.getContext())
-                        .asBitmap()
-                        .load(imageUrl)
-                        .into(new CustomTarget<Bitmap>() {
-                            @Override
-                            public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
-                                final int width = resource.getWidth();
-                                final int height = resource.getHeight();
-
-                                if (width <= 0 || height <= 0) {
-                                    return;
-                                }
-
-                                final Realm realm = MessageDatabaseManager.getInstance().getRealmUiThread();
-                                realm.executeTransactionAsync(new Realm.Transaction() {
-                                    @Override
-                                    public void execute(Realm realm) {
-                                        Attachment first = realm.where(Attachment.class)
-                                                .equalTo(Attachment.Fields.UNIQUE_ID, uniqId)
-                                                .findFirst();
-                                        if (first != null) {
-                                            first.setImageWidth(width);
-                                            first.setImageHeight(height);
-                                        }
-                                    }
-                                });
-                                FileManager.scaleImage(layoutParams, height, width);
-                                imageView.setImageBitmap(resource);
-                            }
-
-                            @Override
-                            public void onLoadCleared(@Nullable Drawable placeholder) { }
-                        });
-            }
+        imageView.setAdjustViewBounds(true);
+        if (imageWidth != null && imageHeight != null && imageWidth > 0 && imageHeight > 0) {
+            FileManager.scaleImage(imageView.getLayoutParams(), imageHeight, imageWidth);
         }
+        imageRequest(Glide.with(parent).asDrawable(), attachment)
+                .placeholder(R.drawable.ic_recent_image_placeholder)
+                .error(R.drawable.ic_recent_image_placeholder)
+                .into(imageView);
+    }
+
+    private RequestBuilder<Drawable> imageRequest(RequestBuilder<Drawable> request, Attachment attachment) {
+        String path = attachment.getFilePath();
+        String url = attachment.getProtectedSource() == null && SettingsManager.connectionLoadImages()
+                ? attachment.getFileUrl() : null;
+        if (path == null || path.isEmpty()) return request.load(url);
+        RequestBuilder<Drawable> local = request.clone().load(path);
+        if (url != null && !url.isEmpty()) local.error(request.load(url)
+                .error(R.drawable.ic_recent_image_placeholder));
+        return local;
     }
 
     private int getLayoutResource(int imageCount) {

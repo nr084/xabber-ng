@@ -1,91 +1,103 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/interactionView"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:orientation="vertical"
     android:background="?attr/chat_input_background"
     android:clickable="true"
     >
 
-    <ImageView
-        android:id="@+id/ivClose"
-        android:layout_width="52dp"
-        android:layout_height="52dp"
-        android:padding="14dp"
-        android:src="@drawable/ic_close"
-        app:tint="@color/grey_600"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:clickable="true"
-        android:focusable="true"
-        />
-
-    <TextView
-        android:id="@+id/tvCount"
-        android:layout_width="wrap_content"
+    <FrameLayout
+        android:id="@+id/selection_reaction_panel"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_toRightOf="@id/ivClose"
-        android:layout_toEndOf="@id/ivClose"
-        android:layout_marginLeft="16dp"
-        android:layout_marginStart="16dp"
-        android:layout_centerVertical="true"
-        tools:text="3"
-        android:textSize="22sp"
-        />
+        android:visibility="gone" />
 
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_alignParentRight="true"
-        android:layout_alignParentEnd="true"
-        >
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
 
         <ImageView
-            android:id="@+id/ivDelete"
+            android:id="@+id/ivClose"
             android:layout_width="52dp"
             android:layout_height="52dp"
-            android:padding="12dp"
-            android:src="@drawable/ic_delete_grey"
+            android:padding="14dp"
+            android:src="@drawable/ic_close"
+            app:tint="@color/grey_600"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:focusable="true"
             />
 
-        <ImageView
-            android:id="@+id/ivCopy"
-            android:layout_width="52dp"
-            android:layout_height="52dp"
-            android:padding="12dp"
-            android:src="@drawable/ic_copy"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:clickable="true"
-            android:focusable="true"
+        <TextView
+            android:id="@+id/tvCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_toRightOf="@id/ivClose"
+            android:layout_toEndOf="@id/ivClose"
+            android:layout_marginLeft="16dp"
+            android:layout_marginStart="16dp"
+            android:layout_centerVertical="true"
+            tools:text="3"
+            android:textSize="22sp"
             />
 
-        <ImageButton
-            android:id="@+id/ivSelectionEdit"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/ng_message_edit_action"
-            android:padding="12dp"
-            android:src="@drawable/ng_ic_edit_message"
-            android:visibility="gone" />
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_alignParentRight="true"
+            android:layout_alignParentEnd="true"
+            >
 
-        <ImageButton
-            android:id="@+id/ivSelectionMore"
-            android:contentDescription="@string/ng_composer_selection_more"
-            android:layout_width="52dp"
-            android:layout_height="52dp"
-            android:padding="12dp"
-            android:src="@drawable/ic_overflow_menu_white_24dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:clickable="true"
-            android:focusable="true"
-            />
+            <ImageView
+                android:id="@+id/ivDelete"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:padding="12dp"
+                android:src="@drawable/ic_delete_grey"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                />
 
-    </LinearLayout>
+            <ImageView
+                android:id="@+id/ivCopy"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:padding="12dp"
+                android:src="@drawable/ic_copy"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                />
 
-</RelativeLayout>
+            <ImageButton
+                android:id="@+id/ivSelectionEdit"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/ng_message_edit_action"
+                android:padding="12dp"
+                android:src="@drawable/ng_ic_edit_message"
+                android:visibility="gone" />
+
+            <ImageButton
+                android:id="@+id/ivSelectionMore"
+                android:contentDescription="@string/ng_composer_selection_more"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:padding="12dp"
+                android:src="@drawable/ic_overflow_menu_white_24dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                />
+
+        </LinearLayout>
+
+    </RelativeLayout>
+</LinearLayout>

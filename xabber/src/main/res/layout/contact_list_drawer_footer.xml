@@ -59,6 +59,31 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/drawer_action_check_update"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:background="@drawable/ripple_background"
+        android:gravity="center_vertical"
+        android:paddingLeft="16dp"
+        android:paddingRight="16dp">
+
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:tint="?android:attr/textColorSecondary"
+            android:src="@drawable/ic_sync" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="32dp"
+            android:text="@string/ng_about_update"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            android:textColor="?android:attr/textColorPrimary" />
+
+    </LinearLayout>
+
+    <LinearLayout
         android:id="@+id/drawer_action_exit"
         android:layout_width="match_parent"
         android:layout_height="48dp"

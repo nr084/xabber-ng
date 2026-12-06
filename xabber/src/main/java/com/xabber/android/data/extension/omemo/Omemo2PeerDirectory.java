@@ -42,6 +42,33 @@ final class Omemo2PeerDirectory implements PeerDirectory {
         if (!updated.equals(current)) publish("devices", "current", updated, "1");
     }
 
+    void removeOwnDevice(String own, long removeId, long currentId) throws Exception {
+        var parser = org.jivesoftware.smack.util.PacketParserUtils.getParserFor(deviceListXML(own));
+        var devices = org.jivesoftware.smack.parsing.StandardExtensionElementProvider.INSTANCE
+                .parse(parser, parser.getDepth(), org.jivesoftware.smack.packet.XmlEnvironment.EMPTY);
+        String namespace = OmemoEnvelope.OMEMO2_NAMESPACE;
+        if (!"devices".equals(devices.getElementName()) || !namespace.equals(devices.getNamespace())) {
+            throw new IOException("Unexpected OMEMO 2 device list");
+        }
+        var updated = org.jivesoftware.smack.packet.StandardExtensionElement.builder("devices", namespace);
+        updated.addAttributes(devices.getAttributes());
+        boolean foundCurrent = false;
+        boolean removed = false;
+        for (var entry : devices.getElements()) {
+            if ("device".equals(entry.getElementName()) && namespace.equals(entry.getNamespace())) {
+                String id = entry.getAttributeValue("id");
+                if (Long.toString(currentId).equals(id)) foundCurrent = true;
+                if (Long.toString(removeId).equals(id)) {
+                    removed = true;
+                    continue;
+                }
+            }
+            updated.addElement(entry);
+        }
+        if (!foundCurrent || removeId == currentId) throw new IOException("Cannot remove the current OMEMO 2 device");
+        if (removed) publish("devices", "current", updated.build().toXML().toString(), "1");
+    }
+
     private void publish(String node, String id, String payload, String maxItems) throws Exception {
         org.jivesoftware.smack.packet.IQ iq = new org.jivesoftware.smack.packet.IQ("pubsub","http://jabber.org/protocol/pubsub") {
             @Override protected IQChildElementXmlStringBuilder getIQChildElementBuilder(IQChildElementXmlStringBuilder xml) {

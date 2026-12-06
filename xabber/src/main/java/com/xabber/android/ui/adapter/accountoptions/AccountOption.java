@@ -8,6 +8,7 @@ import com.xabber.android.R;
 public enum  AccountOption {
     CONNECTION_SETTINGS(R.drawable.ic_settings_grey600_24dp, R.string.account_connection_settings),
     SESSIONS(R.drawable.ic_key, R.string.account_active_sessions),
+    OMEMO_DEVICES(R.drawable.ng_lock_closed, R.string.omemo_my_devices),
     COLOR(R.drawable.ic_color_lens_grey600_24dp, R.string.account_color),
     BLOCK_LIST(R.drawable.ic_block_grey600_24dp, R.string.blocked_contacts),
     SERVER_INFO(R.drawable.ic_info_grey600_24dp, R.string.account_server_info),

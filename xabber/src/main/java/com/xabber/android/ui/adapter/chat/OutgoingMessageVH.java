@@ -87,8 +87,14 @@ public class OutgoingMessageVH extends FileMessageVH {
 
         // setup BACKGROUND COLOR
         TypedValue typedValue = new TypedValue();
-        context.getTheme().resolveAttribute(R.attr.ng_outgoing_bubble, typedValue, true);
-        setUpMessageBalloonBackground(messageBalloon, android.content.res.ColorStateList.valueOf(typedValue.data));
+        context.getTheme().resolveAttribute(R.attr.chat_input_background, typedValue, true);
+        int accountColor = com.xabber.android.ui.color.ColorManager.getInstance()
+                .getAccountPainter().getAccountMainColor(messageItem.getAccount());
+        boolean dark = com.xabber.android.data.SettingsManager.interfaceTheme()
+                == com.xabber.android.data.SettingsManager.InterfaceTheme.dark;
+        int bubbleColor = androidx.core.graphics.ColorUtils.blendARGB(
+                typedValue.data, accountColor, dark ? 0.53f : 0.24f);
+        setUpMessageBalloonBackground(messageBalloon, android.content.res.ColorStateList.valueOf(bubbleColor));
 
         // subscribe for FILE UPLOAD PROGRESS
         itemView.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {

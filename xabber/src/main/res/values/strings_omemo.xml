@@ -41,4 +41,13 @@
     <string name="omemo_own_unverified_prefix">[OMEMO: your other device is unverified]</string>
     <string name="omemo_send_verify_devices">Sending paused. Check the fingerprints of OMEMO devices with these IDs: %1$s.</string>
     <string name="omemo_share_contact">Share my contact with fingerprint</string>
+    <string name="omemo_my_devices">My OMEMO devices</string>
+    <string name="omemo_my_devices_summary">View fingerprints, manage trust and remove old devices</string>
+    <string name="omemo_my_devices_explanation">These are the encryption devices published by your account. Their list is separate from signed-in sessions on the XMPP server.</string>
+    <string name="omemo_modern_current_device">OMEMO 2 · This device · %1$d</string>
+    <string name="omemo_legacy_own_devices">OMEMO · My other devices</string>
+    <string name="omemo_legacy_contact_devices">OMEMO · Contact devices</string>
+    <string name="omemo_unpublish_device">Remove from the device list</string>
+    <string name="omemo_unpublish_explanation">Device %1$d will stop receiving new encrypted messages for this protocol. It may return to the list if it reconnects.</string>
+    <string name="omemo_unpublish_error">Could not update the OMEMO device list.</string>
 </resources>

@@ -76,6 +76,7 @@ public abstract class ConnectionItem {
     Toast toast;
 
     private ConnectionThread connectionThread;
+    private volatile boolean retired;
 
     public ConnectionItem(boolean custom,
                           String host, int port, DomainBareJid serverName, Localpart userName,
@@ -142,7 +143,7 @@ public abstract class ConnectionItem {
     }
 
     public boolean connect() {
-        if (Application.getInstance().isClosing()) return false;
+        if (retired || Application.getInstance().isClosing()) return false;
         LogManager.i(logTag, "connect");
 
         updateState(ConnectionState.connecting);
@@ -190,6 +191,17 @@ public abstract class ConnectionItem {
      */
     protected void onPasswordChanged(String password) {
         connectionSettings.setPassword(password);
+    }
+
+    public boolean isRetired() {
+        return retired;
+    }
+
+    /** Prevent a removed account's worker from claiming or reconnecting its session. */
+    public void retire() {
+        retired = true;
+        connectionThread.cancel();
+        disconnect();
     }
 
     public void disconnect() {
@@ -269,7 +281,7 @@ public abstract class ConnectionItem {
     void updateState(ConnectionState newState) {
         boolean changed = setState(newState);
 
-        if (changed && !Application.getInstance().isClosing()) {
+        if (changed && !retired && !Application.getInstance().isClosing()) {
             if (newState == ConnectionState.connected) {
                 AccountManager.getInstance().setSuccessfulConnectionHappened(account, true);
             }
@@ -292,11 +304,11 @@ public abstract class ConnectionItem {
     private StanzaListener everyStanzaListener = new StanzaListener() {
         @Override
         public void processStanza(final Stanza stanza) throws SmackException.NotConnectedException {
-            if (Application.getInstance().isClosing()) return;
+            if (retired || Application.getInstance().isClosing()) return;
             Application.getInstance().runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    if (Application.getInstance().isClosing()) return;
+                    if (retired || Application.getInstance().isClosing()) return;
                     for (OnPacketListener listener : Application.getInstance().getManagers(OnPacketListener.class)) {
                         listener.onStanza(ConnectionItem.this, stanza);
                     }
