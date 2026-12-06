@@ -1,0 +1,30 @@
+<resources>
+    <string name="ng_call_speaker">Speaker</string>
+    <string name="ng_call_dialing">Calling…</string>
+    <string name="ng_call_speaker_on">Speaker on</string>
+    <string name="ng_call_end_action">End call</string>
+    <string name="ng_call_route_unavailable">Audio route unavailable</string>
+    <string name="ng_call_audio_device">Audio device</string>
+    <string name="ng_call_earpiece">Earpiece</string>
+    <string name="ng_conference_invitation">Join the group call: %1$s</string>
+    <string name="ng_share_conference">Invite to a group call</string>
+    <string name="ng_conference_url">HTTPS conference link</string>
+    <string name="ng_send_conference">Send invitation</string>
+    <string name="ng_conference_invalid">Enter a valid HTTPS conference link</string>
+    <string name="ng_conference_join">Join group call</string>
+    <string name="ng_conference_left">Mark as left</string>
+    <string name="ng_conference_no_browser">No app can open the conference link</string>
+    <string name="ng_conference_room_unsupported">This room does not support stable message IDs for call invitations</string>
+    <string name="ng_message_edited_time">Edited · %1$s</string>
+    <string name="ng_message_edit_action">Edit message</string>
+    <string name="ng_message_edit_failed">Could not send the correction</string>
+    <string name="ng_message_retracted">Message retracted</string>
+    <string name="ng_message_retract_action">Retract message</string>
+    <string name="ng_message_retract_confirm">Request removal of this message from the other client?</string>
+    <string name="ng_message_retract_short">Retract</string>
+    <string name="ng_message_retract_failed">Could not send the retraction</string>
+    <string name="ng_room_moderate">Remove as moderator</string>
+    <string name="ng_room_moderate_confirm">Send a request to remove this message from the room?</string>
+    <string name="ng_room_moderate_failed">The room did not accept the moderation request</string>
+    <string name="ng_push_server_support">Server supports push (XEP-0357)</string>
+</resources>

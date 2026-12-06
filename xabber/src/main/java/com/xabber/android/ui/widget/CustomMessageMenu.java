@@ -8,6 +8,7 @@ import android.widget.FrameLayout;
 import android.widget.ListPopupWindow;
 import android.widget.PopupWindow;
 
+import com.xabber.android.R;
 import com.xabber.android.ui.adapter.CustomMessageMenuAdapter;
 
 import java.util.HashMap;
@@ -27,6 +28,7 @@ public class CustomMessageMenu {
 
         // build popup
         final ListPopupWindow popup = new ListPopupWindow(context);
+        popup.setBackgroundDrawable(context.getDrawable(R.drawable.ng_popup_menu_background));
         CustomMessageMenuAdapter adapter = new CustomMessageMenuAdapter(
                 context,
                 items);

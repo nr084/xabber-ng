@@ -73,6 +73,11 @@ public class AbstractContact extends BaseEntity {
             }
         }
 
+        String alias = RosterManager.getLocalAlias(account, user);
+        if (alias != null) return alias;
+        if (vCardName.isEmpty() && user.getJid().hasResource()) {
+            vCardName = VCardManager.getInstance().getName(user.getBareJid());
+        }
         if (!"".equals(vCardName))
             return vCardName;
 

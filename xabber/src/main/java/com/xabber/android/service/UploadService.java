@@ -17,6 +17,7 @@ import com.xabber.android.data.entity.UserJid;
 import com.xabber.android.data.extension.file.FileManager;
 import com.xabber.android.data.extension.file.UriUtils;
 import com.xabber.android.data.extension.httpfileupload.ImageCompressor;
+import com.xabber.android.data.extension.httpfileupload.ProtectedAttachmentMetadata;
 import com.xabber.android.data.extension.omemo.OmemoSessions;
 import com.xabber.android.data.log.LogManager;
 import com.xabber.android.data.message.MessageManager;
@@ -38,6 +39,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.security.KeyManagementException;
 import java.security.NoSuchAlgorithmException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -71,6 +73,7 @@ public class UploadService extends ForegroundTransferService {
     public final static String KEY_ERROR = "error";
     public final static String KEY_MESSAGE_ID = "message_id";
     public static final String KEY_POLICY_EPOCH = "encryption_policy_epoch";
+    public static final String KEY_PROTECTED = "protected_upload";
 
     public static final int UPDATE_PROGRESS_CODE = 2232;
     public static final int ERROR_CODE = 2233;
@@ -98,7 +101,7 @@ public class UploadService extends ForegroundTransferService {
         UploadService service = instance;
         if (service == null) return;
         ActiveUpload transfer = service.activeUpload;
-        if (transfer == null || !transfer.matches(account, user)) return;
+        if (transfer == null || transfer.protectedUpload || !transfer.matches(account, user)) return;
         transfer.guard.requireEncryption();
         Call call = service.activeCall;
         if (call != null) call.cancel();
@@ -131,12 +134,29 @@ public class UploadService extends ForegroundTransferService {
                 return;
             }
             activeUpload = new ActiveUpload(account, user, existMessageId,
-                    intent.getLongExtra(KEY_POLICY_EPOCH, -1));
-            checkPlaintextPolicy(existMessageId, existMessageId != null);
+                    intent.getLongExtra(KEY_POLICY_EPOCH, -1), intent.getBooleanExtra(KEY_PROTECTED, false));
+            if (activeUpload.protectedUpload) {
+                int count = filePaths != null ? filePaths.size() : fileUris == null ? 0 : fileUris.size();
+                if (count != 1) {
+                    publishError(existMessageId, getString(com.xabber.android.R.string.ng_protected_select_one));
+                    return;
+                }
+                var chat = MessageManager.getInstance().getChat(account, user);
+                if (chat == null || chat.isGroupchat() || chat.isPrivateMucChat()
+                        || !OmemoSessions.getInstance().usesModernProtocol(account, user)) {
+                    publishError(existMessageId, getString(com.xabber.android.R.string.ng_composer_files_unavailable));
+                    return;
+                }
+            }
+            checkUploadPolicy(existMessageId, existMessageId != null);
             if (filePaths != null) startWork(account, user, filePaths, uploadServerUrl, existMessageId);
             else if (fileUris != null) startWorkWithUris(account, user, fileUris, uploadServerUrl);
             else publishError(existMessageId, "No attachment was selected");
-        } catch (IOException | RuntimeException exception) {
+        } catch (Exception exception) {
+            if (exception instanceof InterruptedException) Thread.currentThread().interrupt();
+            Throwable cause = exception.getCause();
+            LogManager.w(SERVICE_NAME, "Attachment upload failed: " + exception.getClass().getSimpleName()
+                    + (cause == null ? "" : " (" + cause.getClass().getSimpleName() + ")"));
             reportFailure(activeUpload == null ? existMessageId : activeUpload.messageId);
         } finally {
             activeCall = null;
@@ -176,10 +196,10 @@ public class UploadService extends ForegroundTransferService {
         // create message with progress
         String messageId;
         if (remoteFiles.isEmpty())
-            messageId = MessageManager.getInstance().createFileMessage(account, user, files);
-        else messageId = MessageManager.getInstance().createFileMessageFromUris(account, user, remoteFiles);
+            messageId = MessageManager.getInstance().createFileMessage(account, user, files, activeUpload.protectedUpload);
+        else messageId = MessageManager.getInstance().createFileMessageFromUris(account, user, remoteFiles, activeUpload.protectedUpload);
         activeUpload.messageId = messageId;
-        checkPlaintextPolicy(messageId, true);
+        checkUploadPolicy(messageId, true);
 
         // get files from uri's
         List<File> copiedFiles = new ArrayList<>();
@@ -247,10 +267,14 @@ public class UploadService extends ForegroundTransferService {
             for (String filePath : filePaths) {
                 files.add(new File(filePath));
             }
-            fileMessageId = MessageManager.getInstance().createFileMessage(account, user, files);
+            fileMessageId = MessageManager.getInstance().createFileMessage(account, user, files, activeUpload.protectedUpload);
         } else fileMessageId = existMessageId; // use existing fileMessage
         activeUpload.messageId = fileMessageId;
-        checkPlaintextPolicy(fileMessageId, true);
+        checkUploadPolicy(fileMessageId, true);
+        if (activeUpload.protectedUpload) {
+            uploadProtectedFile(accountItem, user, new File(filePaths.get(0)), uploadJid, fileMessageId);
+            return;
+        }
 
         HashMap<String, String> uploadedFilesUrls = new HashMap<>();
         List<String> notUploadedFilesPaths = new ArrayList<>();
@@ -283,7 +307,7 @@ public class UploadService extends ForegroundTransferService {
 
                 // upload file
                 try (Response response = uploadFileToSlot(account, (Slot) slot, file, fileMessageId)) {
-                    checkPlaintextPolicy(fileMessageId, true);
+                    checkUploadPolicy(fileMessageId, true);
                     if (response.isSuccessful()) {
                         HttpUrl download = TransferPolicy.secureUrl(((Slot) slot).getGetUrl().toString());
                         uploadedFilesUrls.put(filePath, download.toString());
@@ -317,7 +341,7 @@ public class UploadService extends ForegroundTransferService {
         }
 
         // save results to Realm and send message
-        checkPlaintextPolicy(fileMessageId, true);
+        checkUploadPolicy(fileMessageId, true);
         MessageManager.getInstance().updateFileMessage(account, user, fileMessageId,
                 uploadedFilesUrls, notUploadedFilesPaths);
         publishCompleted(fileMessageId);
@@ -326,6 +350,32 @@ public class UploadService extends ForegroundTransferService {
         if (notUploadedFilesPaths.size() > 0) {
             String messageId = MessageManager.getInstance().createFileMessage(account, user, notUploadedFiles);
             setErrorForMessage(messageId, generateErrorDescriptionForFiles(notUploadedFilesPaths, errors));
+        }
+    }
+
+    private void uploadProtectedFile(AccountItem accountItem, UserJid user, File original, DomainBareJid uploadJid,
+                                     String messageId) throws IOException {
+        var work = Files.createTempDirectory(getCacheDir().toPath(), "esfs-upload-");
+        var ciphertext = work.resolve(java.util.UUID.randomUUID() + ".bin");
+        try {
+            var protectedFile = ProtectedAttachmentMetadata.prepareUpload(original.toPath(), ciphertext, work);
+            File payload = ciphertext.toFile();
+            Slot slot = requestSlot(accountItem, payload, uploadJid, messageId);
+            try (Response response = uploadFileToSlot(activeUpload.account, slot, payload, messageId)) {
+                if (!response.isSuccessful()) throw new IOException("Encrypted attachment upload failed");
+            }
+            checkUploadPolicy(messageId, true);
+            MessageManager.getInstance().completeProtectedFileMessage(activeUpload.account, user, messageId,
+                    protectedFile, slot.getGetUrl().toString());
+            publishCompleted(messageId);
+        } catch (InterruptedException cancelled) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Encrypted attachment upload cancelled", cancelled);
+        } catch (java.security.GeneralSecurityException | SmackException | XMPPException failure) {
+            throw new IOException("Encrypted attachment upload failed", failure);
+        } finally {
+            Files.deleteIfExists(ciphertext);
+            Files.deleteIfExists(work);
         }
     }
 
@@ -372,13 +422,14 @@ public class UploadService extends ForegroundTransferService {
 
     private Slot requestSlot(AccountItem accountItem, File file, DomainBareJid uploadServerUrl, String messageId)
             throws InterruptedException, XMPPException.XMPPErrorException, SmackException, IOException {
-        checkPlaintextPolicy(messageId, true);
+        checkUploadPolicy(messageId, true);
         org.jivesoftware.smackx.httpfileupload.HttpFileUploadManager manager =
                 org.jivesoftware.smackx.httpfileupload.HttpFileUploadManager.getInstanceFor(accountItem.getConnection());
         org.jivesoftware.smackx.httpfileupload.UploadService service = manager.getDefaultUploadService();
         long size = file.length();
         checkServerSize(this, service, uploadServerUrl, size);
-        return manager.requestSlot(file.getName(), size, contentType(file).toString(), uploadServerUrl);
+        MediaType type = activeUpload.protectedUpload ? CONTENT_TYPE : contentType(file);
+        return manager.requestSlot(file.getName(), size, type.toString(), uploadServerUrl);
     }
 
     static void checkServerSize(android.content.Context context, org.jivesoftware.smackx.httpfileupload.UploadService service,
@@ -396,18 +447,24 @@ public class UploadService extends ForegroundTransferService {
 
         HttpUrl putUrl = TransferPolicy.secureUrl(slot.getPutUrl().toString());
         TransferPolicy.secureUrl(slot.getGetUrl().toString());
-        checkPlaintextPolicy(messageId, true);
+        checkUploadPolicy(messageId, true);
         final ActiveUpload transfer = activeUpload;
         Request.Builder requestBuilder = new Request.Builder().url(putUrl)
                 .put(new RequestBody() {
-                    @Override public MediaType contentType() { return UploadService.this.contentType(file); }
+                    @Override public MediaType contentType() { return transfer.protectedUpload ? CONTENT_TYPE : UploadService.this.contentType(file); }
                     @Override public long contentLength() { return file.length(); }
                     @Override public void writeTo(BufferedSink sink) throws IOException {
-                        checkPlaintextPolicy(messageId, true);
+                        checkUploadPolicy(messageId, true);
                         try (InputStream input = new FileInputStream(file)) {
-                            transfer.guard.copy(input, sink.outputStream());
+                            if (transfer.protectedUpload) {
+                                byte[] buffer = new byte[32 * 1024];
+                                for (int count; (count = input.read(buffer)) != -1; ) {
+                                    if (needStop || Thread.currentThread().isInterrupted()) throw new IOException("Upload cancelled");
+                                    sink.write(buffer, 0, count);
+                                }
+                            } else transfer.guard.copy(input, sink.outputStream());
                         }
-                        transfer.guard.check();
+                        if (!transfer.protectedUpload) transfer.guard.check();
                     }
                 });
         // XEP-0363 permits exactly these server-supplied upload headers.
@@ -420,11 +477,11 @@ public class UploadService extends ForegroundTransferService {
         if (client == null) throw new IOException("Cannot create a secure upload connection");
         activeCall = client.newBuilder().followRedirects(false).followSslRedirects(false).build().newCall(request);
         if (needStop || Thread.currentThread().isInterrupted()) throw new IOException("Upload cancelled");
-        checkPlaintextPolicy(messageId, true);
+        checkUploadPolicy(messageId, true);
         return activeCall.execute();
     }
 
-    private void checkPlaintextPolicy(String messageId, boolean readPersistedPolicy) throws IOException {
+    private void checkUploadPolicy(String messageId, boolean readPersistedPolicy) throws IOException {
         if (needStop || Thread.currentThread().isInterrupted() || Application.getInstance().isClosing()) {
             throw new IOException("Upload cancelled");
         }
@@ -437,17 +494,17 @@ public class UploadService extends ForegroundTransferService {
                 if (message == null || !transfer.matches(message.getAccount(), message.getUser())) {
                     throw new IOException("The attachment message is no longer available");
                 }
-                if (message.isOmemoRequired()) transfer.guard.requireEncryption();
+                if (message.isOmemoRequired() && !transfer.protectedUpload) transfer.guard.requireEncryption();
             }
         }
-        transfer.guard.check();
+        if (!transfer.protectedUpload) transfer.guard.check();
     }
 
     private void reportFailure(String messageId) {
         ActiveUpload transfer = activeUpload;
-        boolean encrypted = transfer != null && transfer.guard.isBlocked();
-        String error = encrypted ? "Encrypted attachments are not available. Plaintext upload was stopped."
-                : "Could not upload this attachment. Check the connection and try again.";
+        boolean encrypted = transfer != null && (transfer.protectedUpload || transfer.guard.isBlocked());
+        String error = getString(transfer != null && transfer.guard.isBlocked() && !transfer.protectedUpload
+                ? com.xabber.android.R.string.ng_upload_encrypted : com.xabber.android.R.string.ng_upload_attachment_failed);
         if (messageId != null && !Application.getInstance().isClosing()) {
             try (Realm realm = MessageDatabaseManager.getInstance().getNewBackgroundRealm()) {
                 realm.executeTransaction(transaction -> {
@@ -472,11 +529,13 @@ public class UploadService extends ForegroundTransferService {
         final AccountJid account;
         final UserJid user;
         final PlaintextUploadGuard guard;
+        final boolean protectedUpload;
         volatile String messageId;
-        ActiveUpload(AccountJid account, UserJid user, String messageId, long requestedEpoch) {
+        ActiveUpload(AccountJid account, UserJid user, String messageId, long requestedEpoch, boolean protectedUpload) {
             this.account = account;
             this.user = user;
             this.messageId = messageId;
+            this.protectedUpload = protectedUpload;
             guard = new PlaintextUploadGuard(() -> requestedEpoch != policyEpoch(account, user)
                     || OmemoSessions.getInstance().isRequired(account, user));
         }
@@ -526,7 +585,7 @@ public class UploadService extends ForegroundTransferService {
             long length = 0;
             while ((count = input.read(buffer)) != -1) {
                 if (needStop || Thread.currentThread().isInterrupted()) throw new IOException("Upload cancelled");
-                activeUpload.guard.check();
+                if (!activeUpload.protectedUpload) activeUpload.guard.check();
                 length += count;
                 if (length > AttachmentStorage.MAX_ATTACHMENT_BYTES) throw new IOException("Attachment exceeds the 512 MiB upload limit");
                 output.write(buffer, 0, count);

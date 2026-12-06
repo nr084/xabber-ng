@@ -21,6 +21,8 @@ fingerprints
 .tools/
 private/
 artifacts/
+*.log
+*.log.*
 .env
 .env.*
 *.key

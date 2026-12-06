@@ -1,5 +1,7 @@
 package com.xabber.android.data.extension.httpfileupload;
 
+import com.xabber.android.R;
+import com.xabber.android.data.extension.filetransfer.JingleAttachmentSender;
 import com.xabber.android.data.extension.omemo.OmemoSessions;
 
 import android.content.Context;
@@ -35,6 +37,7 @@ import org.jivesoftware.smack.SmackException;
 import org.jivesoftware.smack.XMPPConnection;
 import org.jivesoftware.smack.XMPPConnectionRegistry;
 import org.jivesoftware.smack.XMPPException;
+import org.jivesoftware.smack.packet.Message;
 import org.jivesoftware.smack.packet.Stanza;
 import org.jivesoftware.smack.packet.ExtensionElement;
 import org.jivesoftware.smack.packet.StandardExtensionElement;
@@ -100,14 +103,10 @@ public class HttpFileUploadManager implements OnLoadListener, OnAccountRemovedLi
     }
 
     public void retrySendFileMessage(final MessageItem messageItem, Context context) {
-        if (messageItem.isOmemoRequired() || OmemoSessions.getInstance().isRequired(messageItem.getAccount(),messageItem.getUser())) {
-            progressSubscribe.onNext(new ProgressData(0,0,context.getString(com.xabber.android.R.string.ng_upload_encrypted),false,null));
-            return;
-        }
         List<String> notUploadedFilesPaths = new ArrayList<>();
 
         for (Attachment attachment : messageItem.getAttachments()) {
-            if (attachment.getFileUrl() == null || attachment.getFileUrl().isEmpty())
+            if (attachment.getProtectedSource() == null && (attachment.getFileUrl() == null || attachment.getFileUrl().isEmpty()))
                 notUploadedFilesPaths.add(attachment.getFilePath());
         }
 
@@ -125,8 +124,8 @@ public class HttpFileUploadManager implements OnLoadListener, OnAccountRemovedLi
         }
 
         // else, upload files that haven't urls. Then write they in existing message and send
-        else uploadFile(messageItem.getAccount(), messageItem.getUser(),
-                notUploadedFilesPaths, null, messageItem.getUniqueId(), context);
+        else uploadFile(messageItem.getAccount(), messageItem.getUser(), notUploadedFilesPaths, null,
+                messageItem.getUniqueId(), context, messageItem.isOmemoRequired());
     }
 
     public void uploadFile(final AccountJid account, final UserJid user,
@@ -142,32 +141,63 @@ public class HttpFileUploadManager implements OnLoadListener, OnAccountRemovedLi
     public void uploadFile(final AccountJid account, final UserJid user,
                            final List<String> filePaths, final List<Uri> fileUris,
                            String existMessageId, Context context) {
+        uploadFile(account, user, filePaths, fileUris, existMessageId, context, false);
+    }
+
+    private void uploadFile(AccountJid account, UserJid user, List<String> filePaths, List<Uri> fileUris,
+                            String existMessageId, Context context, boolean alreadyRequiresEncryption) {
+        boolean protectedUpload = alreadyRequiresEncryption || OmemoSessions.getInstance().isRequired(account, user);
 
         String mode = android.preference.PreferenceManager.getDefaultSharedPreferences(context)
                 .getString("file_transfer_method", "provider");
         if ("ask".equals(mode)) {
-            new androidx.appcompat.app.AlertDialog.Builder(context)
-                    .setTitle(com.xabber.android.R.string.ng_transfer_method)
-                    .setMessage(com.xabber.android.R.string.ng_transfer_confirmation)
-                    .setPositiveButton(com.xabber.android.R.string.ng_transfer_send,
-                            (dialog, which) -> startProviderUpload(account, user, filePaths, fileUris, existMessageId, context))
-                    .setNegativeButton(android.R.string.cancel, null).show();
+            List<Uri> directSources = new ArrayList<>();
+            if (fileUris != null) directSources.addAll(fileUris);
+            if (filePaths != null) {
+                for (String path : filePaths) directSources.add(Uri.fromFile(new File(path)));
+            }
+            boolean directAvailable = !protectedUpload && !directSources.isEmpty() && existMessageId == null
+                    && JingleAttachmentSender.permitted(account, user);
+            if (!isFileUploadSupported(account)) {
+                if (directAvailable) confirmDirectTransfer(context, account, user, directSources);
+                else android.widget.Toast.makeText(context, R.string.ng_upload_no_service,
+                        android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+            var dialogBuilder = new androidx.appcompat.app.AlertDialog.Builder(context)
+                    .setTitle(R.string.ng_transfer_method)
+                    .setMessage(directAvailable ? R.string.ng_transfer_choose : R.string.ng_transfer_confirmation)
+                    .setPositiveButton(directAvailable ? R.string.ng_transfer_provider : R.string.ng_transfer_send,
+                            (dialog, which) -> startProviderUpload(account, user, filePaths, fileUris, existMessageId,
+                                    context, protectedUpload))
+                    .setNegativeButton(android.R.string.cancel, null);
+            if (directAvailable) {
+                dialogBuilder.setNeutralButton(R.string.ng_direct_transfer, (dialog, which) ->
+                        confirmDirectTransfer(context, account, user, directSources));
+            }
+            dialogBuilder.show();
         } else if ("provider".equals(mode)) {
-            startProviderUpload(account, user, filePaths, fileUris, existMessageId, context);
+            startProviderUpload(account, user, filePaths, fileUris, existMessageId, context, protectedUpload);
         } else {
             android.widget.Toast.makeText(context, com.xabber.android.R.string.ng_transfer_disabled,
                     android.widget.Toast.LENGTH_LONG).show();
         }
     }
 
+    private void confirmDirectTransfer(Context context, AccountJid account, UserJid user, List<Uri> sources) {
+        new androidx.appcompat.app.AlertDialog.Builder(context)
+                .setTitle(R.string.ng_direct_transfer)
+                .setMessage(R.string.ng_direct_transfer_confirmation)
+                .setPositiveButton(R.string.ng_transfer_send,
+                        (dialog, which) -> JingleAttachmentSender.send(context, account, user, sources))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
     private void startProviderUpload(AccountJid account, UserJid user, List<String> filePaths,
-                                     List<Uri> fileUris, String existMessageId, Context context) {
+                                     List<Uri> fileUris, String existMessageId, Context context, boolean protectedUpload) {
         final long policyEpoch = UploadService.policyEpoch(account,user);
-        if (OmemoSessions.getInstance().isRequired(account,user)) {
-            progressSubscribe.onNext(new ProgressData(0,0,
-                    context.getString(com.xabber.android.R.string.ng_upload_encrypted),false,null));
-            return;
-        }
+        protectedUpload |= OmemoSessions.getInstance().isRequired(account,user);
         if (isUploading) {
             progressSubscribe.onNext(new ProgressData(0, 0, context.getString(com.xabber.android.R.string.ng_upload_busy),
                     false, null));
@@ -185,6 +215,7 @@ public class HttpFileUploadManager implements OnLoadListener, OnAccountRemovedLi
         }
 
         Intent intent = new Intent(context, UploadService.class);
+        intent.putExtra(UploadService.KEY_PROTECTED, protectedUpload);
         intent.putExtra(UploadService.KEY_RECEIVER, new UploadReceiver(new Handler()));
         intent.putExtra(UploadService.KEY_ACCOUNT_JID, (Parcelable) account);
         intent.putExtra(UploadService.KEY_USER_JID, user);
@@ -321,6 +352,26 @@ public class HttpFileUploadManager implements OnLoadListener, OnAccountRemovedLi
 
     public static RealmList<Attachment> parseFileMessage(Stanza packet) {
         RealmList<Attachment> attachments = new RealmList<>();
+        if (packet instanceof Message message) {
+            var protectedSharing = OmemoSessions.getProtectedFileSharing(message);
+            if (protectedSharing != null) {
+                try {
+                    var download = ProtectedAttachmentMetadata.download(protectedSharing);
+                    var metadata = protectedSharing.getFirstElement("file", ProtectedAttachmentMetadata.FILE_METADATA);
+                    Attachment attachment = new Attachment();
+                    String title = com.xabber.android.service.AttachmentStorage.safeFileName(metadataText(metadata, "name"));
+                    String mime = metadataText(metadata, "media-type");
+                    attachment.setTitle(title);
+                    attachment.setMimeType(mime == null || mime.isEmpty() ? getMimeType(title) : mime);
+                    attachment.setFileSize(download.size());
+                    attachment.setProtectedSource(ProtectedAttachmentMetadata.seal(attachment, protectedSharing));
+                    attachments.add(attachment);
+                } catch (java.io.IOException | com.xabber.android.data.security.StorageSecurityException invalid) {
+                    // Fail closed; do not reinterpret a protected source as an ordinary download.
+                }
+                return attachments;
+            }
+        }
 
         // parsing data references
         List<RefMedia> refMediaList = ReferencesManager.getMediaFromReferences(packet);

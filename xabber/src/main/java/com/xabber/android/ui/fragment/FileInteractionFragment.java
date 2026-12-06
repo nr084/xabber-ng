@@ -16,7 +16,7 @@ import androidx.appcompat.app.AlertDialog;
 import android.text.TextUtils;
 import android.view.MenuItem;
 import android.view.View;
-import android.widget.PopupMenu;
+import androidx.appcompat.widget.PopupMenu;
 import android.widget.Toast;
 
 import com.xabber.android.R;
@@ -58,7 +58,6 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
     private static final int REQUEST_IMAGE_CAPTURE = 12;
     public static final int SHARE_ACTIVITY_REQUEST_CODE = 25;
 
-    private static final int PERMISSIONS_REQUEST_ATTACH_FILE = 21;
     private static final int PERMISSIONS_REQUEST_CAMERA = 23;
     private static final int PERMISSIONS_REQUEST_DOWNLOAD_FILE = 24;
 
@@ -71,6 +70,8 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
     private int clickedAttachmentPos;
     private String clickedMessageUID;
     private String currentPicturePath;
+    private AccountJid attachmentAccount;
+    private UserJid attachmentUser;
 
     protected AccountJid account;
     protected UserJid user;
@@ -82,6 +83,8 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
             account = savedInstanceState.getParcelable(SAVE_ACCOUNT);
             user = savedInstanceState.getParcelable(SAVE_USER);
             currentPicturePath = savedInstanceState.getString(SAVE_CURRENT_PICTURE_PATH);
+            attachmentAccount = savedInstanceState.getParcelable("attachment_account");
+            attachmentUser = savedInstanceState.getParcelable("attachment_user");
         }
     }
 
@@ -90,6 +93,8 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
         super.onSaveInstanceState(outState);
         outState.putParcelable(SAVE_ACCOUNT, account);
         outState.putParcelable(SAVE_USER, user);
+        outState.putParcelable("attachment_account", attachmentAccount);
+        outState.putParcelable("attachment_user", attachmentUser);
         if (!TextUtils.isEmpty(currentPicturePath)) {
             outState.putString(SAVE_CURRENT_PICTURE_PATH, currentPicturePath);
         }
@@ -100,6 +105,20 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent result) {
         super.onActivityResult(requestCode, resultCode, result);
+        if (requestCode == REQUEST_IMAGE_CAPTURE || requestCode == FILE_SELECT_ACTIVITY_REQUEST_CODE) {
+            boolean sameChat = account != null && account.equals(attachmentAccount)
+                    && user != null && user.equals(attachmentUser);
+            attachmentAccount = null;
+            attachmentUser = null;
+            if (!sameChat) {
+                if (requestCode == REQUEST_IMAGE_CAPTURE) discardPendingPicture();
+                return;
+            }
+        }
+        if (requestCode == REQUEST_IMAGE_CAPTURE && resultCode != Activity.RESULT_OK) {
+            discardPendingPicture();
+            return;
+        }
         if (resultCode != Activity.RESULT_OK) {
             return;
         }
@@ -109,6 +128,9 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
                 if (currentPicturePath != null && new File(currentPicturePath).isFile()
                         && new File(currentPicturePath).length() > 0) {
                     uploadFile(currentPicturePath);
+                } else {
+                    discardPendingPicture();
+                    Toast.makeText(getActivity(), R.string.could_not_get_path_to_file, Toast.LENGTH_SHORT).show();
                 }
                 currentPicturePath = null;
                 break;
@@ -168,12 +190,6 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
 
         switch (requestCode) {
-            case PERMISSIONS_REQUEST_ATTACH_FILE:
-                if (PermissionsRequester.isPermissionGranted(grantResults))
-                    ((ChatActivity)getActivity()).showAttachDialog();
-                else Toast.makeText(getActivity(), R.string.no_permission_to_read_files, Toast.LENGTH_SHORT).show();
-                break;
-
             case REQUEST_MICROPHONE:
                 if (PermissionsRequester.isPermissionGranted(grantResults) && isAdded() && !requireActivity().isFinishing()) startVoiceRecording();
                 else if (isAdded()) Toast.makeText(requireContext(), R.string.ng_voice_permission, Toast.LENGTH_SHORT).show();
@@ -251,6 +267,9 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
     public void onFileLongClick(final Attachment attachment, View caller) {
         PopupMenu popupMenu = new PopupMenu(getActivity(), caller);
         popupMenu.inflate(R.menu.menu_file_attachment);
+        if (attachment.getProtectedSource() != null) {
+            popupMenu.getMenu().findItem(R.id.action_copy_link).setVisible(false);
+        }
         popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
             @Override
             public boolean onMenuItemClick(MenuItem item) {
@@ -275,6 +294,17 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
 
     @Override
     public void onGalleryClick() {
+        rememberAttachmentChat();
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            Intent picker = new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*")
+                    .putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, 10);
+            try {
+                startActivityForResult(picker, FILE_SELECT_ACTIVITY_REQUEST_CODE);
+                return;
+            } catch (ActivityNotFoundException unavailable) {
+                // Use the system document picker on devices without the photo picker.
+            }
+        }
         Intent intent = (new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE));
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
@@ -283,6 +313,7 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
 
     @Override
     public void onFilesClick() {
+        rememberAttachmentChat();
         Intent intent = (new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE));
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
@@ -365,7 +396,16 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
     }
 
     protected void onAttachButtonPressed() {
-        if (!HttpFileUploadManager.getInstance().isFileUploadSupported(account)) {
+        String mode = android.preference.PreferenceManager.getDefaultSharedPreferences(requireContext())
+                .getString("file_transfer_method", "provider");
+        if ("disabled".equals(mode)) {
+            android.widget.Toast.makeText(requireContext(), R.string.ng_transfer_disabled,
+                    android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        boolean canAskForDirectTransfer = "ask".equals(mode)
+                && com.xabber.android.data.extension.filetransfer.JingleAttachmentSender.permitted(account, user);
+        if (!canAskForDirectTransfer && !HttpFileUploadManager.getInstance().isFileUploadSupported(account)) {
             // show notification
             String serverName = account.getFullJid().getDomain().toString();
             AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());
@@ -382,12 +422,11 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
             return;
         }
 
-        if (PermissionsRequester.requestFileReadPermissionIfNeeded(this, PERMISSIONS_REQUEST_ATTACH_FILE)) {
-            ((ChatActivity)getActivity()).showAttachDialog();
-        }
+        ((ChatActivity)getActivity()).showAttachDialog();
     }
 
     private void startCamera() {
+        rememberAttachmentChat();
         Intent takePictureIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
         File image = generatePicturePath();
         if (image == null) {
@@ -401,9 +440,22 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
         currentPicturePath = image.getAbsolutePath();
         try {
             startActivityForResult(takePictureIntent, REQUEST_IMAGE_CAPTURE);
-        } catch (ActivityNotFoundException exception) {
+        } catch (ActivityNotFoundException | SecurityException exception) {
+            discardPendingPicture();
             Toast.makeText(getActivity(), R.string.no_permission_to_camera, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void discardPendingPicture() {
+        if (currentPicturePath != null) {
+            new File(currentPicturePath).delete();
+            currentPicturePath = null;
+        }
+    }
+
+    private void rememberAttachmentChat() {
+        attachmentAccount = account;
+        attachmentUser = user;
     }
 
     private static File generatePicturePath() {

@@ -15,7 +15,8 @@ public final class JingleRemoteDescription {
         boolean offer = iq.getAction() == JingleAction.session_initiate;
         if (!offer && iq.getAction() != JingleAction.session_accept)
             throw new IllegalArgumentException("Expected a Jingle offer or answer");
-        StringBuilder sdp = new StringBuilder("v=0\r\no=- 1 1 IN IP4 0.0.0.0\r\ns=-\r\nt=0 0\r\n");
+        String header = "v=0\r\no=- 1 1 IN IP4 0.0.0.0\r\ns=-\r\nt=0 0\r\n";
+        StringBuilder sdp = new StringBuilder();
         Set<String> mids = new HashSet<>();
         for (JingleContent content : iq.getContents()) {
             String mid = content.getName();
@@ -24,7 +25,7 @@ public final class JingleRemoteDescription {
             appendMedia(sdp, content, offer);
         }
         if (mids.isEmpty()) throw new IllegalArgumentException("Missing media sections");
-        return new SessionDescription(offer ? SessionDescription.Type.OFFER : SessionDescription.Type.ANSWER, sdp.toString());
+        return new SessionDescription(offer ? SessionDescription.Type.OFFER : SessionDescription.Type.ANSWER, header + JingleGrouping.toSdp(iq, mids) + sdp);
     }
 
     private static void appendMedia(StringBuilder sdp, JingleContent content, boolean offer) {
@@ -65,6 +66,7 @@ public final class JingleRemoteDescription {
         if (senders == null || senders == JingleContent.Senders.both) sdp.append("a=sendrecv\r\n");
         else if (senders == JingleContent.Senders.none) sdp.append("a=inactive\r\n");
         else sdp.append((senders == JingleContent.Senders.initiator) == offer ? "a=sendonly\r\n" : "a=recvonly\r\n");
+        JingleRtpSources.appendSdp(description, sdp);
         for (StandardExtensionElement child : transport.getElements()) {
             String candidate = JingleIceCandidate.toSdp(child);
             if (candidate != null) sdp.append("a=").append(candidate).append("\r\n");

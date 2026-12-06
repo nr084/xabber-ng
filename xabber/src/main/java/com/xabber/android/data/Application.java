@@ -393,6 +393,7 @@ public class Application extends android.app.Application {
         addManager(SSNManager.getInstance());
         addManager(AttentionManager.getInstance());
         addManager(CarbonManager.getInstance());
+        com.xabber.android.data.extension.filetransfer.JingleAttachmentReceiver.initialize();
         addManager(HttpFileUploadManager.getInstance());
         addManager(BlockingManager.getInstance());
         addManager(NextMamManager.getInstance());

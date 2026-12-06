@@ -79,4 +79,6 @@
         android:orderInCategory="230"
         android:title="@string/unmute_chat" />
 
+    <item android:id="@+id/action_share_conference"
+        android:title="@string/ng_share_conference" />
 </menu>

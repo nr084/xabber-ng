@@ -5,6 +5,8 @@ import com.xabber.android.data.database.messagerealm.MessageItem;
 import com.xabber.android.data.log.LogManager;
 
 import org.greenrobot.eventbus.EventBus;
+import org.jivesoftware.smack.packet.Message;
+import org.jivesoftware.smack.util.PacketParserUtils;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -53,7 +55,9 @@ public class BackpressureMessageSaver {
                             @Override
                             public void execute(Realm realm) {
                                 for (MessageItem item : messageItems) {
-                                    if (!isEchoOfOwnMessage(realm, item)) realm.copyToRealm(item);
+                                    if (!isEchoOfOwnMessage(realm, item) && !reconcileIncoming(realm, item)) {
+                                        realm.copyToRealm(item);
+                                    }
                                 }
                             }
                         }, new Realm.Transaction.OnSuccess() {
@@ -74,6 +78,36 @@ public class BackpressureMessageSaver {
                     createSubject();
                 }
             });
+    }
+
+    private static boolean reconcileIncoming(Realm realm, MessageItem item) {
+        if (!item.isIncoming() || item.isFromMUC() || item.getParentMessageId() != null
+                || item.getPacketId() == null || item.getOriginalFrom() == null) return false;
+        AbstractChat chat = MessageManager.getInstance().getChat(item.getAccount(), item.getUser());
+        if (chat == null || chat.isPrivateMucChat() || chat.getType() != Message.Type.chat) return false;
+        if (!item.isEncrypted() && !item.haveAttachments() && !item.haveForwardedMessages()
+                && item.getOriginalStanza() != null && item.getOriginalStanza().contains(MessageCorrection.NAMESPACE)) {
+            try {
+                var stanza = PacketParserUtils.parseStanza(item.getOriginalStanza());
+                Long delayedAt = item.getDelayTimestamp();
+                if (stanza instanceof Message correction && MessageCorrection.applyToSavedIncoming(
+                        realm, item.getAccount(), item.getUser(), correction,
+                        item.getText(), item.getMarkupText(), delayedAt == null ? item.getTimestamp() : delayedAt)) {
+                    return true;
+                }
+            } catch (org.jivesoftware.smack.xml.XmlPullParserException | java.io.IOException
+                     | org.jivesoftware.smack.parsing.SmackParsingException malformed) {
+                // Older saved stanzas may not have complete XML.
+            }
+        }
+        return realm.where(MessageItem.class)
+                .equalTo(MessageItem.Fields.ACCOUNT, item.getAccount().toString())
+                .equalTo(MessageItem.Fields.USER, item.getUser().toString())
+                .equalTo(MessageItem.Fields.INCOMING, true)
+                .equalTo(MessageItem.Fields.ORIGINAL_FROM, item.getOriginalFrom())
+                .equalTo(MessageItem.Fields.PACKET_ID, item.getPacketId())
+                .isNull(MessageItem.Fields.PARENT_MESSAGE_ID)
+                .findFirst() != null;
     }
 
     private static boolean isEchoOfOwnMessage(Realm realm, MessageItem item) {

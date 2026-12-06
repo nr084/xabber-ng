@@ -6,7 +6,7 @@ import android.util.TypedValue;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.ImageView;
-import android.widget.PopupMenu;
+import androidx.appcompat.widget.PopupMenu;
 import android.widget.TextView;
 
 import com.xabber.android.R;
@@ -34,7 +34,6 @@ public class ToolbarVO extends AbstractHeaderItem<ToolbarVO.ViewHolder> implemen
     private ContactListPresenter.ChatListState currentChatsState =
             ContactListPresenter.ChatListState.recent;
 
-    private Context context;
     protected OnClickListener listener;
 
     public interface OnClickListener {
@@ -44,10 +43,9 @@ public class ToolbarVO extends AbstractHeaderItem<ToolbarVO.ViewHolder> implemen
         void onSetStatusClick();
     }
 
-    public ToolbarVO(Context context, OnClickListener listener,
+    public ToolbarVO(OnClickListener listener,
                      ContactListPresenter.ChatListState currentChatsState) {
         this.id = UUID.randomUUID().toString();
-        this.context = context;
         this.listener = listener;
         this.currentChatsState = currentChatsState;
     }
@@ -68,7 +66,7 @@ public class ToolbarVO extends AbstractHeaderItem<ToolbarVO.ViewHolder> implemen
 
     @Override
     public ViewHolder createViewHolder(View view, FlexibleAdapter adapter) {
-        return new ViewHolder(view, adapter, context, listener);
+        return new ViewHolder(view, adapter, listener);
     }
 
     @Override
@@ -113,7 +111,7 @@ public class ToolbarVO extends AbstractHeaderItem<ToolbarVO.ViewHolder> implemen
     }
 
     public class ViewHolder extends FlexibleViewHolder
-            implements android.widget.PopupMenu.OnMenuItemClickListener {
+            implements PopupMenu.OnMenuItemClickListener {
 
         final View accountColorIndicator;
         final View accountColorIndicatorBack;
@@ -121,13 +119,10 @@ public class ToolbarVO extends AbstractHeaderItem<ToolbarVO.ViewHolder> implemen
         final ImageView ivSetStatus;
         final TextView tvTitle;
 
-        private final Context context;
         private OnClickListener listener;
 
-        public ViewHolder(View view, FlexibleAdapter adapter, Context context, OnClickListener listener) {
+        public ViewHolder(View view, FlexibleAdapter adapter, OnClickListener listener) {
             super(view, adapter, true);
-
-            this.context = context;
             this.listener = listener;
 
             accountColorIndicator = view.findViewById(R.id.accountColorIndicator);
@@ -184,14 +179,14 @@ public class ToolbarVO extends AbstractHeaderItem<ToolbarVO.ViewHolder> implemen
         }
 
         private void showToolbarPopup(View v) {
-            PopupMenu popupMenu = new PopupMenu(context, v);
+            PopupMenu popupMenu = new PopupMenu(v.getContext(), v);
             popupMenu.setOnMenuItemClickListener(this);
             popupMenu.inflate(R.menu.menu_add_in_contact_list);
             popupMenu.show();
         }
 
         private void showTitlePopup(View v) {
-            PopupMenu popupMenu = new PopupMenu(context, v);
+            PopupMenu popupMenu = new PopupMenu(v.getContext(), v);
             popupMenu.setOnMenuItemClickListener(this);
             popupMenu.inflate(R.menu.menu_chat_list);
             popupMenu.show();

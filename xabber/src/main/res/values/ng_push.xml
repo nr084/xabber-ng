@@ -1,0 +1,24 @@
+<resources>
+    <string name="ng_push_settings">UnifiedPush</string>
+    <string name="ng_push_distributor_off">Android push registration is off.</string>
+    <string name="ng_push_distributor_waiting">Waiting for the distributor to complete registration.</string>
+    <string name="ng_push_distributor_available">Android distributor registered.</string>
+    <string name="ng_push_distributor_failed">Android push registration failed or was revoked.</string>
+    <string name="ng_push_no_distributor">No UnifiedPush distributor is installed.</string>
+    <string name="ng_push_gateway_required">Message delivery also requires an XMPP push gateway.</string>
+    <string name="ng_push_choose_distributor">Choose distributor</string>
+    <string name="ng_push_disable">Disable</string>
+    <string name="ng_push_configure_gateway">Configure XMPP push gateway</string>
+    <string name="ng_push_remove_gateway">Remove XMPP push gateway</string>
+    <string name="ng_push_gateway_jid">Push service XMPP address</string>
+    <string name="ng_push_gateway_node">Push node</string>
+    <string name="ng_push_gateway_secret">Publish secret (if required)</string>
+    <string name="ng_push_gateway_added">The XMPP server accepted the push registration.</string>
+    <string name="ng_push_gateway_removed">The XMPP server revoked the push registration.</string>
+    <string name="ng_push_gateway_unsupported">This XMPP server does not support XEP-0357.</string>
+    <string name="ng_push_gateway_invalid_jid">Enter a valid XMPP service address.</string>
+    <string name="ng_push_gateway_failed">Could not change the push registration. Check the gateway settings and try again.</string>
+    <string name="ng_push_copy_endpoint">Copy delivery address</string>
+    <string name="ng_push_gateway_endpoint_changed">The delivery address changed or is unavailable. Update the gateway, revoke the XMPP push registration and register the node again.</string>
+    <string name="ng_push_distributor_unavailable">The selected Android distributor is unavailable.</string>
+</resources>

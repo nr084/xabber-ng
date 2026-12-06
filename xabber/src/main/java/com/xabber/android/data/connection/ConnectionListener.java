@@ -59,14 +59,18 @@ class ConnectionListener implements org.jivesoftware.smack.ConnectionListener, o
         }
         LogManager.i(getLogTag(), "authenticated. resumed: " + resumed);
         connectionItem.updateState(ConnectionState.connected);
+        com.xabber.android.data.extension.csi.ClientStateManager.onAuthenticated(connectionItem.getConnection());
 
         // A resumed stream retains its server-side carbons, presence and MUC state.
         if (!resumed) {
+        com.xabber.android.data.call.ArchivedIncomingCalls.restoreAfterPush(connectionItem.getAccount(), connection);
         CarbonManager.getInstance().onAuthorized(connectionItem);
         BlockingManager.getInstance().onAuthorized(connectionItem);
         HttpFileUploadManager.getInstance().onAuthorized(connectionItem);
         PresenceManager.getInstance().onAuthorized(connectionItem);
         BookmarksManager.getInstance().onAuthorized(connectionItem.getAccount());
+        com.xabber.android.data.extension.chat_markers.DisplayedSynchronization.restore(
+                connectionItem.getAccount(), connection);
         }
 
         Application.getInstance().runOnUiThread(new Runnable() {

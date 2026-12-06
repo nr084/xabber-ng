@@ -1,0 +1,70 @@
+import java.util.zip.ZipFile
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.Opcodes
+import org.objectweb.asm.commons.ClassRemapper
+import org.objectweb.asm.commons.Remapper
+
+buildscript {
+    repositories { mavenCentral() }
+    dependencies { classpath 'org.ow2.asm:asm-commons:9.11.1' }
+}
+
+// Signal 2.6.2 needs Protobuf 2.5.0. Keep it private to Signal so UnifiedPush
+// and Tink can use their own Protobuf runtime in the same process.
+def legacyOmemo = configurations.create('legacyOmemo') {
+    canBeConsumed = false
+    transitive = false
+}
+
+def isolatedJar = layout.buildDirectory.file('generated/legacy-omemo/legacy-omemo.jar')
+def isolateLegacyOmemo = tasks.register('isolateLegacyOmemo') {
+    inputs.files(legacyOmemo).withPropertyName('legacyOmemo').withNormalizer(ClasspathNormalizer)
+    outputs.file(isolatedJar)
+    doLast {
+        def prefix = 'com/google/protobuf/'
+        def privatePrefix = 'com/xabber/thirdparty/legacy/protobuf/'
+        def remapper = new Remapper(Opcodes.ASM9) {
+            @Override
+            String map(String name) {
+                name.startsWith(prefix) ? privatePrefix + name.substring(prefix.length()) : name
+            }
+        }
+        def output = isolatedJar.get().asFile
+        output.parentFile.mkdirs()
+        new ZipOutputStream(output.newOutputStream()).withCloseable { jar ->
+            legacyOmemo.files.sort { it.name }.each { source ->
+                new ZipFile(source).withCloseable { archive ->
+                    archive.entries().toList().findAll { !it.directory }.sort { it.name }.each { entry ->
+                        byte[] bytes = archive.getInputStream(entry).withCloseable { it.bytes }
+                        String name = entry.name
+                        if (name.endsWith('.class')) {
+                            def reader = new ClassReader(bytes)
+                            def writer = new ClassWriter(0)
+                            reader.accept(new ClassRemapper(writer, remapper), 0)
+                            name = remapper.map(reader.className) + '.class'
+                            bytes = writer.toByteArray()
+                        } else if (name.startsWith('META-INF/')) {
+                            // Preserve original notices and metadata without colliding with other JARs.
+                            name = "META-INF/xabber-legacy-omemo/${source.name}/${name.substring(9)}"
+                        }
+                        def relocated = new ZipEntry(name)
+                        relocated.time = 0L
+                        jar.putNextEntry(relocated)
+                        jar.write(bytes)
+                        jar.closeEntry()
+                    }
+                }
+            }
+        }
+    }
+}
+
+dependencies {
+    add('legacyOmemo', 'org.whispersystems:signal-protocol-java:2.6.2')
+    add('legacyOmemo', 'com.google.protobuf:protobuf-java:2.5.0')
+    implementation 'org.whispersystems:curve25519-java:0.4.1'
+    implementation files(isolatedJar).builtBy(isolateLegacyOmemo)
+}

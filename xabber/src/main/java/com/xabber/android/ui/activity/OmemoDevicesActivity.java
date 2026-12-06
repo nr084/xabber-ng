@@ -68,7 +68,7 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         if(enabled)OmemoSessions.getInstance().beginRequire(account,user);
         worker.execute(()->{
             boolean saved;try{OmemoSessions.getInstance().setRequired(account,user,enabled);saved=true;}catch(Exception e){saved=false;}
-            final boolean ok=saved;show(()->{required.setEnabled(true);resetPolicy();if(!ok)status.setText(R.string.omemo_storage_error);else if(enabled)retryMessages();});
+            final boolean ok=saved;show(()->{required.setEnabled(true);resetPolicy();if(!ok)status.setText(R.string.omemo_storage_error);else if(enabled)retryCurrentChat();});
         });
     }
     private void refresh(){
@@ -85,19 +85,44 @@ public final class OmemoDevicesActivity extends ManagedActivity {
                     addShareButton(own, "OMEMO 2\n" + account.getFullJid().asBareJid() + "\n" + groupedFingerprint(ownFingerprint));
                 });
             } catch(Exception e){show(()->devices.addView(text(getString(R.string.omemo_storage_error),14)));}
-            try{OmemoSessions.Snapshot snapshot=OmemoSessions.getInstance().devices(account,user);show(()->render(snapshot));}
-            catch(InterruptedException e){Thread.currentThread().interrupt();}
-            catch(Exception e){show(()->status.setText(R.string.omemo_refresh_error));}
+            if (!account.getFullJid().asBareJid().equals(user.getJid().asBareJid())) {
+                loadModernDevices(false);
+            }
+            if (!Thread.currentThread().isInterrupted()) loadModernDevices(true);
+            if (Thread.currentThread().isInterrupted()) return;
             try {
-                java.util.List<OmemoSessions.Device> modern = OmemoSessions.getInstance().modernDevices(account,user);
-                show(()->{
-                    devices.addView(text("OMEMO 2",18));
-                    renderDevices(modern);
-                    if(modern.isEmpty()) devices.addView(text(getString(R.string.omemo_no_devices),14));
-                });
-            } catch(InterruptedException e){Thread.currentThread().interrupt();}
-            catch(Exception e){show(()->devices.addView(text("OMEMO 2 · "+getString(R.string.omemo_refresh_error),14)));}
+                OmemoSessions.Snapshot snapshot = OmemoSessions.getInstance().devices(account, user);
+                show(() -> render(snapshot));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (Exception | LinkageError e) {
+                android.util.Log.w("OmemoDevices", "Legacy device refresh failed: " + e.getClass().getName());
+                show(() -> status.setText(R.string.omemo_legacy_refresh_error));
+            }
         });
+    }
+
+    private void loadModernDevices(boolean own) {
+        int heading = own ? R.string.omemo_modern_own_devices : R.string.omemo_modern_contact_devices;
+        try {
+            OmemoSessions sessions = OmemoSessions.getInstance();
+            java.util.List<OmemoSessions.Device> entries = own
+                    ? sessions.modernOwnDevices(account) : sessions.modernDevices(account, user);
+            show(() -> {
+                devices.addView(text(getString(heading), 18));
+                renderDevices(entries);
+                if (entries.isEmpty()) {
+                    devices.addView(text(getString(own ? R.string.omemo_no_own_devices : R.string.omemo_no_devices), 14));
+                }
+            });
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            show(() -> {
+                devices.addView(text(getString(heading), 18));
+                devices.addView(text(getString(R.string.omemo_refresh_error), 14));
+            });
+        }
     }
     private void render(OmemoSessions.Snapshot snapshot){
         status.setText(getString(R.string.omemo_device_count,snapshot.devices.size()));
@@ -155,12 +180,30 @@ public final class OmemoDevicesActivity extends ManagedActivity {
                 .setNegativeButton(android.R.string.cancel,null).setPositiveButton(trust?R.string.omemo_verified:R.string.omemo_remove_trust,(d,w)->{
                     status.setText(R.string.omemo_loading);
                     worker.execute(()->{
-                        try{OmemoSessions.getInstance().setTrust(account,device,trust);show(()->{refresh();if(trust)retryMessages();});}
+                        try {
+                            OmemoSessions.getInstance().setTrust(account, device, trust);
+                            if (trust) retryMessages(device);
+                            show(this::refresh);
+                        }
                         catch(Exception e){show(()->status.setText(R.string.omemo_trust_error));}
                     });
                 }).show();
     }
-    private void retryMessages(){AbstractChat chat=MessageManager.getInstance().getChat(account,user);if(chat!=null)chat.sendMessages();}
+    private void retryCurrentChat() {
+        AbstractChat chat = MessageManager.getInstance().getChat(account, user);
+        if (chat != null) chat.sendMessages();
+    }
+
+    private void retryMessages(OmemoSessions.Device device) {
+        var owner = device.address.getJid();
+        boolean ownDevice = account.getFullJid().asBareJid().equals(owner);
+        for (AbstractChat chat : MessageManager.getInstance().getChats(account)) {
+            if (OmemoSessions.getInstance().isRequired(account, chat.getUser())
+                    && (ownDevice || chat.getUser().getBareJid().equals(owner))) {
+                chat.sendMessages();
+            }
+        }
+    }
     private void show(Runnable action){runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())action.run();});}
     @Override protected void onDestroy(){worker.shutdownNow();super.onDestroy();}
 }

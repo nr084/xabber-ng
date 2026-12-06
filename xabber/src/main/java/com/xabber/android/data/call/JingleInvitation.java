@@ -4,6 +4,7 @@ import java.util.UUID;
 import org.jivesoftware.smack.packet.Message;
 import org.jivesoftware.smack.packet.ExtensionElement;
 import org.jivesoftware.smack.packet.StandardExtensionElement;
+import org.jivesoftware.smackx.delay.packet.DelayInformation;
 import org.jivesoftware.smackx.hints.element.StoreHint;
 import org.jxmpp.jid.EntityBareJid;
 import org.jxmpp.jid.FullJid;
@@ -13,6 +14,8 @@ import org.jxmpp.jid.Jid;
 public final class JingleInvitation {
     public static final String NAMESPACE = "urn:xmpp:jingle-message:0";
     public static final String RTP = "urn:xmpp:jingle:apps:rtp:1";
+    static final long RING_TIMEOUT_MS = 60_000;
+    private static final long ALLOWED_CLOCK_SKEW_MS = 5_000;
 
     private JingleInvitation() {}
 
@@ -47,6 +50,20 @@ public final class JingleInvitation {
             video |= "video".equals(media);
         }
         return audio || video ? new Incoming(message.getFrom().asEntityFullJidIfPossible(), id, audio, video) : null;
+    }
+
+    static long remainingRingTime(Message message, long now) {
+        ExtensionElement delay = message.getExtension("delay", "urn:xmpp:delay");
+        if (delay == null) delay = message.getExtension("x", "jabber:x:delay");
+        if (delay == null) return RING_TIMEOUT_MS;
+        if (!(delay instanceof DelayInformation)) return 0;
+        return remainingRingTime(((DelayInformation) delay).getStamp(), now);
+    }
+
+    static long remainingRingTime(java.util.Date delayedAt, long now) {
+        if (delayedAt == null || delayedAt.getTime() < now - RING_TIMEOUT_MS
+                || delayedAt.getTime() > now + ALLOWED_CLOCK_SKEW_MS) return 0;
+        return RING_TIMEOUT_MS - Math.max(0, now - delayedAt.getTime());
     }
 
     public static Message propose(EntityBareJid contact, boolean audio, boolean video) {

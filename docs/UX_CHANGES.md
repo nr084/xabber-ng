@@ -2,12 +2,17 @@
 
 ## Identity
 
-The visible app name is `Xabber-NG`. The launcher icon is new native Android
-vector artwork: a white globe bulb with vermilion continents and a wide four-band silver-gray base over a dark navy tile, based on the visual identity of the original Xabber bulb. It has adaptive
-and round variants for Android 8+, plus a separate monochrome foreground for
-Android 13+ themed icons. The 108-unit adaptive foreground stays inside the safe
-region. SVG design sources are in `artwork/` and an illustrative icon sheet is
-in `docs/assets/icon-preview.svg`.
+The visible app name is `Xabber-NG`. The hand-drawn vector follows the proportions
+of the original Xabber lightbulb. It has shaded white glass, red coastlines
+centred on Africa and Europe, and a wide silver screw base with four bands.
+The Android launcher uses the mark over a dark navy tile with adaptive and
+round variants. Android 13+ themed icons use the same silhouette with open
+continents and separated screw threads. The 24 dp notification icon keeps the
+largest cutouts for readability in the status bar.
+The app and website share the transparent mark. The SVG sources are in
+`artwork/` and the variant sheet is in `docs/assets/icon-preview.svg`.
+
+Visual reference: [the original Xabber Android project](https://github.com/redsolution/xabber-android).
 
 The legacy `xabber_logo_80dp` resource name is retained for code compatibility;
 an `anydpi` vector supplies the new mark to loading screens, empty states,

@@ -228,6 +228,11 @@ public class RoomChat extends AbstractChat {
         if (stanza instanceof Message) {
             final Message message = (Message) stanza;
 
+            if (message.hasExtension("retract", com.xabber.android.data.message.MessageRetraction.RETRACT)) {
+                if (!isCarbons) receiveModeration(message);
+                return true;
+            }
+
             if (message.getType() == Message.Type.error) {
                 UserJid invite = invites.remove(message.getStanzaId());
                 if (invite != null) {
@@ -248,6 +253,7 @@ public class RoomChat extends AbstractChat {
                     return true;
             }
             String text = HttpFileUploadManager.bodyIncludingFileMessages(message);
+            if (text == null) text = com.xabber.android.data.call.ConferenceInvitation.displayText(message);
             final String subject = message.getSubject();
             if (text == null && subject == null) {
                 return true;
@@ -375,6 +381,85 @@ public class RoomChat extends AbstractChat {
         return true;
     }
 
+    public boolean canModerate(MessageItem item) {
+        Occupant own = occupants.get(nickname);
+        return own != null && own.getRole() == org.jivesoftware.smackx.muc.MUCRole.moderator
+                && item.isFromMUC() && !item.isRetracted() && item.getOriginalStanza() != null
+                && !item.isEncrypted() && !item.haveAttachments() && !item.haveForwardedMessages();
+    }
+
+    public void moderate(MessageItem item, java.util.function.Consumer<Boolean> done) {
+        if (!canModerate(item)) { done.accept(false); return; }
+        EntityBareJid room = getRoom();
+        String originalXml = item.getOriginalStanza();
+        Application.getInstance().runInBackgroundUserRequest(() -> {
+            boolean accepted = false;
+            try {
+                Message original = org.jivesoftware.smack.util.PacketParserUtils.parseStanza(originalXml);
+                var accountItem = com.xabber.android.data.account.AccountManager.getInstance().getAccount(account);
+                var connection = accountItem == null ? null : accountItem.getConnection();
+                String id = com.xabber.xmpp.sid.UniqStanzaHelper.getStanzaId(original);
+                if (room != null && original.getFrom() != null && room.equals(original.getFrom().asBareJid())
+                        && id != null && !id.isEmpty() && connection != null && connection.isAuthenticated()) {
+                    var disco = org.jivesoftware.smackx.disco.ServiceDiscoveryManager.getInstanceFor(connection);
+                    if (disco.supportsFeature(room, com.xabber.android.data.message.MessageRetraction.MODERATE)
+                            && disco.supportsFeature(room, org.jivesoftware.smackx.sid.element.StanzaIdElement.NAMESPACE)) {
+                        connection.createStanzaCollectorAndSend(
+                                com.xabber.android.data.message.MessageRetraction.moderate(room, id)).nextResultOrThrow();
+                        accepted = true;
+                    }
+                }
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            } catch (Exception unavailable) {
+                // The server can reject the request if our role changed or moderation is unavailable.
+            }
+            boolean result = accepted;
+            Application.getInstance().runOnUiThread(() -> done.accept(result));
+        });
+    }
+
+    public void receiveModeration(Message message) {
+        EntityBareJid room = getRoom();
+        String id = com.xabber.android.data.message.MessageRetraction.targetId(message);
+        if (room == null || id == null || !room.equals(message.getFrom())
+                || message.getType() != Message.Type.groupchat) return;
+        Application.getInstance().runInBackgroundUserRequest(() -> {
+            var item = com.xabber.android.data.account.AccountManager.getInstance().getAccount(account);
+            var connection = item == null ? null : item.getConnection();
+            if (connection == null || !connection.isAuthenticated()) return;
+            try {
+                if (!org.jivesoftware.smackx.disco.ServiceDiscoveryManager.getInstanceFor(connection)
+                        .supportsFeature(room, org.jivesoftware.smackx.sid.element.StanzaIdElement.NAMESPACE)) return;
+                Application.getInstance().runOnUiThread(() -> applyModeration(message, room, id));
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            } catch (Exception unavailable) {
+                // Ignore room IDs when their origin cannot be verified.
+            }
+        });
+    }
+
+    private void applyModeration(Message moderation, EntityBareJid room, String id) {
+        Realm realm = MessageDatabaseManager.getInstance().getRealmUiThread();
+        MessageItem item = realm.where(MessageItem.class)
+                .equalTo(MessageItem.Fields.ACCOUNT, account.toString())
+                .equalTo(MessageItem.Fields.USER, user.toString())
+                .equalTo(MessageItem.Fields.STANZA_ID, id)
+                .findFirst();
+        if (item == null || item.isEncrypted() || item.haveAttachments()
+                || item.haveForwardedMessages() || item.getOriginalStanza() == null) return;
+        try {
+            Message original = org.jivesoftware.smack.util.PacketParserUtils.parseStanza(item.getOriginalStanza());
+            if (!com.xabber.android.data.message.MessageRetraction.matchesRoomModeration(moderation, original, room)) return;
+        } catch (Exception malformed) {
+            return;
+        }
+        realm.executeTransaction(db -> item.retractText());
+        org.greenrobot.eventbus.EventBus.getDefault().post(
+                new com.xabber.android.data.message.MessageUpdateEvent(account, user));
+    }
+
     @Override
     protected String parseInnerMessage(boolean ui, Message message, Date timestamp, String parentMessageId) {
         if (message.getType() == Message.Type.error) return null;
@@ -382,6 +467,7 @@ public class RoomChat extends AbstractChat {
         final org.jxmpp.jid.Jid from = message.getFrom();
         final Resourcepart resource = from.getResourceOrNull();
         String text = message.getBody();
+        if (text == null) text = com.xabber.android.data.call.ConferenceInvitation.displayText(message);
         final String subject = message.getSubject();
 
         if (text == null) return null;

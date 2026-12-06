@@ -77,7 +77,17 @@ func TestExchangeAcrossReopenedSnapshots(t *testing.T) {
 		from := turn % 2
 		to := 1 - from
 		body := fmt.Sprintf("Привет <&> 🌍 %d", turn)
-		wire, err := EncryptText(stores[from], directory, accounts[from], accounts[to], body)
+		const source = "<s:file-sharing xmlns:s='urn:xmpp:sfs:0' xmlns:e='urn:xmpp:esfs:0'><s:sources><e:encrypted><e:key>test-only-file-key</e:key></e:encrypted></s:sources></s:file-sharing>"
+		var wire string
+		var err error
+		if turn == 1 {
+			wire, err = EncryptFileSharing(stores[from], directory, accounts[from], accounts[to], body, source)
+			if strings.Contains(wire, "test-only-file-key") || strings.Contains(wire, "file-sharing") {
+				t.Fatal("attachment metadata leaked outside the encrypted payload")
+			}
+		} else {
+			wire, err = EncryptText(stores[from], directory, accounts[from], accounts[to], body)
+		}
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -92,9 +102,15 @@ func TestExchangeAcrossReopenedSnapshots(t *testing.T) {
 		if _, err := DecryptText(blocked, accounts[to], accounts[from], wire); !errors.Is(err, omemo.ErrBlockedDevice) || !bytes.Equal(before, blocked.data) {
 			t.Fatalf("blocked sender on turn %d: %v", turn, err)
 		}
-		decoded, err := DecryptText(stores[to], accounts[to], accounts[from], wire)
-		if err != nil || decoded != body {
+		decoded, err := DecryptContent(stores[to], accounts[to], accounts[from], wire)
+		if err != nil || decoded.Body != body {
 			t.Fatalf("decrypt turn %d: %v", turn, err)
+		}
+		if turn == 1 && !strings.Contains(decoded.FileSharingXML, `<key xmlns="urn:xmpp:esfs:0">test-only-file-key</key>`) {
+			t.Fatal("authenticated attachment metadata missing")
+		}
+		if turn != 1 && decoded.FileSharingXML != "" {
+			t.Fatal("unexpected attachment metadata in a text message")
 		}
 	}
 	// Reinstall with the same device ID and a fresh, correctly signed bundle.

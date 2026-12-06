@@ -128,9 +128,12 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
     public static final String REPLY_NAMESPACE = "urn:xmpp:reply:0";
 
     private MessageManager() {
-        org.jivesoftware.smack.XMPPConnectionRegistry.addConnectionCreationListener(connection ->
-                org.jivesoftware.smackx.disco.ServiceDiscoveryManager.getInstanceFor(connection)
-                        .addFeature(REPLY_NAMESPACE));
+        org.jivesoftware.smack.XMPPConnectionRegistry.addConnectionCreationListener(connection -> {
+            var discovery = org.jivesoftware.smackx.disco.ServiceDiscoveryManager.getInstanceFor(connection);
+            discovery.addFeature(REPLY_NAMESPACE);
+            discovery.addFeature(MessageCorrection.NAMESPACE);
+            discovery.addFeature(MessageRetraction.RETRACT);
+        });
         chats = new NestedMap<>();
 
         mucPrivateChatRequestProvider = new EntityNotificationProvider<>
@@ -306,15 +309,23 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
     }
 
     public String createFileMessage(AccountJid account, UserJid user, List<File> files) {
+        return createFileMessage(account, user, files, false);
+    }
+
+    public String createFileMessage(AccountJid account, UserJid user, List<File> files, boolean protectedUpload) {
         AbstractChat chat = getOrCreateChat(account, user);
         chat.openChat();
-        return chat.newFileMessage(files, null);
+        return chat.newFileMessage(files, null, protectedUpload);
     }
 
     public String createFileMessageFromUris(AccountJid account, UserJid user, List<Uri> uris) {
+        return createFileMessageFromUris(account, user, uris, false);
+    }
+
+    public String createFileMessageFromUris(AccountJid account, UserJid user, List<Uri> uris, boolean protectedUpload) {
         AbstractChat chat = getOrCreateChat(account, user);
         chat.openChat();
-        return chat.newFileMessage(null, uris);
+        return chat.newFileMessage(null, uris, protectedUpload);
     }
 
     public void updateFileMessage(AccountJid account, UserJid user, final String messageId,
@@ -360,6 +371,34 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
         });
 
         realm.close();
+        chat.sendMessages();
+    }
+
+    public void completeProtectedFileMessage(AccountJid account, UserJid user, String messageId,
+            com.xabber.android.data.extension.httpfileupload.ProtectedAttachmentMetadata.Upload upload,
+            String downloadUrl) throws java.io.IOException {
+        AbstractChat chat = getChat(account, user);
+        if (chat == null) throw new java.io.IOException("Missing attachment chat");
+        try (Realm realm = MessageDatabaseManager.getInstance().getNewBackgroundRealm()) {
+            MessageItem item = realm.where(MessageItem.class).equalTo(MessageItem.Fields.UNIQUE_ID, messageId)
+                    .equalTo(MessageItem.Fields.ACCOUNT, account.toString())
+                    .equalTo(MessageItem.Fields.USER, user.toString())
+                    .findFirst();
+            if (item == null || item.isIncoming() || item.getAttachments().size() != 1) {
+                throw new java.io.IOException("Missing protected attachment message");
+            }
+            Attachment attachment = item.getAttachments().first();
+            byte[] sealed = upload.seal(attachment, downloadUrl);
+            realm.executeTransaction(db -> {
+                attachment.setProtectedSource(sealed);
+                attachment.setFileUrl(null);
+                item.setOmemoRequired(true);
+                item.setInProgress(false);
+                item.setSent(false);
+                item.setError(false);
+                item.setErrorDescription(null);
+            });
+        }
         chat.sendMessages();
     }
 

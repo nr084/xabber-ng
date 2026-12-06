@@ -803,7 +803,13 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
     }
 
     @Override
-    public void onVCardReceived() {}
+    public void onVCardReceived() {
+        runOnUiThread(() -> {
+            if (!isFinishing() && !isDestroyed() && contactTitleView != null) {
+                updateToolbar();
+            }
+        });
+    }
 
     @Override
     public void registerVCardFragment(ContactVcardViewerFragment fragment) {
@@ -911,6 +917,62 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
         }
     }
 
+    private void shareConference() {
+        org.jxmpp.jid.EntityBareJid room = user.getBareJid().asEntityBareJidIfPossible();
+        if (room == null) return;
+        android.widget.EditText address = new android.widget.EditText(this);
+        address.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        address.setHint(R.string.ng_conference_url);
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.ng_share_conference)
+                .setView(address)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.ng_send_conference, null)
+                .create();
+        dialog.show();
+        AccountJid sender = account;
+        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            try {
+                java.net.URI uri = java.net.URI.create(address.getText().toString().trim());
+                org.jivesoftware.smack.packet.Message invitation =
+                        com.xabber.android.data.call.ConferenceInvitation.create(room, uri, true);
+                view.setEnabled(false);
+                Application.getInstance().runInBackgroundUserRequest(() -> {
+                    int error = R.string.CONNECTION_FAILED;
+                    try {
+                        var item = com.xabber.android.data.account.AccountManager.getInstance().getAccount(sender);
+                        var connection = item == null ? null : item.getConnection();
+                        if (connection != null && connection.isAuthenticated() && dialog.isShowing()) {
+                            if (org.jivesoftware.smackx.disco.ServiceDiscoveryManager.getInstanceFor(connection)
+                                    .supportsFeature(room, org.jivesoftware.smackx.sid.element.StanzaIdElement.NAMESPACE)) {
+                                if (!dialog.isShowing()) return;
+                                com.xabber.android.data.connection.StanzaSender.sendStanza(sender, invitation);
+                                error = 0;
+                            } else {
+                                error = R.string.ng_conference_room_unsupported;
+                            }
+                        }
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                    } catch (Exception unavailable) {
+                        // Keep the address available so the user can retry.
+                    }
+                    int result = error;
+                    runOnUiThread(() -> {
+                        if (!dialog.isShowing()) return;
+                        if (result == 0) dialog.dismiss();
+                        else {
+                            address.setError(getString(result));
+                            view.setEnabled(true);
+                        }
+                    });
+                });
+            } catch (IllegalArgumentException invalid) {
+                address.setError(getString(R.string.ng_conference_invalid));
+            }
+        });
+    }
+
     private void startCallWithPermissions(boolean video) {
         java.util.List<String> missing = new java.util.ArrayList<>();
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED)
@@ -947,6 +1009,10 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
     public boolean onMenuItemClick(MenuItem item) {
         AbstractChat abstractChat = MessageManager.getInstance().getChat(account, user);
 
+        if (item.getItemId() == R.id.action_share_conference && abstractChat instanceof RoomChat) {
+            shareConference();
+            return true;
+        }
         if (item.getItemId() == R.id.action_audio_call || item.getItemId() == R.id.action_video_call) {
             if (abstractChat instanceof RegularChat && !abstractChat.isPrivateMucChat()) {
                 startCallWithPermissions(item.getItemId() == R.id.action_video_call);

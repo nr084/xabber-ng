@@ -369,7 +369,7 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
 
             // Remove empty groups, sort and apply structure.
             items.clear();
-            items.add(new ToolbarVO(Application.getInstance().getApplicationContext(), this, currentChatsState));
+            items.add(new ToolbarVO(this, currentChatsState));
 
             if (hasVisibleContacts) {
 

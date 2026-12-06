@@ -39,6 +39,8 @@
 <string-array name="ng_transfer_labels"><item>Через XMPP-провайдера</item><item>Спрашивать перед каждой загрузкой</item><item>Запретить загрузку файлов</item></string-array>
     <string name="ng_transfer_confirmation">Загрузить файл в хранилище XMPP-провайдера и отправить ссылку в чат?</string>
     <string name="ng_transfer_method">Способ отправки файлов</string>
+    <string name="ng_transfer_choose">Загрузите файл в хранилище провайдера или отправьте его напрямую на устройство собеседника.</string>
+    <string name="ng_transfer_provider">Через провайдера</string>
     <string name="ng_transfer_send">Отправить</string>
     <string name="ng_transfer_disabled">Загрузка файлов выключена в настройках чата.</string>
     <string name="ng_upload_encrypted">Зашифрованные вложения пока недоступны. Файл остался на устройстве.</string>
@@ -48,6 +50,7 @@
     <string name="ng_upload_cancelled">Загрузка отменена.</string>
     <string name="ng_upload_server_limit">Сервис загрузки принимает файлы размером до %1$s. Выберите файл поменьше.</string>
     <string name="ng_upload_attachment_failed">Не удалось безопасно загрузить вложение. Проверьте подключение и доступность сервиса загрузки.</string>
+    <string name="ng_protected_attachment_download_failed">Не удалось скачать или проверить зашифрованное вложение.</string>
     <string name="ng_record_voice">Записать голосовое сообщение</string>
     <string name="ng_recording_voice">Идёт запись голоса…</string>
     <string name="ng_send_voice">Отправить запись</string>
@@ -104,8 +107,22 @@
     <string name="ng_camera_on">Включить видео</string>
     <string name="ng_camera_switch">Сменить камеру</string>
     <string name="ng_camera_error">Не удалось изменить режим камеры.</string>
-    <string name="ng_notification_sender">Показывать в всплывающих окнах:</string>
+    <string name="ng_notification_sender">Показывать в всплывающих окнах</string>
     <string-array name="ng_notification_sender_labels"><item>Имя контакта</item><item>XMPP-адрес (JID)</item><item>Имя и адрес</item></string-array>
     <string name="ng_update_download_again">Загруженный APK уже недоступен. Проверьте обновления, чтобы скачать его снова.</string>
     <string name="ng_update_permission_denied">Разрешение на установку не выдано. Вы можете повторить попытку с этого экрана.</string>
+    <string name="ng_update_cancelled">Установка отменена. Чтобы повторить попытку, проверьте обновления ещё раз.</string>
+    <string name="ng_update_install_failed">Android не установил обновление. Чтобы повторить попытку, проверьте обновления ещё раз.</string>
+    <string name="ng_direct_transfer">Напрямую через XMPP</string>
+    <string name="ng_direct_transfer_confirmation">Отправить файл на устройство собеседника через XMPP? При такой передаче сквозного шифрования нет, и провайдер может прочитать файл.</string>
+    <string name="ng_direct_transfer_no_peer">Нет доступных устройств, поддерживающих этот способ передачи.</string>
+    <string name="ng_direct_transfer_failed">Передача прервана. Часть выбранных файлов могла дойти до получателя.</string>
+    <string name="ng_direct_transfer_complete">Передача завершена.</string>
+    <string name="ng_direct_receive">Входящий файл</string>
+    <string name="ng_direct_receive_confirmation">%1$s предлагает файл %2$s (%3$d байт) через XMPP без сквозного шифрования.</string>
+    <string name="ng_direct_receive_accept">Принять файл</string>
+    <string name="ng_direct_receive_complete">Файл получен</string>
+    <string name="ng_direct_receive_share">Поделиться файлом</string>
+    <string name="ng_direct_receive_failed">Не удалось принять файл или поделиться им.</string>
+    <string name="ng_direct_receive_channel">Входящие файлы</string>
 </resources>

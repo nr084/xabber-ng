@@ -179,6 +179,11 @@ public class RegularChat extends AbstractChat {
             if (OmemoSessions.containsEncrypted(message)) return true;
             if (message.getType() == Message.Type.error)
                 return true;
+            if (message.hasExtension("retract", MessageRetraction.RETRACT)
+                    && !isCarbons && !isPrivateMucChat() && !isGroupchat) {
+                applyIncomingRetraction(message);
+                return true;
+            }
             if (message.getType() == Message.Type.chat && MessageReactions.receive(account, user, message, false))
                 return true;
 
@@ -248,6 +253,12 @@ public class RegularChat extends AbstractChat {
             text = bodies.first;
             String markupText = bodies.second;
 
+            if (!encrypted && !isCarbons && !isPrivateMucChat() && !isGroupchat
+                    && attachments.isEmpty() && (forwardIds == null || forwardIds.isEmpty())
+                    && applyIncomingCorrection(message, text, markupText)) {
+                return true;
+            }
+
             // create message with file-attachments
             if (attachments.size() > 0)
                 createAndSaveFileMessage(true, uid, resource, text, markupText, null,
@@ -266,6 +277,52 @@ public class RegularChat extends AbstractChat {
             EventBus.getDefault().post(new NewIncomingMessageEvent(account, user));
         }
         return true;
+    }
+
+    private void applyIncomingRetraction(Message request) {
+        String packetId = MessageRetraction.targetId(request);
+        if (request.getFrom() == null || packetId == null) return;
+        var database = com.xabber.android.data.database.MessageDatabaseManager.getInstance();
+        boolean onMain = android.os.Looper.myLooper() == android.os.Looper.getMainLooper();
+        io.realm.Realm realm = onMain ? database.getRealmUiThread() : database.getNewBackgroundRealm();
+        try {
+            MessageItem item = realm.where(MessageItem.class)
+                    .equalTo(MessageItem.Fields.ACCOUNT, account.toString())
+                    .equalTo(MessageItem.Fields.USER, user.toString())
+                    .equalTo(MessageItem.Fields.PACKET_ID, packetId)
+                    .equalTo(MessageItem.Fields.INCOMING, true)
+                    .findFirst();
+            if (item == null || item.isEncrypted() || item.haveAttachments()
+                    || item.haveForwardedMessages() || item.getOriginalStanza() == null) return;
+            try {
+                Message original = org.jivesoftware.smack.util.PacketParserUtils.parseStanza(item.getOriginalStanza());
+                if (!MessageRetraction.matchesPrivateMessage(request, original)) return;
+            } catch (Exception malformed) {
+                return;
+            }
+            realm.executeTransaction(db -> item.retractText());
+            EventBus.getDefault().post(new MessageUpdateEvent(account, user));
+        } finally {
+            if (!onMain) realm.close();
+        }
+    }
+
+    private boolean applyIncomingCorrection(Message correction, String text, String markup) {
+        if (MessageCorrection.originalId(correction) == null) return false;
+        var database = com.xabber.android.data.database.MessageDatabaseManager.getInstance();
+        boolean onMain = android.os.Looper.myLooper() == android.os.Looper.getMainLooper();
+        io.realm.Realm realm = onMain ? database.getRealmUiThread() : database.getNewBackgroundRealm();
+        try {
+            DelayInformation delay = DelayInformation.from(correction);
+            long editedAt = delay == null ? System.currentTimeMillis() : delay.getStamp().getTime();
+            boolean[] applied = {false};
+            realm.executeTransaction(db -> applied[0] = MessageCorrection.applyToSavedIncoming(
+                    db, account, user, correction, text, markup, editedAt));
+            if (applied[0]) EventBus.getDefault().post(new MessageUpdateEvent(account, user));
+            return applied[0];
+        } finally {
+            if (!onMain) realm.close();
+        }
     }
 
     @Override

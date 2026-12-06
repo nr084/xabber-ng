@@ -32,17 +32,10 @@ public class RosterCacheManager {
         return realm.where(ContactRealm.class).findAll();
     }
 
-    public static void saveContact(AccountJid accountJid, Collection<RosterContact> contacts) {
+    public static void saveContacts(Collection<RosterContact> contacts) {
         Realm realm = MessageDatabaseManager.getInstance().getRealmUiThread();
 
         realm.beginTransaction();
-        if (contacts.size() > 1) {
-            RealmResults<ContactRealm> results = realm.where(ContactRealm.class)
-                    .equalTo(ContactRealm.Fields.ACCOUNT,
-                            accountJid.getFullJid().asBareJid().toString()).findAll();
-            results.deleteAllFromRealm();
-        }
-
         List<ContactRealm> newContacts = new ArrayList<>();
         for (RosterContact contact : contacts) {
             String account = contact.getAccount().getFullJid().asBareJid().toString();
@@ -64,7 +57,7 @@ public class RosterCacheManager {
             contactRealm.setGroups(groups);
             contactRealm.setAccount(account);
             contactRealm.setUser(user);
-            contactRealm.setName(contact.getName());
+            contactRealm.setName(contact.getRosterName());
             contactRealm.setAccountResource(contact.getAccount().getFullJid().getResourcepart().toString());
             newContacts.add(contactRealm);
         }

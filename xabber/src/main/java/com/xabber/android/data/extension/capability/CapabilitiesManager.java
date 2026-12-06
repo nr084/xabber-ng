@@ -22,6 +22,9 @@ import com.xabber.android.R;
 import com.xabber.android.data.Application;
 import com.xabber.android.data.account.AccountItem;
 import com.xabber.android.data.account.AccountManager;
+import com.xabber.android.data.call.JingleFingerprint;
+import com.xabber.android.data.call.JingleIceCandidate;
+import com.xabber.android.data.call.JingleInvitation;
 import com.xabber.android.data.entity.AccountJid;
 import com.xabber.android.data.log.LogManager;
 import com.xabber.android.data.roster.OnContactChangedListener;
@@ -30,10 +33,12 @@ import com.xabber.android.data.roster.RosterManager;
 
 import org.jivesoftware.smack.SmackException;
 import org.jivesoftware.smack.XMPPException;
+import org.jivesoftware.smack.XMPPConnectionRegistry;
 import org.jivesoftware.smack.packet.Presence;
 import org.jivesoftware.smackx.caps.EntityCapsManager;
 import org.jivesoftware.smackx.disco.ServiceDiscoveryManager;
 import org.jivesoftware.smackx.disco.packet.DiscoverInfo;
+import org.jivesoftware.smackx.jingle.element.Jingle;
 import org.jxmpp.jid.Jid;
 
 import java.util.ArrayList;
@@ -72,6 +77,17 @@ public class CapabilitiesManager {
         EntityCapsManager.setPersistentCache(new EntityCapsCache());
 
         setServiceDiscoveryClientIdentity(applicationContext);
+        XMPPConnectionRegistry.addConnectionCreationListener(connection -> {
+            var discovery = ServiceDiscoveryManager.getInstanceFor(connection);
+            discovery.addFeature(Jingle.NAMESPACE);
+            discovery.addFeature(JingleInvitation.NAMESPACE);
+            discovery.addFeature(JingleInvitation.RTP);
+            discovery.addFeature("urn:xmpp:jingle:apps:rtp:audio");
+            discovery.addFeature("urn:xmpp:jingle:apps:rtp:video");
+            discovery.addFeature(JingleIceCandidate.NAMESPACE);
+            discovery.addFeature(JingleFingerprint.NAMESPACE);
+            discovery.addFeature("urn:ietf:rfc:5576");
+        });
 
         discoverInfoCache = new ConcurrentHashMap<>();
         clientInfoCache = new ConcurrentHashMap<>();

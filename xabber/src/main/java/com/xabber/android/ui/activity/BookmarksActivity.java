@@ -25,6 +25,8 @@ import com.xabber.android.data.log.LogManager;
 import com.xabber.android.ui.adapter.BookmarkAdapter;
 import com.xabber.android.ui.color.BarPainter;
 
+import org.greenrobot.eventbus.Subscribe;
+import org.greenrobot.eventbus.ThreadMode;
 import org.jivesoftware.smack.SmackException;
 import org.jivesoftware.smack.XMPPException;
 import org.jivesoftware.smackx.bookmarks.BookmarkedConference;
@@ -47,6 +49,7 @@ public class BookmarksActivity extends ManagedActivity implements Toolbar.OnMenu
     private View progressBar;
     private TextView tvNotSupport;
     private int previousSize;
+    private int bookmarkRequest;
     private Toolbar toolbar;
     private BarPainter barPainter;
 
@@ -123,7 +126,13 @@ public class BookmarksActivity extends ManagedActivity implements Toolbar.OnMenu
         return true;
     }
 
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    public void onBookmarksChanged(BookmarksManager.BookmarksChanged event) {
+        if (accountItem != null && accountItem.getAccount().equals(event.account())) requestBookmarks(false);
+    }
+
     private void requestBookmarks(final boolean cleanCache) {
+        final int request = ++bookmarkRequest;
         progressBar.setVisibility(View.VISIBLE);
         tvNotSupport.setVisibility(View.GONE);
 
@@ -142,7 +151,7 @@ public class BookmarksActivity extends ManagedActivity implements Toolbar.OnMenu
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            showNotSupported();
+                            if (request == bookmarkRequest && !isDestroyed() && !isFinishing()) showNotSupported();
                         }
                     });
                 } else {
@@ -150,6 +159,7 @@ public class BookmarksActivity extends ManagedActivity implements Toolbar.OnMenu
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
+                            if (request != bookmarkRequest || isDestroyed() || isFinishing()) return;
                             progressBar.setVisibility(View.GONE);
                             bookmarksAdapter.setItems(bookmarks);
                         }

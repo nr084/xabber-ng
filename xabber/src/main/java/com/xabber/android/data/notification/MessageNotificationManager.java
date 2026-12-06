@@ -4,6 +4,7 @@ import android.app.NotificationManager;
 import android.content.Context;
 import android.os.Build;
 import android.os.Handler;
+import android.os.Looper;
 
 import com.xabber.android.R;
 import com.xabber.android.data.Application;
@@ -27,6 +28,7 @@ import com.xabber.android.data.roster.RosterManager;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
 
@@ -37,6 +39,7 @@ import io.realm.RealmResults;
 public class MessageNotificationManager implements OnLoadListener {
 
     private final static int MESSAGE_BUNDLE_NOTIFICATION_ID = 2;
+    private static final long NOTIFICATION_INTERVAL_MS = 300;
     private final Application context;
     private final NotificationManager notificationManager;
     private final MessageNotificationCreator creator;
@@ -45,6 +48,11 @@ public class MessageNotificationManager implements OnLoadListener {
     private Message lastMessage = null;
     private HashMap<Integer, Action> delayedActions = new HashMap<>();
     private long lastNotificationTime = 0;
+    private final Handler notificationHandler = new Handler(Looper.getMainLooper());
+    private final LinkedHashMap<Chat, Boolean> pendingNotifications = new LinkedHashMap<>();
+    private boolean notificationScheduled;
+    private boolean bundleDirty;
+    private int nextChatNotificationId = (int) System.currentTimeMillis();
 
     private MessageNotificationManager() {
         context = Application.getInstance();
@@ -63,6 +71,12 @@ public class MessageNotificationManager implements OnLoadListener {
             NotificationChannelUtils.createMessageChannel(notificationManager,
                     NotificationChannelUtils.ChannelType.attention,
                     null, null, null);
+            NotificationChannelUtils.restoreSavedMessageSound(notificationManager,
+                    NotificationChannelUtils.ChannelType.privateChat, R.string.events_sound_key,
+                    com.xabber.android.data.SettingsManager.eventsSound());
+            NotificationChannelUtils.restoreSavedMessageSound(notificationManager,
+                    NotificationChannelUtils.ChannelType.groupChat, R.string.events_sound_muc_key,
+                    com.xabber.android.data.SettingsManager.eventsSoundMuc());
         }
 
     }
@@ -123,16 +137,22 @@ public class MessageNotificationManager implements OnLoadListener {
 
     public void onNewMessage(MessageItem messageItem) {
         boolean isMUC = messageItem.isFromMUC();
-        String chatTitle = RosterManager.getInstance().getBestContact(messageItem.getAccount(), messageItem.getUser()).getName();
-        String author = isMUC ? messageItem.getResource().toString() : chatTitle;
-        Chat chat = getChat(messageItem.getAccount(), messageItem.getUser());
-        if (chat == null) {
-            chat = new Chat(messageItem.getAccount(), messageItem.getUser(),
-                    getNextChatNotificationId(), chatTitle, isMUC);
-            chats.add(chat);
-        }
-        addMessage(chat, author, getNotificationText(messageItem), true);
-        saveNotifChatToRealm(chat);
+        AccountJid account = messageItem.getAccount();
+        UserJid user = messageItem.getUser();
+        String roomAuthor = isMUC ? messageItem.getResource().toString() : null;
+        String text = getNotificationText(messageItem);
+        Runnable receive = () -> {
+            String chatTitle = RosterManager.getInstance().getBestContact(account, user).getName();
+            Chat chat = getChat(account, user);
+            if (chat == null) {
+                chat = new Chat(account, user, getNextChatNotificationId(), chatTitle, isMUC);
+                chats.add(chat);
+            }
+            addMessage(chat, isMUC ? roomAuthor : chatTitle, text, true);
+            saveNotifChatToRealm(chat);
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) receive.run();
+        else notificationHandler.post(receive);
     }
 
     public void removeChatWithTimer(final AccountJid account, final UserJid user) {
@@ -256,7 +276,11 @@ public class MessageNotificationManager implements OnLoadListener {
         lastMessage = new Message(author, messageText, System.currentTimeMillis());
         notification.addMessage(lastMessage);
         notification.stopRemoveTimer();
-        addNotification(notification, alert);
+        pendingNotifications.merge(notification, alert, (pending, incoming) -> pending || incoming);
+        if (!notificationScheduled) {
+            notificationScheduled = true;
+            notificationHandler.postDelayed(this::postNextNotification, NOTIFICATION_INTERVAL_MS);
+        }
     }
 
     private Chat getChat(AccountJid account, UserJid user) {
@@ -275,20 +299,22 @@ public class MessageNotificationManager implements OnLoadListener {
         return null;
     }
 
-    private void addNotification(Chat chat, boolean alert) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            if (chats.size() > 1) creator.createBundleNotification(chats, true);
+    private void postNextNotification() {
+        pendingNotifications.keySet().removeIf(chat -> !chats.contains(chat));
+        if (!pendingNotifications.isEmpty()) {
+            var next = pendingNotifications.entrySet().iterator();
+            var update = next.next();
+            Chat chat = update.getKey();
+            boolean alert = update.getValue();
+            next.remove();
             creator.createNotification(chat, alert);
-        } else {
-            if (chats.size() > 1) {
-                if (chats.size() == 2) {
-                    notificationManager.cancel(chats.get(0).getNotificationId());
-                    notificationManager.cancel(chats.get(1).getNotificationId());
-                }
-                creator.createBundleNotification(chats, true);
-            }
-            else if (chats.size() > 0) creator.createNotification(chats.get(0), true);
+            bundleDirty = chats.size() > 1;
+            notificationHandler.postDelayed(this::postNextNotification, NOTIFICATION_INTERVAL_MS);
+            return;
         }
+        if (bundleDirty && chats.size() > 1) creator.createBundleNotification(chats, true);
+        bundleDirty = false;
+        notificationScheduled = false;
     }
 
     private void removeNotification(Chat chat) {
@@ -326,7 +352,13 @@ public class MessageNotificationManager implements OnLoadListener {
     }
 
     private int getNextChatNotificationId() {
-        return (int) System.currentTimeMillis();
+        int id;
+        do {
+            id = nextChatNotificationId++;
+        } while (id == MESSAGE_BUNDLE_NOTIFICATION_ID
+                || id == com.xabber.android.data.notification.NotificationManager.PERSISTENT_NOTIFICATION_ID
+                || getChat(id) != null);
+        return id;
     }
 
     private String getNotificationText(MessageItem message) {
@@ -409,6 +441,7 @@ public class MessageNotificationManager implements OnLoadListener {
     }
 
     private void saveNotifChatToRealm(final Chat chat) {
+        List<Message> snapshot = new ArrayList<>(chat.getMessages());
         Application.getInstance().runInBackgroundUserRequest(new Runnable() {
             @Override
             public void run() {
@@ -419,7 +452,7 @@ public class MessageNotificationManager implements OnLoadListener {
                 chatRealm.setNotificationID(chat.getNotificationId());
                 chatRealm.setGroupChat(chat.isGroupChat);
                 RealmList<NotifMessageRealm> messages = new RealmList<>();
-                for (Message message : chat.getMessages()) {
+                for (Message message : snapshot) {
                     messages.add(messageToRealm(message));
                 }
                 chatRealm.setMessages(messages);

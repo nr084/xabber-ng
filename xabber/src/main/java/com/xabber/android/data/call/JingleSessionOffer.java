@@ -35,6 +35,7 @@ public final class JingleSessionOffer {
             iq.addJingleContent(content);
         }
         Jingle result = iq.build();
+        JingleGrouping.fromSdp(result, parts[0], mids);
         result.setTo(peer);
         result.setType(IQ.Type.set);
         return result;
@@ -98,6 +99,7 @@ public final class JingleSessionOffer {
                     }
             }
         }
+        JingleRtpSources.fromSdp(lines, description);
         return JingleContent.getBuilder().setName(mid).setCreator(JingleContent.Creator.initiator).setSenders(senders)
                 .setDescription(new UnknownJingleContentDescription(description.build()))
                 .setTransport(new UnknownJingleContentTransport(transport.build())).build();

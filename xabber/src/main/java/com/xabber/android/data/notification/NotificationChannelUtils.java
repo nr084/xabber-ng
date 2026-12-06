@@ -78,15 +78,58 @@ public class NotificationChannelUtils {
         return createMessageChannel(notifManager, type, null, null, null);
     }
 
+    public static void applyMessageSound(NotificationManager manager, ChannelType type, Uri sound) {
+        NotificationChannel previous = getMessageChannel(manager, type);
+        if (previous != null && java.util.Objects.equals(previous.getSound(), sound)) return;
+        AudioAttributes attributes = previous == null ? null : previous.getAudioAttributes();
+        if (attributes == null) {
+            attributes = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build();
+        }
+        String oldId = getChannelID(type);
+        NotificationChannel channel = new NotificationChannel(updateChannelID(type), getNameByType(type),
+                previous == null ? NotificationManager.IMPORTANCE_HIGH : previous.getImportance());
+        channel.setDescription(getDescriptionByType(type));
+        if (previous != null) {
+            channel.setVibrationPattern(previous.getVibrationPattern());
+            channel.enableVibration(previous.shouldVibrate());
+            channel.enableLights(previous.shouldShowLights());
+            channel.setLightColor(previous.getLightColor());
+            channel.setShowBadge(previous.canShowBadge());
+            channel.setLockscreenVisibility(previous.getLockscreenVisibility());
+        }
+        channel.setSound(sound, attributes);
+        manager.createNotificationChannel(channel);
+        if (previous != null) manager.deleteNotificationChannel(oldId);
+    }
+
+    static void restoreSavedMessageSound(NotificationManager manager, ChannelType type, int preferenceKey,
+                                         Uri sound) {
+        android.content.Context context = Application.getInstance();
+        SharedPreferences preferences = context.getSharedPreferences(
+                com.xabber.android.data.SettingsManager.NOTIFICATION_PREFERENCES,
+                android.content.Context.MODE_PRIVATE);
+        if (!preferences.contains(context.getString(preferenceKey))) return;
+        NotificationChannel current = getMessageChannel(manager, type);
+        if (current == null || (Build.VERSION.SDK_INT >= 30 && current.hasUserSetSound())) return;
+        if (android.provider.Settings.System.DEFAULT_NOTIFICATION_URI.equals(current.getSound())) {
+            applyMessageSound(manager, type, sound);
+        }
+    }
+
     @RequiresApi(api = Build.VERSION_CODES.O)
     public static String updateMessageChannel(NotificationManager notifManager, ChannelType type,
                                               Uri newSound, long[] newVibro, AudioAttributes newAudioAttrs) {
 
         // settings
         NotificationChannel channel = getMessageChannel(notifManager, type);
-        Uri sound = (newSound != null) ? newSound : channel.getSound();
-        long[] vibro = (newVibro != null) ? newVibro : channel.getVibrationPattern();
-        AudioAttributes audioAttrs = (newAudioAttrs != null) ? newAudioAttrs : channel.getAudioAttributes();
+        Uri sound = newSound != null ? newSound : channel == null
+                ? android.provider.Settings.System.DEFAULT_NOTIFICATION_URI : channel.getSound();
+        long[] vibro = newVibro != null ? newVibro : channel == null ? null : channel.getVibrationPattern();
+        AudioAttributes audioAttrs = newAudioAttrs != null ? newAudioAttrs
+                : channel == null ? null : channel.getAudioAttributes();
+        if (audioAttrs == null) {
+            audioAttrs = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build();
+        }
 
         // delete old channel
         notifManager.deleteNotificationChannel(getChannelID(type));
@@ -105,7 +148,7 @@ public class NotificationChannelUtils {
                         android.app.NotificationManager.IMPORTANCE_HIGH);
         channel.setDescription(getDescriptionByType(type));
         if (vibro != null) channel.setVibrationPattern(vibro);
-        if (sound != null && audioAttrs != null) channel.setSound(sound, audioAttrs);
+        if (audioAttrs != null) channel.setSound(sound, audioAttrs);
         notifManager.createNotificationChannel(channel);
         return getChannelID(type);
     }

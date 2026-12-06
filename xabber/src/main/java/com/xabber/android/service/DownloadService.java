@@ -8,12 +8,16 @@ import androidx.annotation.Nullable;
 import com.xabber.android.data.database.MessageDatabaseManager;
 import com.xabber.android.data.database.messagerealm.Attachment;
 import com.xabber.android.data.entity.AccountJid;
+import com.xabber.android.data.extension.httpfileupload.ProtectedAttachmentMetadata;
 import com.xabber.android.utils.SecureHttpClient;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.GeneralSecurityException;
 
 import io.realm.Realm;
 import okhttp3.Call;
@@ -35,6 +39,7 @@ public class DownloadService extends ForegroundTransferService {
     public static final String KEY_FILE_NAME = "file_name";
     public static final String KEY_FILE_SIZE = "file_size";
     public static final String KEY_URL = "url";
+    public static final String KEY_PROTECTED = "protected";
     public static final String KEY_ERROR = "error";
 
     private ResultReceiver receiver;
@@ -54,6 +59,8 @@ public class DownloadService extends ForegroundTransferService {
         long expectedBytes = intent.getLongExtra(KEY_FILE_SIZE, 0);
         String url = intent.getStringExtra(KEY_URL);
         AccountJid account = intent.getParcelableExtra(KEY_ACCOUNT_JID);
+        boolean protectedRequest = intent.getBooleanExtra(KEY_PROTECTED, false);
+        Path ciphertext = null;
         File destination = null;
         boolean completed = false;
         try {
@@ -61,7 +68,9 @@ public class DownloadService extends ForegroundTransferService {
             if (expectedBytes > AttachmentStorage.MAX_ATTACHMENT_BYTES) {
                 throw new IOException("Attachment exceeds the 512 MiB download limit");
             }
-            HttpUrl address = TransferPolicy.secureUrl(url);
+            ProtectedAttachmentMetadata.Download protectedDownload = protectedRequest ? readProtectedDownload() : null;
+            HttpUrl address = protectedDownload == null ? TransferPolicy.secureUrl(url) : protectedDownload.url();
+            long maximum = protectedDownload == null ? AttachmentStorage.MAX_ATTACHMENT_BYTES : protectedDownload.maxDownloadBytes();
             OkHttpClient client = SecureHttpClient.getClient();
             if (client == null) throw new IOException("Cannot create a secure download connection");
             activeCall = client.newBuilder().followSslRedirects(false).build()
@@ -71,20 +80,27 @@ public class DownloadService extends ForegroundTransferService {
                 if (!response.isSuccessful()) throw new IOException("Download failed (HTTP " + response.code() + ")");
                 ResponseBody body = response.body();
                 if (body == null) throw new IOException("The download response is empty");
-                if (body.contentLength() > AttachmentStorage.MAX_ATTACHMENT_BYTES) {
+                if (body.contentLength() > maximum) {
                     throw new IOException("Attachment exceeds the 512 MiB download limit");
                 }
-                long total = body.contentLength() > 0 ? body.contentLength() : expectedBytes;
-                destination = AttachmentStorage.createFile(this, fileName);
+                long total = body.contentLength() > 0 ? body.contentLength() : protectedRequest ? 0 : expectedBytes;
+                File target;
+                if (protectedRequest) {
+                    ciphertext = Files.createTempFile(getCacheDir().toPath(), "esfs-download-", ".partial");
+                    target = ciphertext.toFile();
+                } else {
+                    destination = AttachmentStorage.createFile(this, fileName);
+                    target = destination;
+                }
                 long downloaded = 0;
                 int lastProgress = -1;
-                try (InputStream input = body.byteStream(); FileOutputStream output = new FileOutputStream(destination)) {
+                try (InputStream input = body.byteStream(); FileOutputStream output = new FileOutputStream(target)) {
                     byte[] buffer = new byte[32 * 1024];
                     int count;
                     while ((count = input.read(buffer)) != -1) {
                         if (cancelled || Thread.currentThread().isInterrupted()) throw new IOException("Download cancelled");
                         downloaded += count;
-                        if (downloaded > AttachmentStorage.MAX_ATTACHMENT_BYTES) {
+                        if (downloaded > maximum) {
                             throw new IOException("Attachment exceeds the 512 MiB download limit");
                         }
                         output.write(buffer, 0, count);
@@ -96,18 +112,36 @@ public class DownloadService extends ForegroundTransferService {
                     }
                     output.flush();
                 }
-                if (expectedBytes > 0 && downloaded != expectedBytes) {
+                if (protectedDownload != null) {
+                    destination = AttachmentStorage.createFile(this, fileName);
+                    protectedDownload.decrypt(ciphertext, destination.toPath(), getCacheDir().toPath());
+                } else if (expectedBytes > 0 && downloaded != expectedBytes) {
                     throw new IOException("Attachment length does not match the advertised file size");
                 }
+                if (cancelled || Thread.currentThread().isInterrupted()) throw new IOException("Download cancelled");
                 saveAttachmentPath(destination.getAbsolutePath());
                 completed = true;
                 publish(COMPLETE_CODE, new Bundle());
             }
-        } catch (IOException | RuntimeException exception) {
-            publishError(exception.getMessage());
+        } catch (IOException | GeneralSecurityException | RuntimeException exception) {
+            publishError(protectedRequest ? getString(com.xabber.android.R.string.ng_protected_attachment_download_failed)
+                    : exception.getMessage());
         } finally {
             activeCall = null;
+            if (ciphertext != null) ciphertext.toFile().delete();
             if (!completed && destination != null && destination.exists()) destination.delete();
+        }
+    }
+
+    private ProtectedAttachmentMetadata.Download readProtectedDownload() throws IOException {
+        try (Realm realm = MessageDatabaseManager.getInstance().getNewBackgroundRealm()) {
+            Attachment attachment = realm.where(Attachment.class)
+                    .equalTo(Attachment.Fields.UNIQUE_ID, attachmentId).findFirst();
+            if (attachment != null) {
+                var download = ProtectedAttachmentMetadata.prepareDownload(attachment);
+                if (download != null) return download;
+            }
+            throw new IOException("Missing protected attachment metadata");
         }
     }
 

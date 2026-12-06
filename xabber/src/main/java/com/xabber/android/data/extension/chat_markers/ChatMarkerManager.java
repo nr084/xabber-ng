@@ -102,6 +102,11 @@ public class ChatMarkerManager implements OnPacketListener {
     }
 
     public void sendDisplayed(MessageItem messageItem) {
+        if (!messageItem.isIncoming()) return;
+        if (messageItem.isFromMUC()) {
+            sendRoomDisplayed(messageItem);
+            return;
+        }
         String packetId = messageItem.getPacketId();
         if (packetId == null && messageItem.getOriginalStanza() != null) {
             try {
@@ -118,6 +123,37 @@ public class ChatMarkerManager implements OnPacketListener {
         displayed.setType(Message.Type.chat);
 
         sendMessageInBackgroundUserRequest(displayed, messageItem.getAccount());
+    }
+
+    private void sendRoomDisplayed(MessageItem item) {
+        if (item.getOriginalStanza() == null) return;
+        try {
+            Message original = org.jivesoftware.smack.util.PacketParserUtils.parseStanza(item.getOriginalStanza());
+            if (original.getFrom() == null || !item.getUser().getBareJid().equals(original.getFrom().asBareJid())) return;
+            String roomId = com.xabber.xmpp.sid.UniqStanzaHelper.getStanzaId(original);
+            if (roomId == null || roomId.isEmpty()) return;
+            Message displayed = new Message(item.getUser().getBareJid());
+            displayed.setType(Message.Type.groupchat);
+            displayed.addExtension(new ChatMarkersElements.DisplayedExtension(roomId));
+            AccountJid account = item.getAccount();
+            Application.getInstance().runInBackgroundUserRequest(() -> {
+                AccountItem accountItem = AccountManager.getInstance().getAccount(account);
+                if (accountItem == null || accountItem.getConnection() == null) return;
+                var connection = accountItem.getConnection();
+                try {
+                    if (ServiceDiscoveryManager.getInstanceFor(connection)
+                            .supportsFeature(displayed.getTo(), org.jivesoftware.smackx.sid.element.StanzaIdElement.NAMESPACE)) {
+                        StanzaSender.sendStanza(account, displayed);
+                    }
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                } catch (Exception unavailable) {
+                    // Room stanza IDs are not trusted unless service discovery confirms support.
+                }
+            });
+        } catch (Exception malformedStoredMessage) {
+            // The marker needs an authenticated room identifier from the original message.
+        }
     }
 
     public void processCarbonsMessage(AccountJid account, final Message message, CarbonExtension.Direction direction) {

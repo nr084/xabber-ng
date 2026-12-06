@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 
 /** Release and asset naming rules for the standalone GitHub distribution. */
 public final class GithubRelease {
-    public static final String FEED = "https://api.github.com/repos/nr084/xabber-ng/releases?per_page=1";
+    public static final String FEED = "https://api.github.com/repos/nr084/xabber-ng/releases/latest";
     private static final String DOWNLOAD = "https://github.com/nr084/xabber-ng/releases/download/";
     private static final Pattern VERSION = Pattern.compile(
             "([0-9]+)\\.([0-9]+)\\.([0-9]+)(?:-(alpha|beta|rc)(?:\\.?([0-9]+))?)?");
@@ -51,28 +51,25 @@ public final class GithubRelease {
 
     public static String assetName(String version) {
         parse(version);
-        return "xabber-ng-" + version + "-apk" + com.xabber.android.BuildConfig.APK_SUFFIX + ".apk";
+        return "xabber-ng-" + version + "-apk" + InstalledApk.suffix() + ".apk";
     }
 
     /** Returns the verified asset URL, or null when there is no newer published release. */
     public static String findUpdate(String json, String installed) {
-        for (JsonElement entry : JsonParser.parseString(json).getAsJsonArray()) {
-            JsonObject release = entry.getAsJsonObject();
-            if (release.get("draft").getAsBoolean()) continue;
-            String tag = release.get("tag_name").getAsString();
-            if (!tag.startsWith("v")) throw new IllegalArgumentException("Invalid release tag");
-            String version = tag.substring(1);
-            if (compare(version, installed) <= 0) return null;
-            String name = assetName(version);
-            String expected = DOWNLOAD + tag + "/" + name;
-            for (JsonElement element : release.getAsJsonArray("assets")) {
-                JsonObject asset = element.getAsJsonObject();
-                if (!name.equals(asset.get("name").getAsString())) continue;
-                if (expected.equals(asset.get("browser_download_url").getAsString())) return expected;
-                throw new IllegalArgumentException("Invalid release APK URL");
-            }
-            throw new MissingVariantException();
+        JsonObject release = JsonParser.parseString(json).getAsJsonObject();
+        if (release.get("draft").getAsBoolean() || release.get("prerelease").getAsBoolean()) return null;
+        String tag = release.get("tag_name").getAsString();
+        if (!tag.startsWith("v")) throw new IllegalArgumentException("Invalid release tag");
+        String version = tag.substring(1);
+        if (parse(version).group(4) != null || compare(version, installed) <= 0) return null;
+        String name = assetName(version);
+        String expected = DOWNLOAD + tag + "/" + name;
+        for (JsonElement element : release.getAsJsonArray("assets")) {
+            JsonObject asset = element.getAsJsonObject();
+            if (!name.equals(asset.get("name").getAsString())) continue;
+            if (expected.equals(asset.get("browser_download_url").getAsString())) return expected;
+            throw new IllegalArgumentException("Invalid release APK URL");
         }
-        return null;
+        throw new MissingVariantException();
     }
 }

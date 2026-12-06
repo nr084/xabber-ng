@@ -21,6 +21,7 @@ public class Attachment extends RealmObject {
         public static final String IMAGE_HEIGHT = "imageHeight";
         public static final String DURATION = "duration";
         public static final String MIME_TYPE = "mimeType";
+        public static final String PROTECTED_SOURCE = "protectedSource";
     }
 
     @PrimaryKey
@@ -50,6 +51,9 @@ public class Attachment extends RealmObject {
     private Long fileSize;
 
     private String mimeType;
+
+    /** Keystore-sealed XEP-0448 metadata. Null for ordinary and pre-existing attachments. */
+    private byte[] protectedSource;
 
     /** Duration in seconds */
     private Long duration;
@@ -102,6 +106,14 @@ public class Attachment extends RealmObject {
 
     public void setFileUrl(String fileUrl) {
         this.fileUrl = fileUrl;
+    }
+
+    public byte[] getProtectedSource() {
+        return protectedSource;
+    }
+
+    public void setProtectedSource(byte[] protectedSource) {
+        this.protectedSource = protectedSource;
     }
 
     public Long getFileSize() {

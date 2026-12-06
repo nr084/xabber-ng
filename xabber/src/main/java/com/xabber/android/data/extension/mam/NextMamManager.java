@@ -634,6 +634,10 @@ public class NextMamManager implements OnRosterReceivedListener, OnPacketListene
         DelayInformation messageDelay = DelayInformation.from(message);
 
         String body = message.getBody();
+        boolean archivedTombstone = body == null && message.getType() == Message.Type.chat
+                && message.hasExtension("retracted", com.xabber.android.data.message.MessageRetraction.RETRACT)
+                && message.getStanzaId() != null;
+        if (body == null) body = com.xabber.android.data.call.ConferenceInvitation.displayText(message);
         net.java.otr4j.io.messages.AbstractMessage otrMessage;
         try {
             otrMessage = OmemoSessions.isDecrypted(message) ? null : SerializationUtils.toMessage(body);
@@ -704,6 +708,7 @@ public class NextMamManager implements OnRosterReceivedListener, OnPacketListene
         // forwarded
         messageItem.setOriginalStanza(message.toXML().toString());
         messageItem.setOriginalFrom(message.getFrom().toString());
+        if (archivedTombstone) messageItem.retractText();
 
         // groupchat
         RefUser groupchatUser = ReferencesManager.getGroupchatUserFromReferences(message);
@@ -723,18 +728,124 @@ public class NextMamManager implements OnRosterReceivedListener, OnPacketListene
 
     private List<MessageItem> saveOrUpdateMessages(Realm realm, final Collection<MessageItem> messages, boolean ui) {
         List<MessageItem> messagesToSave = new ArrayList<>();
+        List<MessageItem> corrections = new ArrayList<>();
+        List<MessageItem> retractions = new ArrayList<>();
         if (messages != null && !messages.isEmpty()) {
             Iterator<MessageItem> iterator = messages.iterator();
             while (iterator.hasNext()) {
-                MessageItem newMessage = determineSaveOrUpdate(realm, iterator.next(), ui);
+                MessageItem incoming = iterator.next();
+                if (archivedRetraction(incoming) != null) {
+                    retractions.add(incoming);
+                    continue;
+                }
+                if (archivedCorrection(incoming) != null) {
+                    corrections.add(incoming);
+                    continue;
+                }
+                MessageItem newMessage = determineSaveOrUpdate(realm, incoming, ui);
                 if (newMessage != null) messagesToSave.add(newMessage);
             }
         }
         realm.beginTransaction();
         realm.copyToRealmOrUpdate(messagesToSave);
+        corrections.sort(java.util.Comparator.comparing(MessageItem::getTimestamp));
+        for (MessageItem correction : corrections) applyArchivedCorrection(realm, correction);
+        for (MessageItem retraction : retractions) applyArchivedRetraction(realm, retraction);
         realm.commitTransaction();
+        for (MessageItem retraction : retractions) {
+            Message stanza = archivedRetraction(retraction);
+            if (stanza == null || stanza.getType() != Message.Type.groupchat) continue;
+            AbstractChat chat = MessageManager.getInstance().getChat(retraction.getAccount(), retraction.getUser());
+            if (chat instanceof com.xabber.android.data.extension.muc.RoomChat) {
+                ((com.xabber.android.data.extension.muc.RoomChat) chat).receiveModeration(stanza);
+            }
+        }
+        for (MessageItem message : messagesToSave) {
+            com.xabber.android.data.extension.chat_markers.DisplayedSynchronization
+                    .onHistoryStored(message.getAccount(), message.getUser());
+        }
         EventBus.getDefault().post(new NewMessageEvent());
         return messagesToSave;
+    }
+
+    private static Message archivedRetraction(MessageItem item) {
+        if (item.isEncrypted() || item.getOriginalStanza() == null) return null;
+        try {
+            Message stanza = org.jivesoftware.smack.util.PacketParserUtils.parseStanza(item.getOriginalStanza());
+            return com.xabber.android.data.message.MessageRetraction.targetId(stanza) == null ? null : stanza;
+        } catch (Exception malformed) {
+            return null;
+        }
+    }
+
+    private static void applyArchivedRetraction(Realm realm, MessageItem item) {
+        Message request = archivedRetraction(item);
+        if (request == null || request.getType() != Message.Type.chat || request.getFrom() == null) return;
+        String packetId = com.xabber.android.data.message.MessageRetraction.targetId(request);
+        MessageItem original = realm.where(MessageItem.class)
+                .equalTo(MessageItem.Fields.ACCOUNT, item.getAccount().toString())
+                .equalTo(MessageItem.Fields.USER, item.getUser().toString())
+                .equalTo(MessageItem.Fields.INCOMING, item.isIncoming())
+                .equalTo(MessageItem.Fields.PACKET_ID, packetId).findFirst();
+        if (original == null || original.isEncrypted() || original.haveAttachments()
+                || original.haveForwardedMessages() || original.getOriginalStanza() == null) return;
+        try {
+            Message stanza = org.jivesoftware.smack.util.PacketParserUtils.parseStanza(original.getOriginalStanza());
+            if (com.xabber.android.data.message.MessageRetraction.matchesPrivateMessage(request, stanza)) {
+                original.retractText();
+            }
+        } catch (Exception malformed) {
+            // A stored sender and packet ID must both match.
+        }
+    }
+
+    private static Message archivedCorrection(MessageItem item) {
+        if (item.isEncrypted() || item.isFromMUC() || item.haveAttachments()
+                || item.getOriginalStanza() == null) return null;
+        try {
+            Message stanza = org.jivesoftware.smack.util.PacketParserUtils.parseStanza(item.getOriginalStanza());
+            return com.xabber.android.data.message.MessageCorrection.originalId(stanza) == null ? null : stanza;
+        } catch (Exception malformed) {
+            return null;
+        }
+    }
+
+    private static void applyArchivedCorrection(Realm realm, MessageItem item) {
+        Message correction = archivedCorrection(item);
+        if (correction == null || correction.getFrom() == null || correction.getBody() == null
+                || correction.getType() != Message.Type.chat) return;
+        String packetId = com.xabber.android.data.message.MessageCorrection.originalId(correction);
+        MessageItem original = realm.where(MessageItem.class)
+                .equalTo(MessageItem.Fields.ACCOUNT, item.getAccount().toString())
+                .equalTo(MessageItem.Fields.USER, item.getUser().toString())
+                .equalTo(MessageItem.Fields.INCOMING, item.isIncoming())
+                .equalTo(MessageItem.Fields.PACKET_ID, packetId)
+                .lessThanOrEqualTo(MessageItem.Fields.TIMESTAMP, item.getTimestamp())
+                .findFirst();
+        if (original == null
+                || original.isEncrypted() || original.haveAttachments()
+                || original.haveForwardedMessages() || original.getOriginalStanza() == null) return;
+        try {
+            Message stanza = org.jivesoftware.smack.util.PacketParserUtils.parseStanza(original.getOriginalStanza());
+            if (!com.xabber.android.data.message.MessageCorrection.matchesOriginal(correction, stanza)) return;
+        } catch (Exception malformed) {
+            return;
+        }
+        if (item.getPacketId() != null && item.getOriginalFrom() != null && !packetId.equals(item.getPacketId())) {
+            realm.where(MessageItem.class)
+                    .equalTo(MessageItem.Fields.ACCOUNT, item.getAccount().toString())
+                    .equalTo(MessageItem.Fields.USER, item.getUser().toString())
+                    .equalTo(MessageItem.Fields.INCOMING, item.isIncoming())
+                    .equalTo(MessageItem.Fields.ORIGINAL_FROM, item.getOriginalFrom())
+                    .equalTo(MessageItem.Fields.PACKET_ID, item.getPacketId())
+                    .isNull(MessageItem.Fields.PARENT_MESSAGE_ID)
+                    .findAll().deleteAllFromRealm();
+        }
+        if (original.getEditedAt() >= item.getTimestamp()) return;
+        original.setText(item.getText());
+        original.setMarkupText(item.getMarkupText());
+        original.setEdited(true);
+        original.setEditedAt(item.getTimestamp());
     }
 
     private MessageItem determineSaveOrUpdate(Realm realm, final MessageItem message, boolean ui) {
@@ -770,6 +881,9 @@ public class NextMamManager implements OnRosterReceivedListener, OnPacketListene
         } else {
             realm.beginTransaction();
             localMessage.setArchivedId(message.getArchivedId());
+            if (message.isRetracted() && !localMessage.haveAttachments() && !localMessage.haveForwardedMessages()) {
+                localMessage.retractText();
+            }
             realm.commitTransaction();
             return localMessage;
         }
@@ -941,6 +1055,26 @@ public class NextMamManager implements OnRosterReceivedListener, OnPacketListene
     }
 
     private MessageItem findSameLocalMessage(Realm realm, AbstractChat chat, MessageItem message) {
+        if (message.getArchivedId() != null) {
+            MessageItem archived = realm.where(MessageItem.class)
+                    .equalTo(MessageItem.Fields.ACCOUNT, chat.getAccount().toString())
+                    .equalTo(MessageItem.Fields.USER, chat.getUser().toString())
+                    .isNull(MessageItem.Fields.PARENT_MESSAGE_ID)
+                    .equalTo(MessageItem.Fields.ARCHIVED_ID, message.getArchivedId())
+                    .findFirst();
+            if (archived != null) return archived;
+        }
+        if (!message.isFromMUC() && message.getPacketId() != null && message.getOriginalFrom() != null) {
+            MessageItem exact = realm.where(MessageItem.class)
+                    .equalTo(MessageItem.Fields.ACCOUNT, chat.getAccount().toString())
+                    .equalTo(MessageItem.Fields.USER, chat.getUser().toString())
+                    .isNull(MessageItem.Fields.PARENT_MESSAGE_ID)
+                    .equalTo(MessageItem.Fields.INCOMING, message.isIncoming())
+                    .equalTo(MessageItem.Fields.ORIGINAL_FROM, message.getOriginalFrom())
+                    .equalTo(MessageItem.Fields.PACKET_ID, message.getPacketId())
+                    .findFirst();
+            if (exact != null) return exact;
+        }
         return realm.where(MessageItem.class)
                 .equalTo(MessageItem.Fields.ACCOUNT, chat.getAccount().toString())
                 .equalTo(MessageItem.Fields.USER, chat.getUser().toString())
@@ -959,12 +1093,6 @@ public class NextMamManager implements OnRosterReceivedListener, OnPacketListene
                 .equalTo(MessageItem.Fields.TEXT, message.getText())
                 .isNull(MessageItem.Fields.PARENT_MESSAGE_ID)
                 .equalTo(MessageItem.Fields.STANZA_ID, message.getArchivedId())
-                .or()
-                .equalTo(MessageItem.Fields.ACCOUNT, chat.getAccount().toString())
-                .equalTo(MessageItem.Fields.USER, chat.getUser().toString())
-                .equalTo(MessageItem.Fields.TEXT, message.getText())
-                .isNull(MessageItem.Fields.PARENT_MESSAGE_ID)
-                .equalTo(MessageItem.Fields.ARCHIVED_ID, message.getArchivedId())
                 .findFirst();
     }
 

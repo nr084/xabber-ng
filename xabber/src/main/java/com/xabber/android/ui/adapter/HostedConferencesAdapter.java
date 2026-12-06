@@ -14,17 +14,17 @@ import org.jivesoftware.smackx.muc.HostedRoom;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class HostedConferencesAdapter extends BaseAdapter implements Filterable {
 
-    private List<HostedRoom> originalData = null;
-    private List<HostedRoom> filteredData = null;
+    private final List<HostedRoom> originalData = new CopyOnWriteArrayList<>();
+    private List<HostedRoom> filteredData = new ArrayList<>();
     private LayoutInflater inflater;
     private HostedRoomsFilter filter;
 
     public HostedConferencesAdapter(Context context) {
-        filteredData = new ArrayList<>();
-        originalData = new ArrayList<>();
         filter = new HostedRoomsFilter();
         inflater = LayoutInflater.from(context);
     }
@@ -109,20 +109,17 @@ public class HostedConferencesAdapter extends BaseAdapter implements Filterable 
         @Override
         protected FilterResults performFiltering(CharSequence constraint) {
 
-            String filterString = constraint.toString().toLowerCase();
+            String filterString = constraint == null ? "" : constraint.toString().toLowerCase(Locale.ROOT);
 
             FilterResults results = new FilterResults();
 
-            final List<HostedRoom> list = originalData;
-
-            int count = list.size();
-            final ArrayList<HostedRoom> newList = new ArrayList<>(count);
-
-            for (int i = 0; i < count; i++) {
-                HostedRoom room = list.get(i);
-                String filterableJidName = room.getJid().getLocalpart().toString().toLowerCase();
-                String filterableRoomName = room.getName().toLowerCase();
-                if (filterableJidName.contains(filterString) || filterableRoomName.contains(filterString)) {
+            final ArrayList<HostedRoom> newList = new ArrayList<>(originalData.size());
+            for (HostedRoom room : originalData) {
+                var localpart = room.getJid().getLocalpartOrNull();
+                String name = room.getName();
+                if (filterString.isEmpty()
+                        || (localpart != null && localpart.toString().toLowerCase(Locale.ROOT).contains(filterString))
+                        || (name != null && name.toLowerCase(Locale.ROOT).contains(filterString))) {
                     newList.add(room);
                 }
             }
@@ -136,7 +133,7 @@ public class HostedConferencesAdapter extends BaseAdapter implements Filterable 
         @SuppressWarnings("unchecked")
         @Override
         protected void publishResults(CharSequence constraint, FilterResults results) {
-            filteredData = (List<HostedRoom>) results.values;
+            filteredData = results.values == null ? new ArrayList<>() : (List<HostedRoom>) results.values;
             notifyDataSetChanged();
         }
     }

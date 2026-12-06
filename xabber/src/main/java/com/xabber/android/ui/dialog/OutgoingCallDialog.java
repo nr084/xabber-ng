@@ -1,7 +1,6 @@
 package com.xabber.android.ui.dialog;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.os.Handler;
 import android.os.Looper;
 import com.xabber.android.R;
@@ -10,6 +9,7 @@ import com.xabber.android.data.call.JingleInvitation;
 import com.xabber.android.data.connection.StanzaSender;
 import com.xabber.android.data.entity.AccountJid;
 import com.xabber.android.data.entity.UserJid;
+import com.xabber.android.data.roster.RosterManager;
 import org.jivesoftware.smack.packet.Message;
 import org.jivesoftware.smack.packet.StandardExtensionElement;
 import org.jivesoftware.smackx.jingle.element.JingleReason;
@@ -31,11 +31,13 @@ public final class OutgoingCallDialog {
             android.widget.Toast.makeText(activity, R.string.ng_call_connect_first, android.widget.Toast.LENGTH_LONG).show();
             return;
         }
-        AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle(video ? R.string.ng_video_call : R.string.ng_audio_call)
-                .setMessage(activity.getString(R.string.ng_calling_peer, peer.toString()))
-                .setNegativeButton(R.string.ng_cancel_call, null).create();
+        CallScreen dialog = new CallScreen(activity, video ? R.string.ng_video_call : R.string.ng_audio_call,
+                RosterManager.getInstance().getName(account, user), R.string.ng_call_dialing);
+        CallControls controls = new CallControls(dialog, dialog::dismiss);
+        dialog.setCanceledOnTouchOutside(false);
+        CallCameraControls camera = video ? new CallCameraControls() : null;
         Handler handler = new Handler(Looper.getMainLooper());
+        CallRingback ringback = new CallRingback(handler);
         java.util.concurrent.atomic.AtomicReference<org.jxmpp.jid.FullJid> responder =
                 new java.util.concurrent.atomic.AtomicReference<>();
         com.xabber.android.data.call.OutgoingMediaSession media = new com.xabber.android.data.call.OutgoingMediaSession();
@@ -70,15 +72,17 @@ public final class OutgoingCallDialog {
                 if (!dialog.isShowing()) return;
                 if (responder.get() != null && (!ended || !responder.get().equals(response.getFrom()))) return;
                 if (accepted) {
+                    ringback.close();
+                    if (!video) controls.enableProximity();
                     responder.set(response.getFrom().asEntityFullJidIfPossible());
                     handler.removeCallbacks(timeout);
                     handler.postDelayed(timeout, 60_000);
-                    dialog.setMessage(activity.getString(R.string.ng_call_connecting_media));
-                    if (video) CallCameraControls.activate(dialog, media);
+                    dialog.setStatus(R.string.ng_call_connecting_media);
+                    if (camera != null) camera.activate(dialog, media);
                     media.start(activity, connection, responder.get(), sid, video, false, () -> handler.post(() -> {
                         if (!dialog.isShowing()) return;
                         handler.removeCallbacks(timeout);
-                        dialog.setMessage(activity.getString(R.string.ng_media_connected));
+                        dialog.setStatus(R.string.ng_media_connected);
                     }), () -> handler.post(() -> {
                         retract.set(false);
                         dialog.dismiss();
@@ -97,7 +101,7 @@ public final class OutgoingCallDialog {
                     android.widget.Toast.makeText(activity, declined ? R.string.ng_call_declined : R.string.ng_call_ended,
                             android.widget.Toast.LENGTH_SHORT).show();
                 } else {
-                    dialog.setMessage(activity.getString(R.string.ng_call_ringing));
+                    dialog.setStatus(R.string.ng_call_ringing);
                 }
             });
         };
@@ -106,6 +110,8 @@ public final class OutgoingCallDialog {
                 && stanza.getFrom().isEntityFullJid() && peer.equals(stanza.getFrom().asBareJid())
                 && !stanza.hasExtension("delay", "urn:xmpp:delay") && !stanza.hasExtension("x", "jabber:x:delay"));
         dialog.setOnDismissListener(ignored -> {
+            ringback.close();
+            controls.close();
             media.close(retract.get() ? reason.get() : null);
             handler.removeCallbacks(timeout);
             connection.removeConnectionListener(disconnect);
@@ -126,12 +132,9 @@ public final class OutgoingCallDialog {
             com.xabber.android.data.Application.getInstance().onError(unavailable);
             return;
         }
-        if (video) CallCameraControls.prepare(dialog, media);
+        if (camera != null) camera.prepare(dialog, media, controls);
         dialog.show();
-        if (video) {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setVisibility(android.view.View.GONE);
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setVisibility(android.view.View.GONE);
-        }
+        ringback.start();
         handler.postDelayed(timeout, 60_000);
     }
 

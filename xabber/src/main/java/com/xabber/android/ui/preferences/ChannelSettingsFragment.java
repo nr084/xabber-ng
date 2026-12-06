@@ -142,7 +142,7 @@ public class ChannelSettingsFragment extends BaseSoundPrefFragment<ChannelRingto
 
     @Override
     protected void setNewRingtone(ChannelRingtoneHolder ringtoneHolder) {
-        NotificationChannelUtils.updateMessageChannel(notificationManager, ringtoneHolder.type,
-                Uri.parse(ringtoneHolder.uri), null, null);
+        Uri sound = ringtoneHolder.uri.isEmpty() ? null : Uri.parse(ringtoneHolder.uri);
+        NotificationChannelUtils.applyMessageSound(notificationManager, ringtoneHolder.type, sound);
     }
 }

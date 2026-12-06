@@ -16,9 +16,17 @@ public final class IncomingCallNotification {
     private IncomingCallNotification() {}
 
     public static boolean handle(Context context, AccountJid account, Message message, boolean allowIncoming) {
+        return handle(context, account, message, allowIncoming, null);
+    }
+
+    static boolean handleArchived(Context context, AccountJid account, Message message, java.util.Date archivedAt) {
+        return handle(context, account, message, true, archivedAt);
+    }
+
+    private static boolean handle(Context context, AccountJid account, Message message, boolean allowIncoming,
+                                  java.util.Date archivedAt) {
         if (message.getType() != Message.Type.chat || message.getFrom() == null
                 || !message.getFrom().isEntityFullJid()) return false;
-        if (message.hasExtension("delay", "urn:xmpp:delay") || message.hasExtension("x", "jabber:x:delay")) return false;
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         ExtensionElement end = message.getExtension("retract", JingleInvitation.NAMESPACE);
         if (end == null) end = message.getExtension("finish", JingleInvitation.NAMESPACE);
@@ -29,11 +37,20 @@ public final class IncomingCallNotification {
         }
         JingleInvitation.Incoming call = JingleInvitation.incoming(message);
         if (call == null) return false;
+        long now = System.currentTimeMillis();
+        long remaining = archivedAt == null ? JingleInvitation.remainingRingTime(message, now)
+                : JingleInvitation.remainingRingTime(archivedAt, now);
+        if (remaining <= 0) return true;
         if (!allowIncoming || !manager.areNotificationsEnabled()) return true;
         manager.createNotificationChannel(new NotificationChannel(CHANNEL, context.getString(R.string.ng_call_channel),
                 NotificationManager.IMPORTANCE_HIGH));
         if (manager.getNotificationChannel(CHANNEL).getImportance() == NotificationManager.IMPORTANCE_NONE) return true;
         String tag = tag(account, message, call.sessionId);
+        if (archivedAt != null) {
+            for (android.service.notification.StatusBarNotification note : manager.getActiveNotifications()) {
+                if (note.getId() == 1 && tag.equals(note.getTag())) return true;
+            }
+        }
         android.content.Intent decline = new android.content.Intent(context, DeclineCallReceiver.class)
                 .setData(Uri.parse(tag));
         android.app.PendingIntent action = android.app.PendingIntent.getBroadcast(context, 0, decline,
@@ -48,7 +65,7 @@ public final class IncomingCallNotification {
                 .addAction(new Notification.Action.Builder(null, context.getString(R.string.ng_call_decline), action).build())
                 .addAction(new Notification.Action.Builder(null, context.getString(R.string.ng_answer_call), answer).build())
                 .setContentText(call.caller.asBareJid().toString()).setCategory(Notification.CATEGORY_CALL)
-                .setVisibility(Notification.VISIBILITY_PRIVATE).setOnlyAlertOnce(true).setTimeoutAfter(60000).build();
+                .setVisibility(Notification.VISIBILITY_PRIVATE).setOnlyAlertOnce(true).setTimeoutAfter(remaining).build();
         manager.notify(tag, 1, notification);
         try {
             com.xabber.android.data.connection.StanzaSender.sendStanza(account,

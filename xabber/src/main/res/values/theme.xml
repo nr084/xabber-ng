@@ -39,6 +39,8 @@
         <item name="recent_chats_background">@color/ng_light_background</item>
 
         <item name="toolbar_popup_theme">@style/ThemeOverlay.AppCompat.Light</item>
+        <item name="popupMenuStyle">@style/Widget.XabberNg.PopupMenu</item>
+        <item name="actionOverflowMenuStyle">@style/Widget.XabberNg.OverflowMenu</item>
 
         <item name="chat_background">@color/ng_light_background</item>
         <item name="chat_input_background">@color/ng_light_surface</item>
@@ -124,7 +126,9 @@
 
         <item name="recent_chats_background">@color/ng_dark_background</item>
 
-        <item name="toolbar_popup_theme">@style/ThemeOverlay.AppCompat</item>
+        <item name="toolbar_popup_theme">@style/ThemeOverlay.AppCompat.Dark</item>
+        <item name="popupMenuStyle">@style/Widget.XabberNg.PopupMenu</item>
+        <item name="actionOverflowMenuStyle">@style/Widget.XabberNg.OverflowMenu</item>
 
         <item name="chat_background">@color/ng_dark_background</item>
         <item name="chat_input_background">@color/ng_dark_surface</item>
@@ -185,6 +189,14 @@
         <item name="ng_incoming_bubble">#253443</item>
         <item name="ng_outgoing_bubble">#315A80</item>
         <item name="message_background">@color/message_color_state_dark</item>
+    </style>
+
+    <style name="Widget.XabberNg.PopupMenu" parent="Widget.AppCompat.PopupMenu">
+        <item name="android:popupBackground">@drawable/ng_popup_menu_background</item>
+    </style>
+
+    <style name="Widget.XabberNg.OverflowMenu" parent="Widget.AppCompat.PopupMenu.Overflow">
+        <item name="android:popupBackground">@drawable/ng_popup_menu_background</item>
     </style>
 
     <style name="ToolbarTitle" parent="@style/TextAppearance.Widget.AppCompat.Toolbar.Title">

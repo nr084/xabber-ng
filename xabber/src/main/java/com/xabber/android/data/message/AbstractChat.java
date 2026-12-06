@@ -458,7 +458,11 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
     }
 
     public String newFileMessage(final List<File> files, final List<Uri> uris) {
-        final boolean requireOmemo = OmemoSessions.getInstance().isRequired(account,user);
+        return newFileMessage(files, uris, false);
+    }
+
+    public String newFileMessage(final List<File> files, final List<Uri> uris, boolean protectedUpload) {
+        final boolean requireOmemo = protectedUpload || OmemoSessions.getInstance().isRequired(account,user);
         Realm realm = MessageDatabaseManager.getInstance().getNewBackgroundRealm();
         final String messageId = UUID.randomUUID().toString();
 
@@ -648,6 +652,96 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
     }
 
 
+    public boolean canEditMessage(MessageItem item) {
+        return isEditableText(item) && item.getUniqueId().equals(lastOutgoing(
+                MessageDatabaseManager.getInstance().getRealmUiThread()));
+    }
+
+    public boolean canRetractMessage(MessageItem item) {
+        return isEditableText(item);
+    }
+
+    public void retractMessage(String id, java.util.function.Consumer<Boolean> done) {
+        sendQueue.execute(() -> {
+            boolean sent = false;
+            try (Realm realm = MessageDatabaseManager.getInstance().getNewBackgroundRealm()) {
+                MessageItem item = realm.where(MessageItem.class)
+                        .equalTo(MessageItem.Fields.ACCOUNT, account.toString())
+                        .equalTo(MessageItem.Fields.USER, user.toString())
+                        .equalTo(MessageItem.Fields.UNIQUE_ID, id).findFirst();
+                if (canRetractMessage(item)) {
+                    Message original = org.jivesoftware.smack.util.PacketParserUtils.parseStanza(item.getOriginalStanza());
+                    var accountItem = com.xabber.android.data.account.AccountManager.getInstance().getAccount(account);
+                    var connection = accountItem == null ? null : accountItem.getConnection();
+                    if (connection != null && connection.isAuthenticated() && original.getFrom() != null
+                            && connection.getUser().asBareJid().equals(original.getFrom().asBareJid())) {
+                        StanzaSender.sendStanza(connection, MessageRetraction.build(original));
+                        realm.executeTransaction(db -> item.retractText());
+                        sent = true;
+                        EventBus.getDefault().post(new MessageUpdateEvent(account, user));
+                    }
+                }
+            } catch (Exception failure) {
+                if (failure instanceof InterruptedException) Thread.currentThread().interrupt();
+            }
+            boolean result = sent;
+            Application.getInstance().runOnUiThread(() -> done.accept(result));
+        });
+    }
+
+    private boolean isEditableText(MessageItem item) {
+        return item != null && getType() == Message.Type.chat && !isPrivateMucChat && !isGroupchat
+                && !item.isIncoming() && item.isSent() && !item.isEncrypted() && !item.isOmemoRequired()
+                && !item.haveAttachments() && !item.haveForwardedMessages() && item.getReplyId() == null
+                && item.getOriginalStanza() != null
+                && !OmemoSessions.getInstance().isRequired(account, user)
+                && SettingsManager.securityOtrMode() != SettingsManager.SecurityOtrMode.required
+                && OTRManager.getInstance().getSecurityLevel(account, user)
+                == com.xabber.android.data.extension.otr.SecurityLevel.plain;
+    }
+
+    private String lastOutgoing(Realm realm) {
+        MessageItem latest = realm.where(MessageItem.class)
+                .equalTo(MessageItem.Fields.ACCOUNT, account.toString())
+                .equalTo(MessageItem.Fields.USER, user.toString())
+                .equalTo(MessageItem.Fields.INCOMING, false)
+                .sort(MessageItem.Fields.TIMESTAMP, Sort.DESCENDING).findFirst();
+        return latest == null ? null : latest.getUniqueId();
+    }
+
+    public void editMessage(String id, String text, java.util.function.Consumer<Boolean> done) {
+        sendQueue.execute(() -> {
+            boolean sent = false;
+            try (Realm realm = MessageDatabaseManager.getInstance().getNewBackgroundRealm()) {
+                MessageItem item = realm.where(MessageItem.class)
+                        .equalTo(MessageItem.Fields.UNIQUE_ID, id).findFirst();
+                if (id.equals(lastOutgoing(realm)) && isEditableText(item)) {
+                    Message original = org.jivesoftware.smack.util.PacketParserUtils.parseStanza(item.getOriginalStanza());
+                    var accountItem = com.xabber.android.data.account.AccountManager.getInstance().getAccount(account);
+                    var connection = accountItem == null ? null : accountItem.getConnection();
+                    if (connection != null && connection.isAuthenticated()
+                            && original.getFrom() != null
+                            && connection.getUser().asBareJid().equals(original.getFrom().asBareJid())) {
+                        Message correction = MessageCorrection.build(original, text);
+                        StanzaSender.sendStanza(connection, correction);
+                        realm.executeTransaction(db -> {
+                            item.setText(text);
+                            item.setMarkupText(null);
+                            item.setEdited(true);
+                            item.setEditedAt(System.currentTimeMillis());
+                        });
+                        sent = true;
+                        EventBus.getDefault().post(new MessageUpdateEvent(account, user));
+                    }
+                }
+            } catch (Exception failure) {
+                if (failure instanceof InterruptedException) Thread.currentThread().interrupt();
+            }
+            boolean result = sent;
+            Application.getInstance().runOnUiThread(() -> done.accept(result));
+        });
+    }
+
     public void sendMessages() {
         if (Application.getInstance().isClosing()) return;
         sendQueue.execute(() -> {
@@ -746,11 +840,15 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
 
     @SuppressWarnings("WeakerAccess")
     boolean sendMessage(MessageItem messageItem) {
+        boolean hasProtectedAttachment = messageItem.haveAttachments() && messageItem.getAttachments().stream()
+                .anyMatch(attachment -> attachment.getProtectedSource() != null);
         boolean requireOmemo = com.xabber.android.data.extension.omemo.OmemoEnvelope.requiresEncryption(
-                messageItem.isOmemoRequired(), getType() == Message.Type.chat && !isPrivateMucChat && !isGroupchat
+                messageItem.isOmemoRequired() || hasProtectedAttachment, getType() == Message.Type.chat && !isPrivateMucChat && !isGroupchat
                 && OmemoSessions.getInstance().isRequired(account,user));
         messageItem.setOmemoRequired(requireOmemo);
-        if (requireOmemo && (messageItem.haveAttachments() || getType() != Message.Type.chat || isPrivateMucChat || isGroupchat)) {
+        boolean unsupportedFiles = messageItem.haveAttachments()
+                && (!hasProtectedAttachment || messageItem.getAttachments().size() != 1);
+        if (requireOmemo && (unsupportedFiles || getType() != Message.Type.chat || isPrivateMucChat || isGroupchat)) {
             messageItem.setError(true);
             messageItem.setErrorDescription(Application.getInstance().getString(com.xabber.android.R.string.ng_send_unsupported_omemo));
             return false;
@@ -775,7 +873,30 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
 
         Message message = null;
 
-        if (messageItem.haveAttachments()) {
+        if (hasProtectedAttachment) {
+            try {
+                var attachment = messageItem.getAttachments().first();
+                var sharing = com.xabber.android.data.extension.httpfileupload.ProtectedAttachmentMetadata.open(attachment);
+                if (sharing == null) throw new java.io.IOException("Missing protected attachment metadata");
+                message = createMessagePacket(text, messageItem.getStanzaId());
+                message.addExtension(sharing);
+            } catch (java.io.IOException | com.xabber.android.data.security.StorageSecurityException invalid) {
+                messageItem.setError(true);
+                messageItem.setErrorDescription(Application.getInstance()
+                        .getString(com.xabber.android.R.string.ng_send_prepare_failed));
+                return false;
+            }
+        } else if (messageItem.haveAttachments()) {
+            for (Attachment attachment : messageItem.getAttachments()) {
+                if (android.text.TextUtils.isEmpty(attachment.getFileUrl())) {
+                    if (!messageItem.isError()) {
+                        messageItem.setError(true);
+                        messageItem.setErrorDescription(Application.getInstance()
+                                .getString(com.xabber.android.R.string.ng_upload_attachment_failed));
+                    }
+                    return false;
+                }
+            }
             message = createFileMessagePacket(messageItem.getStanzaId(),
                     messageItem.getAttachments(), text);
 

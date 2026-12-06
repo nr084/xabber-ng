@@ -1,6 +1,5 @@
 package com.xabber.android.ui.dialog;
 
-import android.app.AlertDialog;
 import android.view.View;
 import android.widget.Button;
 import android.widget.Toast;
@@ -8,16 +7,14 @@ import com.xabber.android.R;
 import com.xabber.android.data.call.OutgoingMediaSession;
 
 public final class CallCameraControls {
-    private CallCameraControls() {}
+    private Button toggle;
+    private Button swap;
 
-    public static void prepare(AlertDialog dialog, OutgoingMediaSession media) {
-        android.content.Context context = dialog.getContext();
+    public void prepare(CallScreen screen, OutgoingMediaSession media, CallControls controls) {
+        android.content.Context context = screen.getContext();
         org.webrtc.SurfaceViewRenderer renderer = new org.webrtc.SurfaceViewRenderer(context);
-        android.widget.FrameLayout frame = new android.widget.FrameLayout(context);
-        int height = Math.round(context.getResources().getDisplayMetrics().density * 180);
-        frame.addView(renderer, new android.widget.FrameLayout.LayoutParams(-1, height));
-        frame.setVisibility(View.GONE);
-        dialog.setView(frame);
+        renderer.setVisibility(View.INVISIBLE);
+        screen.addRemoteVideo(renderer);
         renderer.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View view) {
                 org.webrtc.PeerConnectionFactory.initialize(org.webrtc.PeerConnectionFactory.InitializationOptions
@@ -26,7 +23,7 @@ public final class CallCameraControls {
                 java.util.concurrent.atomic.AtomicBoolean firstFrame = new java.util.concurrent.atomic.AtomicBoolean(true);
                 renderer.setScalingType(org.webrtc.RendererCommon.ScalingType.SCALE_ASPECT_FIT);
                 media.setRemoteVideoSink(videoFrame -> {
-                    if (firstFrame.getAndSet(false)) frame.post(() -> frame.setVisibility(View.VISIBLE));
+                    if (firstFrame.getAndSet(false)) renderer.post(() -> screen.showRemoteVideo(renderer));
                     renderer.onFrame(videoFrame);
                 });
             }
@@ -35,15 +32,30 @@ public final class CallCameraControls {
                 renderer.release();
             }
         });
-        dialog.setButton(AlertDialog.BUTTON_POSITIVE, dialog.getContext().getString(R.string.ng_camera_off),
-                (android.content.DialogInterface.OnClickListener) null);
-        dialog.setButton(AlertDialog.BUTTON_NEUTRAL, dialog.getContext().getString(R.string.ng_camera_switch),
-                (android.content.DialogInterface.OnClickListener) null);
+        android.widget.LinearLayout row = new android.widget.LinearLayout(context);
+        row.setGravity(android.view.Gravity.CENTER);
+        toggle = new Button(context);
+        swap = new Button(context);
+        toggle.setText(R.string.ng_camera_off);
+        swap.setText(R.string.ng_camera_switch);
+        CallControls.styleControl(toggle, R.drawable.ng_call_camera);
+        CallControls.styleControl(swap, R.drawable.ng_call_camera_switch);
+        toggle.setAllCaps(false);
+        swap.setAllCaps(false);
+        int gap = Math.round(context.getResources().getDisplayMetrics().density * 4);
+        row.setPadding(0, gap * 2, 0, 0);
+        var toggleSize = new android.widget.LinearLayout.LayoutParams(0, -2, 1);
+        toggleSize.setMarginEnd(gap);
+        var swapSize = new android.widget.LinearLayout.LayoutParams(0, -2, 1);
+        swapSize.setMarginStart(gap);
+        row.addView(toggle, toggleSize);
+        row.addView(swap, swapSize);
+        toggle.setVisibility(View.GONE);
+        swap.setVisibility(View.GONE);
+        controls.panel().addView(row, 0);
     }
 
-    public static void activate(AlertDialog dialog, OutgoingMediaSession media) {
-        Button toggle = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-        Button swap = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+    public void activate(CallScreen dialog, OutgoingMediaSession media) {
         toggle.setVisibility(View.VISIBLE);
         swap.setVisibility(OutgoingMediaSession.canSwitchCamera(dialog.getContext()) ? View.VISIBLE : View.GONE);
         toggle.setOnClickListener(v -> {
@@ -55,6 +67,8 @@ public final class CallCameraControls {
                 if (success) toggle.setSelected(!enable);
                 else showFailure(toggle);
                 toggle.setText(toggle.isSelected() ? R.string.ng_camera_on : R.string.ng_camera_off);
+                CallControls.setControlIcon(toggle, toggle.isSelected()
+                        ? R.drawable.ng_call_camera_off : R.drawable.ng_call_camera);
                 toggle.setEnabled(true);
                 swap.setEnabled(!toggle.isSelected());
             }));

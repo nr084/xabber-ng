@@ -14,6 +14,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import com.xabber.android.utils.GithubRelease;
+import com.xabber.android.utils.InstalledApk;
 import com.xabber.android.utils.SecureHttpClient;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -74,9 +75,10 @@ public class AboutActivity extends ManagedActivity {
         }
         toolbar.setNavigationContentDescription(R.string.ng_back);
         toolbar.setNavigationOnClickListener(view -> finish());
-        String apkVariant = BuildConfig.APK_SUFFIX.isEmpty()
+        String suffix = InstalledApk.suffix();
+        String apkVariant = suffix.isEmpty()
                 ? getString(R.string.ng_apk_universal)
-                : "APK" + BuildConfig.APK_SUFFIX.toUpperCase(java.util.Locale.ROOT);
+                : "APK" + suffix.toUpperCase(java.util.Locale.ROOT);
         ((TextView) findViewById(R.id.about_version))
                 .setText(getString(R.string.ng_about_version_variant, BuildConfig.VERSION_NAME, apkVariant));
         String buildDate = LocalDate.parse(BuildConfig.BUILD_DATE).format(
@@ -100,6 +102,7 @@ public class AboutActivity extends ManagedActivity {
     }
 
     private void checkForUpdate() {
+        findViewById(R.id.about_update_status).setVisibility(android.view.View.GONE);
         findViewById(R.id.about_update).setEnabled(false);
         updateCall = SecureHttpClient.getClient().newCall(new Request.Builder().url(GithubRelease.FEED).build());
         updateCall.timeout().timeout(20, TimeUnit.SECONDS);
@@ -143,8 +146,9 @@ public class AboutActivity extends ManagedActivity {
             ((android.widget.Button) findViewById(R.id.about_update)).setText(R.string.ng_about_update);
             findViewById(R.id.about_update).setEnabled(true);
             if (asset == null) {
-                Toast.makeText(this, statusText,
-                        Toast.LENGTH_LONG).show();
+                android.widget.TextView status = findViewById(R.id.about_update_status);
+                status.setText(statusText);
+                status.setVisibility(android.view.View.VISIBLE);
                 return;
             }
             new AlertDialog.Builder(this).setTitle(R.string.ng_update_available)
@@ -191,7 +195,8 @@ public class AboutActivity extends ManagedActivity {
                             || candidate.versionCode <= installed.versionCode || candidate.signatures == null
                             || candidate.signatures.length != 1
                             || !Arrays.equals(candidate.signatures, installed.signatures)
-                            || !asset.endsWith("/" + GithubRelease.assetName(candidate.versionName))) {
+                            || !asset.endsWith("/" + GithubRelease.assetName(candidate.versionName))
+                            || !InstalledApk.suffix().equals(InstalledApk.suffixOf(apk))) {
                         throw new IOException("Unexpected update package");
                     }
                     File ready = apk;
@@ -259,7 +264,13 @@ public class AboutActivity extends ManagedActivity {
                 discardPending();
                 showUpdate(null, R.string.ng_update_permission_denied);
             }
-        } else if (requestCode == INSTALL_PERMISSION + 1) discardPending();
+        } else if (requestCode == INSTALL_PERMISSION + 1) {
+            discardPending();
+            if (resultCode != RESULT_OK) {
+                showUpdate(null, resultCode == RESULT_CANCELED
+                        ? R.string.ng_update_cancelled : R.string.ng_update_install_failed);
+            }
+        }
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {

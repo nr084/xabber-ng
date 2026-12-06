@@ -1,0 +1,30 @@
+<resources>
+    <string name="ng_call_speaker">Динамик</string>
+    <string name="ng_call_dialing">Вызов…</string>
+    <string name="ng_call_speaker_on">Динамик включён</string>
+    <string name="ng_call_end_action">Завершить звонок</string>
+    <string name="ng_call_route_unavailable">Не удалось переключить звук</string>
+    <string name="ng_call_audio_device">Устройство звука</string>
+    <string name="ng_call_earpiece">Разговорный динамик</string>
+    <string name="ng_conference_invitation">Присоединиться к групповому звонку: %1$s</string>
+    <string name="ng_share_conference">Пригласить на групповой звонок</string>
+    <string name="ng_conference_url">HTTPS-ссылка на конференцию</string>
+    <string name="ng_send_conference">Отправить приглашение</string>
+    <string name="ng_conference_invalid">Введите корректную HTTPS-ссылку на конференцию</string>
+    <string name="ng_conference_join">Присоединиться к звонку</string>
+    <string name="ng_conference_left">Отметить выход из звонка</string>
+    <string name="ng_conference_no_browser">Нет приложения для открытия ссылки на конференцию</string>
+    <string name="ng_conference_room_unsupported">Комната не поддерживает постоянные идентификаторы сообщений для приглашений</string>
+    <string name="ng_message_edited_time">Изменено · %1$s</string>
+    <string name="ng_message_edit_action">Изменить сообщение</string>
+    <string name="ng_message_edit_failed">Не удалось отправить исправление</string>
+    <string name="ng_message_retracted">Сообщение отозвано</string>
+    <string name="ng_message_retract_action">Отозвать сообщение</string>
+    <string name="ng_message_retract_confirm">Запросить удаление этого сообщения в клиенте собеседника?</string>
+    <string name="ng_message_retract_short">Отозвать</string>
+    <string name="ng_message_retract_failed">Не удалось отправить отзыв</string>
+    <string name="ng_room_moderate">Удалить как модератор</string>
+    <string name="ng_room_moderate_confirm">Отправить запрос на удаление этого сообщения из комнаты?</string>
+    <string name="ng_room_moderate_failed">Комната не приняла запрос модерации</string>
+    <string name="ng_push_server_support">Сервер поддерживает push (XEP-0357)</string>
+</resources>

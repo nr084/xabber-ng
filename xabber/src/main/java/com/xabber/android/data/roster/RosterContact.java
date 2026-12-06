@@ -95,6 +95,10 @@ public class RosterContact extends AbstractContact {
         this.name = name;
     }
 
+    String getRosterName() {
+        return name;
+    }
+
     @Override
     public Collection<RosterGroupReference> getGroups() {
         return Collections.unmodifiableCollection(groupReferences.values());
@@ -119,11 +123,25 @@ public class RosterContact extends AbstractContact {
 
     @Override
     public String getName() {
+        String alias = RosterManager.getLocalAlias(getAccount(), getUser());
+        if (alias != null) return alias;
         if (TextUtils.isEmpty(name)) {
             return super.getName();
-        } else {
-            return name;
         }
+        org.jxmpp.jid.BareJid bare = getUser().getBareJid();
+        if (isAddressLabel(name.trim(), bare)) {
+            StructuredName profile = com.xabber.android.data.extension.vcard.VCardManager
+                    .getInstance().getStructuredName(bare);
+            if (profile != null && !TextUtils.isEmpty(profile.getFormattedName())) {
+                return profile.getFormattedName();
+            }
+        }
+        return name;
+    }
+
+    static boolean isAddressLabel(String label, org.jxmpp.jid.BareJid address) {
+        org.jxmpp.jid.parts.Localpart localpart = address.getLocalpartOrNull();
+        return label.equals(address.toString()) || (localpart != null && label.equals(localpart.toString()));
     }
 
     @Override

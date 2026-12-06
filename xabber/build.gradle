@@ -1,5 +1,6 @@
 apply plugin: 'com.android.application'
 apply plugin: 'realm-android'
+apply from: rootProject.file('third_party/legacy-omemo.gradle')
 
 def buildDate = providers.environmentVariable('SOURCE_DATE_EPOCH')
         .map { java.time.Instant.ofEpochSecond(Long.parseLong(it)) }
@@ -8,7 +9,8 @@ def buildDate = providers.environmentVariable('SOURCE_DATE_EPOCH')
 
 def apkAbi = providers.gradleProperty('xabberApkAbi').getOrElse('universal')
 def apkSuffixes = [universal: '', 'arm64-v8a': '-arm8a', 'armeabi-v7a': '-arm7a', x86: '-x86', x86_64: '-x86_64']
-if (!apkSuffixes.containsKey(apkAbi)) throw new GradleException("Unsupported APK ABI: " + apkAbi)
+def allApkAbis = apkAbi == 'all'
+if (!allApkAbis && !apkSuffixes.containsKey(apkAbi)) throw new GradleException("Unsupported APK ABI: " + apkAbi)
 
 android {
     namespace 'com.xabber.android'
@@ -16,15 +18,26 @@ android {
     buildToolsVersion '37.0.0'
     defaultConfig {
         applicationId 'org.xabber.ng'
-        if (apkAbi != 'universal') ndk.abiFilters.add(apkAbi)
-        buildConfigField 'String', 'APK_SUFFIX', '"' + apkSuffixes[apkAbi] + '"'
+        if (!allApkAbis && apkAbi != 'universal') ndk.abiFilters.add(apkAbi)
+        buildConfigField 'String', 'APK_SUFFIX', '"' + (allApkAbis ? '' : apkSuffixes[apkAbi]) + '"'
+        buildConfigField 'boolean', 'DETECT_APK_ABI', allApkAbis.toString()
         minSdk 26
         targetSdk 37
-        versionCode 60000
-        versionName '0.6.0'
+        versionCode 70000
+        versionName '0.7.0'
         resValue 'string', 'application_package', 'org.xabber.ng'
         buildConfigField 'String', 'BUILD_DATE', '"' + buildDate + '"'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+    if (allApkAbis) {
+        splits {
+            abi {
+                enable true
+                reset()
+                include 'arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'
+                universalApk true
+            }
+        }
     }
     // Preserve open source-set boundaries; no proprietary/social SDKs or keys.
     flavorDimensions 'destribution', 'build'
@@ -86,6 +99,7 @@ def bindOmemo = tasks.register('bindOmemo2', Exec) {
 }
 
 dependencies {
+    implementation 'org.unifiedpush.android:connector:3.0.10'
     implementation 'io.github.webrtc-sdk:android:150.7871.09'
     implementation files(omemoArchive).builtBy(bindOmemo)
     implementation project(':third_party:textdrawable')
@@ -98,7 +112,9 @@ dependencies {
     implementation "org.igniterealtime.smack:smack-tcp:$smackVersion"
     implementation "org.igniterealtime.smack:smack-resolver-minidns:$smackVersion"
     implementation "org.igniterealtime.smack:smack-xmlparser-xpp3:$smackVersion"
-    implementation "org.igniterealtime.smack:smack-omemo-signal:$smackVersion"
+    implementation("org.igniterealtime.smack:smack-omemo-signal:$smackVersion") {
+        exclude group: 'org.whispersystems', module: 'signal-protocol-java'
+    }
     implementation 'com.google.android.material:material:1.13.0'
     implementation 'androidx.appcompat:appcompat:1.7.1'
     implementation 'androidx.core:core:1.17.0'

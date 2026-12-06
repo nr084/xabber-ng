@@ -197,7 +197,10 @@ public class ActivityManager implements OnUnloadListener {
      * @param activity
      */
     public void onPause(Activity activity) {
-        if (resumedActivity.get() == activity) resumedActivity.clear();
+        if (resumedActivity.get() == activity) {
+            resumedActivity.clear();
+            com.xabber.android.data.extension.csi.ClientStateManager.setForeground(false);
+        }
         if (LOG)
             LogManager.i(activity, "onPause");
 
@@ -217,6 +220,7 @@ public class ActivityManager implements OnUnloadListener {
      */
     public void onResume(final Activity activity) {
         resumedActivity = new java.lang.ref.WeakReference<>(activity);
+        com.xabber.android.data.extension.csi.ClientStateManager.setForeground(true);
         if (application.hasStorageInitializationFailed()) {
             showStorageRecovery();
             return;

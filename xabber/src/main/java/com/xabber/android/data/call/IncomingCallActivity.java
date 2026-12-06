@@ -2,7 +2,6 @@ package com.xabber.android.data.call;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.NotificationManager;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
@@ -13,6 +12,9 @@ import com.xabber.android.R;
 import com.xabber.android.data.account.AccountItem;
 import com.xabber.android.data.account.AccountManager;
 import com.xabber.android.data.entity.AccountJid;
+import com.xabber.android.data.entity.UserJid;
+import com.xabber.android.data.roster.RosterManager;
+import com.xabber.android.ui.dialog.CallScreen;
 import org.jivesoftware.smackx.jingle.element.JingleReason;
 import org.jxmpp.jid.impl.JidCreate;
 import org.jxmpp.stringprep.XmppStringprepException;
@@ -67,14 +69,20 @@ public final class IncomingCallActivity extends Activity {
             }
             org.jxmpp.jid.FullJid caller = JidCreate.entityFullFrom(parts.get(1));
             boolean video = getIntent().getBooleanExtra("video", false);
-            AlertDialog dialog = new AlertDialog.Builder(this)
-                    .setTitle(video ? R.string.ng_incoming_video : R.string.ng_incoming_audio)
-                    .setMessage(R.string.ng_call_connecting_media)
-                    .setNegativeButton(R.string.ng_cancel_call, (ignored, which) -> finish()).create();
+            CallScreen dialog = new CallScreen(this, video ? R.string.ng_incoming_video : R.string.ng_incoming_audio,
+                    RosterManager.getInstance().getName(account.getAccount(), UserJid.from(caller.asBareJid())),
+                    R.string.ng_call_connecting_media);
+            com.xabber.android.ui.dialog.CallControls controls = new com.xabber.android.ui.dialog.CallControls(dialog, this::finish);
+            dialog.setCanceledOnTouchOutside(false);
+            dialog.setOnDismissListener(ignored -> controls.close());
             dialog.setOnCancelListener(ignored -> finish());
-            if (video) com.xabber.android.ui.dialog.CallCameraControls.prepare(dialog, media);
+            com.xabber.android.ui.dialog.CallCameraControls camera = video
+                    ? new com.xabber.android.ui.dialog.CallCameraControls() : null;
+            if (camera != null) camera.prepare(dialog, media, controls);
             dialog.show();
-            if (video) com.xabber.android.ui.dialog.CallCameraControls.activate(dialog, media);
+            if (!video) controls.enableProximity();
+            callDialog = dialog;
+            if (camera != null) camera.activate(dialog, media);
             started = true;
             org.jivesoftware.smack.XMPPConnection connection = account.getConnection();
             String sid = parts.get(2);
@@ -100,7 +108,7 @@ public final class IncomingCallActivity extends Activity {
                     () -> runOnUiThread(() -> {
                         if (isFinishing() || isDestroyed()) return;
                         timer.removeCallbacksAndMessages(null);
-                        dialog.setMessage(getString(R.string.ng_media_connected));
+                        dialog.setStatus(R.string.ng_media_connected);
                     }), () -> runOnUiThread(() -> { reason = null; finish(); }),
                     () -> runOnUiThread(() -> {
                         reason = JingleReason.FailedTransport;
@@ -108,10 +116,13 @@ public final class IncomingCallActivity extends Activity {
                                 android.widget.Toast.LENGTH_SHORT).show();
                         finish();
                     }));
-        } catch (XmppStringprepException invalid) { finish(); }
+        } catch (XmppStringprepException | UserJid.UserJidCreateException invalid) { finish(); }
     }
 
+    private CallScreen callDialog;
+
     @Override protected void onDestroy() {
+        if (callDialog != null) callDialog.dismiss();
         timer.removeCallbacksAndMessages(null);
         removeListener.run();
         media.close(reason);

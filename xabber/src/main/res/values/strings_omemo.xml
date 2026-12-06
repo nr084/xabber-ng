@@ -28,7 +28,11 @@
     <string name="omemo_send_connect">Connect this account to use OMEMO.</string>
     <string name="omemo_send_no_peer">No OMEMO device was published by the recipient.</string>
     <string name="omemo_send_changed">A device identity changed. Refresh devices and verify the new fingerprint before sending.</string>
-    <string name="omemo_send_partial">A recipient device is untrusted or unavailable. Verify all active devices before sending.</string>
+    <string name="omemo_send_partial">One of your devices or your contact’s devices is untrusted or unavailable. Check the active devices before sending.</string>
+    <string name="omemo_modern_own_devices">OMEMO 2 · Your other devices</string>
+    <string name="omemo_modern_contact_devices">OMEMO 2 · Contact devices</string>
+    <string name="omemo_no_own_devices">No other devices found for this account.</string>
+    <string name="omemo_legacy_refresh_error">Could not load legacy OMEMO devices.</string>
     <string name="omemo_send_no_target">No other OMEMO device can receive this message.</string>
     <string name="omemo_send_race">A device identity changed during encryption. Verify its current fingerprint; the message was not sent.</string>
     <string name="omemo_send_interrupt">OMEMO operation interrupted. Message was not sent.</string>

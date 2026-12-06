@@ -3,6 +3,7 @@ package omemo2
 
 import (
 	"context"
+	"encoding/xml"
 	"errors"
 	"fmt"
 	omemo "github.com/jim-ww/omemo-go"
@@ -46,6 +47,19 @@ func (readDirectory) PublishDeviceList(context.Context, omemo.DeviceList) error 
 
 // EncryptText returns the encrypted stanza extension after persisting ratchet state.
 func EncryptText(backend StateBackend, directory PeerDirectory, account, recipient, body string) (string, error) {
+	return encryptContent(backend, directory, account, recipient, textContent{Body: body})
+}
+
+// EncryptFileSharing places one XEP-0447 element inside the authenticated SCE content.
+func EncryptFileSharing(backend StateBackend, directory PeerDirectory, account, recipient, body, fileSharingXML string) (string, error) {
+	var file fileSharingContent
+	if len(fileSharingXML) > 1<<19 || xml.Unmarshal([]byte(fileSharingXML), &file) != nil {
+		return "", errors.New("invalid SCE file-sharing payload")
+	}
+	return encryptContent(backend, directory, account, recipient, textContent{Body: body, File: &file})
+}
+
+func encryptContent(backend StateBackend, directory PeerDirectory, account, recipient string, cleartext textContent) (string, error) {
 	if directory == nil || recipient == "" {
 		return "", errors.New("missing OMEMO2 recipient directory")
 	}
@@ -89,7 +103,7 @@ func EncryptText(backend StateBackend, directory PeerDirectory, account, recipie
 			}
 		}
 	}
-	content, err := encodeText(account, body)
+	content, err := encodeContent(account, cleartext)
 	if err != nil {
 		return "", err
 	}

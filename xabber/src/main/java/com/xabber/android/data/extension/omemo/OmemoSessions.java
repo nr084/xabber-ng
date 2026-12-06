@@ -6,6 +6,7 @@ import com.xabber.android.data.Application;
 import com.xabber.android.data.connection.ConnectionItem;
 import com.xabber.android.data.entity.AccountJid;
 import com.xabber.android.data.entity.UserJid;
+import com.xabber.android.data.extension.httpfileupload.EncryptedFileSource;
 import com.xabber.android.data.message.AbstractChat;
 import com.xabber.android.data.message.MessageManager;
 import com.xabber.android.data.security.StorageSecurityException;
@@ -13,6 +14,7 @@ import com.xabber.xmpp.security.MessageTrust;
 import org.jivesoftware.smack.AbstractConnectionListener;
 import org.jivesoftware.smack.XMPPConnection;
 import org.jivesoftware.smack.packet.Message;
+import org.jivesoftware.smack.packet.StandardExtensionElement;
 import org.jivesoftware.smack.packet.Stanza;
 import org.jivesoftware.smackx.carbons.packet.CarbonExtension;
 import org.jivesoftware.smackx.delay.packet.DelayInformation;
@@ -44,8 +46,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * OMEMO 0.3 compatibility (eu.siacs.conversations.axolotl) with explicit device trust.
- * This is not an implementation of the newer urn:xmpp:omemo:2 protocol.
+ * OMEMO 2 and legacy OMEMO sessions with explicit device trust.
  * Disk/network methods run on connection or background workers. Required messages
  * are never returned as cleartext if initialization, trust or encryption fails.
  */
@@ -57,6 +58,8 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
     private final Map<String, Boolean> required = new HashMap<>();
     private final java.util.Set<String> pendingRequired = new java.util.HashSet<>();
     private static final Map<Message, Boolean> decrypted = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Message, StandardExtensionElement> protectedFileSharing =
+            Collections.synchronizedMap(new WeakHashMap<>());
     private EncryptedOmemoStore store;
     private boolean serviceReady;
     private volatile boolean terminal;
@@ -221,13 +224,28 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
             Session session = session(account);
             BareJid peer = user.getJid().asBareJid();
             BareJid own = account.getFullJid().asBareJid();
+            var fileSharing = plain.getExtensions("file-sharing",
+                    EncryptedFileSource.SHARING);
             try (Omemo2StateBackend backend = new Omemo2StateBackend(Application.getInstance(), own)) {
                 if (omemo2.Omemo2.usesModernProtocol(backend, own.toString(), peer.toString())) {
-                    String xml = omemo2.Omemo2.encryptText(backend, new Omemo2PeerDirectory(session.connection),
-                            own.toString(), peer.toString(), plain.getBody());
+                    var directory = new Omemo2PeerDirectory(session.connection);
+                    String xml;
+                    if (fileSharing.isEmpty()) {
+                        xml = omemo2.Omemo2.encryptText(backend, directory, own.toString(), peer.toString(), plain.getBody());
+                    } else {
+                        if (fileSharing.size() != 1 || !(fileSharing.get(0) instanceof StandardExtensionElement sharing)
+                                || !EncryptedFileSource.isProtectedFileSharing(sharing)) {
+                            throw new IOException(Application.getInstance().getString(com.xabber.android.R.string.ng_send_unsupported_omemo));
+                        }
+                        xml = omemo2.Omemo2.encryptFileSharing(backend, directory, own.toString(), peer.toString(),
+                                plain.getBody() == null ? "" : plain.getBody(), sharing.toXML().toString());
+                    }
                     return OmemoEnvelope.outgoing(plain, new org.jivesoftware.smackx.pubsub.SimplePayload(
                             "encrypted", OmemoEnvelope.OMEMO2_NAMESPACE, xml));
                 }
+            }
+            if (!fileSharing.isEmpty()) {
+                throw new IOException(Application.getInstance().getString(com.xabber.android.R.string.ng_send_unsupported_omemo));
             }
             session.initialize();
             synchronized (session.manager) {
@@ -272,13 +290,27 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
             Thread.currentThread().interrupt();
             throw new IOException(Application.getInstance().getString(com.xabber.android.R.string.omemo_send_interrupt));
         } catch (IOException e) { throw e;
-        } catch (Exception e) { throw new IOException(Application.getInstance().getString(com.xabber.android.R.string.omemo_send_failure)); }
+        } catch (Exception e) {
+            String reason = e.getMessage();
+            int message = com.xabber.android.R.string.omemo_send_failure;
+            if (reason != null && (reason.contains("device is untrusted") || reason.contains("device is blocked"))) {
+                message = com.xabber.android.R.string.omemo_send_partial;
+            } else if (reason != null && reason.contains("empty OMEMO2 device list")) {
+                message = com.xabber.android.R.string.omemo_send_no_peer;
+            }
+            throw new IOException(Application.getInstance().getString(message));
+        }
     }
     public static boolean containsEncrypted(Stanza stanza) { return OmemoEnvelope.containsEncrypted(stanza); }
     public static boolean isDecrypted(Message message) { return decrypted.containsKey(message); }
+    /** Authenticated file keys stay out of stanzas that can be serialized into local history. */
+    public static StandardExtensionElement getProtectedFileSharing(Message message) {
+        return protectedFileSharing.get(message);
+    }
     /** Only call after the MAM carrier and archive identity have been authenticated. */
     public Message decryptArchived(AccountJid account, Message message) {
         if (!containsEncrypted(message)) return message;
+        if (account == null) return null;
         if (OmemoEnvelope.containsOmemo2(message)) return decryptModern(account,message);
         try {
             Session session = session(account);
@@ -297,13 +329,28 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         if (encrypted.size() != 1) return null;
         BareJid own = account.getFullJid().asBareJid();
         try (Omemo2StateBackend backend = new Omemo2StateBackend(Application.getInstance(), own)) {
-            String body = omemo2.Omemo2.decryptText(backend, own.toString(),
+            var content = omemo2.Omemo2.decryptContent(backend, own.toString(),
                     original.getFrom().asBareJid().toString(), encrypted.get(0).toXML().toString());
-            if (body.isEmpty()) return null;
-            Message result = OmemoEnvelope.incoming(original,body);
+            var file = parseProtectedFileSharing(content.getFileSharingXML());
+            if (content.getBody().isEmpty() && file == null) return null;
+            Message result = OmemoEnvelope.incoming(original, content.getBody());
+            if (file != null) protectedFileSharing.put(result, file);
             decrypted.put(result,true);
             return result;
         } catch (Exception unavailable) {
+            return null;
+        }
+    }
+
+    private static StandardExtensionElement parseProtectedFileSharing(String xml) {
+        if (xml.isEmpty()) return null;
+        try {
+            var parser = org.jivesoftware.smack.util.PacketParserUtils.getParserFor(xml);
+            var sharing = org.jivesoftware.smack.parsing.StandardExtensionElementProvider.INSTANCE
+                    .parse(parser, parser.getDepth(), org.jivesoftware.smack.packet.XmlEnvironment.EMPTY);
+            return EncryptedFileSource.isProtectedFileSharing(sharing)
+                    ? sharing : null;
+        } catch (Exception malformed) {
             return null;
         }
     }
@@ -329,14 +376,24 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
     }
 
     public List<Device> modernDevices(AccountJid account, UserJid user) throws Exception {
+        return modernDevices(account, user.getJid().asBareJid());
+    }
+
+    public List<Device> modernOwnDevices(AccountJid account) throws Exception {
+        return modernDevices(account, account.getFullJid().asBareJid());
+    }
+
+    private List<Device> modernDevices(AccountJid account, BareJid peer) throws Exception {
         BareJid own = account.getFullJid().asBareJid();
-        BareJid peer = user.getJid().asBareJid();
         Omemo2PeerDirectory directory = new Omemo2PeerDirectory(session(account).connection);
         List<Device> result = new ArrayList<>();
         try (Omemo2StateBackend backend = new Omemo2StateBackend(Application.getInstance(), own)) {
             omemo2.DeviceList list = omemo2.Omemo2.parseDeviceList(directory.deviceListXML(peer.toString()));
+            long localDeviceId = own.equals(peer)
+                    ? omemo2.Omemo2.localBundle(backend, own.toString()).getDeviceID() : -1;
             for (int i = 0; i < list.count(); i++) {
                 long id = list.id(i);
+                if (id == localDeviceId) continue;
                 byte[] key = omemo2.Omemo2.peerIdentityKey(directory, peer.toString(), id);
                 String decision = omemo2.Omemo2.peerTrust(backend, own.toString(), peer.toString(), id, key);
                 boolean changed = "changed".equals(decision);
@@ -442,7 +499,7 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         Omemo2StateBackend.wipe(Application.getInstance());
         if(existing!=null) existing.wipe();
         else new EncryptedOmemoStore(Application.getInstance()).wipe();
-        synchronized(this) { connections.clear();accounts.clear();required.clear();pendingRequired.clear();decrypted.clear(); }
+        synchronized(this) { connections.clear();accounts.clear();required.clear();pendingRequired.clear();decrypted.clear();protectedFileSharing.clear(); }
     }
 
     private final class Session {

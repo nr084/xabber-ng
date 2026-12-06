@@ -51,8 +51,10 @@ public class BackpressureMessageReader {
                     @Override
                     public void call(MessageHolder holder) {
                         MessageItem message = holder.messageItem;
-                        if (holder.trySendDisplayed)
+                        if (holder.trySendDisplayed) {
                             ChatMarkerManager.getInstance().sendDisplayed(message);
+                            DisplayedSynchronization.publish(message);
+                        }
 
                         Realm realm = MessageDatabaseManager.getInstance().getRealmUiThread();
                         RealmResults<MessageItem> messages = getPreviousUnreadMessages(realm, message);

@@ -26,7 +26,7 @@
             <ImageView
                 android:layout_width="88dp"
                 android:layout_height="88dp"
-                android:background="@drawable/ng_logo_disc"
+                android:background="@drawable/ng_about_logo_disc"
                 android:src="@drawable/ng_logo"
                 android:importantForAccessibility="no" />
             <TextView
@@ -89,6 +89,13 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/ng_about_update" />
+                <TextView
+                    android:id="@+id/about_update_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite"
+                    android:textAppearance="@style/NgBody"
+                    android:visibility="gone" />
                 <Button
                     android:id="@+id/about_home"
                     style="@style/NgTextButton"

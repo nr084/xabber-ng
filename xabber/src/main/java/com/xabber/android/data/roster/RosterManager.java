@@ -180,11 +180,24 @@ public class RosterManager implements OnDisconnectListener, OnAccountEnabledList
         return Collections.unmodifiableCollection(contactsCopy);
     }
 
+    void restoreMissingContacts(AccountJid account, Roster loadedRoster) {
+        if (getRoster(account) != loadedRoster) return;
+        Collection<Jid> missing = new ArrayList<>();
+        for (RosterEntry entry : loadedRoster.getEntries()) {
+            if (!rosterContacts.getNested(account.toString()).containsKey(entry.getJid().toString())) {
+                missing.add(entry.getJid());
+            }
+        }
+        if (!missing.isEmpty()) onContactsAdded(account, missing);
+    }
+
     void onContactsAdded(final AccountJid account, Collection<Jid> addresses) {
         final Roster roster = RosterManager.getInstance().getRoster(account);
+        if (roster == null) return;
         final Collection<RosterContact> newContacts = new ArrayList<>(addresses.size());
         for (Jid jid : addresses) {
             RosterEntry entry = roster.getEntry(jid.asBareJid());
+            if (entry == null) continue;
             try {
                 RosterContact contact = convertRosterEntryToRosterContact(account, roster, entry);
                 rosterContacts.put(account.toString(),
@@ -200,7 +213,7 @@ public class RosterManager implements OnDisconnectListener, OnAccountEnabledList
         Application.getInstance().runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                RosterCacheManager.saveContact(account, newContacts);
+                RosterCacheManager.saveContacts(newContacts);
             }
         });
         onContactsChanged(newContacts);
@@ -433,6 +446,14 @@ public class RosterManager implements OnDisconnectListener, OnAccountEnabledList
     }
 
     public void setName(AccountJid account, UserJid user, final String name) {
+        String alias = name.trim();
+        android.content.SharedPreferences.Editor aliases = contactAliases().edit();
+        String key = aliasKey(account, user);
+        if (alias.isEmpty()) aliases.remove(key);
+        else aliases.putString(key, alias);
+        aliases.apply();
+        onContactChanged(account, user);
+
         final Roster roster = getRoster(account);
 
         if (roster == null) {
@@ -446,7 +467,7 @@ public class RosterManager implements OnDisconnectListener, OnAccountEnabledList
         }
 
         try {
-            entry.setName(name.trim());
+            entry.setName(alias);
         } catch (SmackException.NotConnectedException e) {
             Application.getInstance().onError(R.string.NOT_CONNECTED);
         } catch (SmackException.NoResponseException e) {
@@ -456,6 +477,18 @@ public class RosterManager implements OnDisconnectListener, OnAccountEnabledList
         } catch (InterruptedException e) {
             LogManager.exception(LOG_TAG, e);
         }
+    }
+
+    static String getLocalAlias(AccountJid account, UserJid user) {
+        return contactAliases().getString(aliasKey(account, user), null);
+    }
+
+    private static android.content.SharedPreferences contactAliases() {
+        return Application.getInstance().getSharedPreferences("contact_aliases", android.content.Context.MODE_PRIVATE);
+    }
+
+    private static String aliasKey(AccountJid account, UserJid user) {
+        return account.getFullJid().asBareJid() + "\n" + user.getBareJid();
     }
 
     /**

@@ -34,7 +34,7 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
+import androidx.appcompat.widget.PopupMenu;
 import android.widget.PopupWindow;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
@@ -215,6 +215,10 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            ArrayList<String> restored = savedInstanceState.getStringArrayList("joinedConferences");
+            if (restored != null) joinedConferences.addAll(restored);
+        }
 
         Bundle args = getArguments();
         account = args.getParcelable(ARGUMENT_ACCOUNT);
@@ -245,7 +249,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         attachButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (requiresOmemo()) {
+                if (requiresOmemo() && !Boolean.TRUE.equals(modernComposerProtocol)) {
                     Toast.makeText(getContext(), R.string.ng_composer_files_unavailable, Toast.LENGTH_LONG).show();
                     return;
                 }
@@ -779,7 +783,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             detail = R.string.ng_composer_omemo_detail;
             if (modernComposerProtocol != null) {
                 title = modernComposerProtocol ? R.string.ng_composer_modern : R.string.ng_composer_legacy;
-                if (!modernComposerProtocol) detail = R.string.ng_composer_legacy_detail;
+                detail = modernComposerProtocol ? R.string.ng_composer_modern_detail : R.string.ng_composer_legacy_detail;
             }
             sendDescription = R.string.ng_composer_send_omemo;
             protectedMode = true;
@@ -1180,8 +1184,137 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 }).show();
     }
 
+    private org.jivesoftware.smack.packet.Message conferenceMessage(MessageItem item) {
+        if (!item.isFromMUC() || item.getOriginalStanza() == null) return null;
+        try {
+            org.jivesoftware.smack.packet.Message invitation = org.jivesoftware.smack.util.PacketParserUtils
+                    .parseStanza(item.getOriginalStanza());
+            if (invitation.getFrom() == null
+                    || !item.getUser().getBareJid().equals(invitation.getFrom().asBareJid())
+                    || com.xabber.xmpp.sid.UniqStanzaHelper.getStanzaId(invitation) == null
+                    || com.xabber.android.data.call.ConferenceInvitation.conferenceAddress(invitation) == null) {
+                return null;
+            }
+            return invitation;
+        } catch (Exception malformed) {
+            return null;
+        }
+    }
+
+    private final java.util.Set<String> joinedConferences = new java.util.HashSet<>();
+
+    @Override
+    public void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putStringArrayList("joinedConferences", new ArrayList<>(joinedConferences));
+    }
+
+    private void updateConference(MessageItem item, boolean leave) {
+        var invitation = conferenceMessage(item);
+        if (invitation == null) return;
+        AccountJid sender = item.getAccount();
+        String id = item.getUniqueId();
+        try {
+            var response = leave
+                    ? com.xabber.android.data.call.ConferenceInvitation.left(invitation)
+                    : com.xabber.android.data.call.ConferenceInvitation.accept(invitation);
+            if (!leave) {
+                var address = com.xabber.android.data.call.ConferenceInvitation.conferenceAddress(invitation);
+                startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse(address.toASCIIString())));
+                joinedConferences.add(id);
+            }
+            com.xabber.android.data.connection.StanzaSender.sendStanza(sender, response);
+            if (leave) joinedConferences.remove(id);
+        } catch (android.content.ActivityNotFoundException unavailable) {
+            Toast.makeText(requireContext(), R.string.ng_conference_no_browser, Toast.LENGTH_SHORT).show();
+        } catch (com.xabber.android.data.NetworkException unavailable) {
+            Application.getInstance().onError(unavailable);
+        }
+    }
+
+    private void confirmRetraction() {
+        AbstractChat chat = getChat();
+        if (chat == null || !chat.canRetractMessage(clickedMessageItem)) return;
+        String id = clickedMessageItem.getUniqueId();
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.ng_message_retract_action)
+                .setMessage(R.string.ng_message_retract_confirm)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.ng_message_retract_short, (dialog, button) ->
+                        chat.retractMessage(id, sent -> {
+                            if (!sent && isAdded()) Toast.makeText(requireContext(),
+                                    R.string.ng_message_retract_failed, Toast.LENGTH_SHORT).show();
+                        }))
+                .show();
+    }
+
+    private void editSelectedMessage() {
+        AbstractChat chat = getChat();
+        if (chat == null || !chat.canEditMessage(clickedMessageItem)) return;
+        String id = clickedMessageItem.getUniqueId();
+        EditText text = new EditText(requireContext());
+        text.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        text.setText(clickedMessageItem.getText());
+        text.setSelection(text.length());
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.ng_message_edit_action)
+                .setView(text)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, null).create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
+            String replacement = text.getText().toString();
+            if (replacement.trim().isEmpty()) return;
+            button.setEnabled(false);
+            chat.editMessage(id, replacement, sent -> {
+                if (!dialog.isShowing()) return;
+                if (sent) dialog.dismiss();
+                else {
+                    text.setError(text.getContext().getString(R.string.ng_message_edit_failed));
+                    button.setEnabled(true);
+                }
+            });
+        });
+    }
+
+    private void confirmModeration() {
+        if (!(getChat() instanceof com.xabber.android.data.extension.muc.RoomChat)) return;
+        var room = (com.xabber.android.data.extension.muc.RoomChat) getChat();
+        MessageItem selected = clickedMessageItem;
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.ng_room_moderate)
+                .setMessage(R.string.ng_room_moderate_confirm)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (dialog, button) -> {
+                    if (!selected.isValid()) return;
+                    room.moderate(selected, accepted -> {
+                        if (!accepted && isAdded()) Toast.makeText(requireContext(),
+                                R.string.ng_room_moderate_failed, Toast.LENGTH_SHORT).show();
+                    });
+                }).show();
+    }
+
     public void showCustomMenu(View anchor) {
         menuItems = new ArrayList<HashMap<String, String>>();
+        AbstractChat chat = getChat();
+        if (chat instanceof com.xabber.android.data.extension.muc.RoomChat
+                && ((com.xabber.android.data.extension.muc.RoomChat) chat).canModerate(clickedMessageItem)) {
+            CustomMessageMenu.addMenuItem(menuItems, "action_room_moderate", getString(R.string.ng_room_moderate));
+        }
+        if (chat != null && chat.canEditMessage(clickedMessageItem)) {
+            CustomMessageMenu.addMenuItem(menuItems, "action_edit_text", getString(R.string.ng_message_edit_action));
+        }
+        if (chat != null && chat.canRetractMessage(clickedMessageItem)) {
+            CustomMessageMenu.addMenuItem(menuItems, "action_retract_text", getString(R.string.ng_message_retract_action));
+        }
+        if (conferenceMessage(clickedMessageItem) != null) {
+            if (joinedConferences.contains(clickedMessageItem.getUniqueId())) {
+                CustomMessageMenu.addMenuItem(menuItems, "action_conference_left", getString(R.string.ng_conference_left));
+            } else {
+                CustomMessageMenu.addMenuItem(menuItems, "action_conference_join", getString(R.string.ng_conference_join));
+            }
+        }
         if (!requiresOmemo() && !clickedMessageItem.isEncrypted() && replyReference(clickedMessageItem) != null)
             CustomMessageMenu.addMenuItem(menuItems, "action_reply", getString(R.string.ng_reply_action));
         if (allowsPlainReactions() && !clickedMessageItem.isEncrypted() && replyReference(clickedMessageItem) != null)
@@ -1235,6 +1368,21 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             HashMap<String, String> menuItem = menuItems.get(position);
 
             switch (menuItem.get(CustomMessageMenuAdapter.KEY_ID)) {
+                case "action_room_moderate":
+                    confirmModeration();
+                    break;
+                case "action_retract_text":
+                    confirmRetraction();
+                    break;
+                case "action_edit_text":
+                    editSelectedMessage();
+                    break;
+                case "action_conference_join":
+                    updateConference(clickedMessageItem, false);
+                    break;
+                case "action_conference_left":
+                    updateConference(clickedMessageItem, true);
+                    break;
                 case "action_message_repeat":
                     if (clickedMessageItem.haveAttachments()) {
                         HttpFileUploadManager.getInstance()

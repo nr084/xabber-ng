@@ -31,6 +31,7 @@
         android:required="false" />
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -159,6 +160,7 @@
         </activity>
         <activity
             android:exported="false" android:name=".ui.activity.ChatActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:label="@string/chat_viewer"
             android:launchMode="singleTop"
             android:parentActivityName=".ui.activity.ContactListActivity"
@@ -437,6 +439,12 @@
                 android:value="com.xabber.android.ui.activity.AccountActivity" />
         </activity>
 
+        <service android:name=".service.UnifiedPushService" android:exported="false">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.PUSH_EVENT" />
+            </intent-filter>
+        </service>
+
         <service android:name=".service.ReleaseCheckJob" android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
         <service android:name=".service.XabberService" android:exported="false"
@@ -449,7 +457,11 @@
         <service android:name=".service.UploadService" android:exported="false"
             android:foregroundServiceType="dataSync" />
 
-        <activity android:name=".data.call.IncomingCallActivity" android:exported="false" />
+        <activity android:name=".data.extension.filetransfer.IncomingAttachmentActivity"
+            android:exported="false" android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" />
+        <activity android:name=".data.call.IncomingCallActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" />
         <receiver android:name=".data.call.DeclineCallReceiver" android:exported="false" />
         <receiver android:exported="true" android:name=".receiver.BootReceiver">
             <intent-filter>

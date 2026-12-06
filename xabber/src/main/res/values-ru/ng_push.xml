@@ -1,0 +1,24 @@
+<resources>
+    <string name="ng_push_settings">UnifiedPush</string>
+    <string name="ng_push_distributor_off">Регистрация push на Android выключена.</string>
+    <string name="ng_push_distributor_waiting">Ожидаем подтверждения регистрации от распространителя.</string>
+    <string name="ng_push_distributor_available">Распространитель Android зарегистрирован.</string>
+    <string name="ng_push_distributor_failed">Регистрация push на Android завершилась ошибкой или была отозвана.</string>
+    <string name="ng_push_no_distributor">Распространитель UnifiedPush не установлен.</string>
+    <string name="ng_push_gateway_required">Для доставки сообщений также нужен шлюз XMPP push.</string>
+    <string name="ng_push_choose_distributor">Выбрать распространитель</string>
+    <string name="ng_push_disable">Отключить</string>
+    <string name="ng_push_configure_gateway">Настроить шлюз XMPP push</string>
+    <string name="ng_push_remove_gateway">Отозвать регистрацию XMPP push</string>
+    <string name="ng_push_gateway_jid">XMPP-адрес службы push</string>
+    <string name="ng_push_gateway_node">Узел push</string>
+    <string name="ng_push_gateway_secret">Секрет публикации (если требуется)</string>
+    <string name="ng_push_gateway_added">Сервер XMPP принял регистрацию push.</string>
+    <string name="ng_push_gateway_removed">Сервер XMPP отозвал регистрацию push.</string>
+    <string name="ng_push_gateway_unsupported">Этот сервер XMPP не поддерживает XEP-0357.</string>
+    <string name="ng_push_gateway_invalid_jid">Введите корректный XMPP-адрес службы.</string>
+    <string name="ng_push_gateway_failed">Не удалось изменить регистрацию push. Проверьте параметры шлюза и повторите попытку.</string>
+    <string name="ng_push_copy_endpoint">Скопировать адрес доставки</string>
+    <string name="ng_push_gateway_endpoint_changed">Адрес доставки изменился или недоступен. Обновите адрес на шлюзе, отзовите регистрацию XMPP push и зарегистрируйте узел заново.</string>
+    <string name="ng_push_distributor_unavailable">Выбранный распространитель Android недоступен.</string>
+</resources>

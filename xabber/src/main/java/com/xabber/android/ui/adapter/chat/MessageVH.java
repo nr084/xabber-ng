@@ -136,7 +136,8 @@ public class MessageVH extends BasicMessageVH implements View.OnClickListener, V
             time += " (" + delay + ")";
         }
 
-        messageTime.setText(time);
+        messageTime.setText(messageItem.isEdited()
+                ? messageTime.getContext().getString(R.string.ng_message_edited_time, time) : time);
 
         // setup UNREAD
         if (tvFirstUnread != null)

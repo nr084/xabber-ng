@@ -69,7 +69,11 @@ public class AttachDialog extends BottomSheetDialogFragment implements RecentIma
         recyclerView.setLayoutManager(new LinearLayoutManager(getActivity(), LinearLayoutManager.HORIZONTAL, false));
 
         recentImagesAdapter = new RecentImagesAdapter(this);
-        recentImagesAdapter.loadGalleryPhotosAlbums();
+        if (com.xabber.android.ui.helper.PermissionsRequester.hasFileReadPermission()) {
+            recentImagesAdapter.loadGalleryPhotosAlbums();
+        } else {
+            recyclerView.setVisibility(View.GONE);
+        }
         recyclerView.setAdapter(recentImagesAdapter);
 
         return view;

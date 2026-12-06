@@ -40,7 +40,7 @@ import io.realm.annotations.RealmModule;
 
 public class MessageDatabaseManager {
     private static final String REALM_MESSAGE_DATABASE_NAME = "xabber.realm";
-    static final int REALM_MESSAGE_DATABASE_VERSION = 27;
+    static final int REALM_MESSAGE_DATABASE_VERSION = 31;
     private volatile RealmConfiguration realmConfiguration;
 
     private static MessageDatabaseManager instance;
@@ -410,6 +410,23 @@ public class MessageDatabaseManager {
                         }
                         if (oldVersion == 26) {
                             schema.get(MessageItem.class.getSimpleName()).addField("reactions", String.class);
+                            oldVersion++;
+                        }
+                        if (oldVersion == 27) {
+                            schema.get(MessageItem.class.getSimpleName()).addField("edited", boolean.class);
+                            oldVersion++;
+                        }
+                        if (oldVersion == 28) {
+                            schema.get(MessageItem.class.getSimpleName()).addField("editedAt", long.class);
+                            oldVersion++;
+                        }
+                        if (oldVersion == 29) {
+                            schema.get(MessageItem.class.getSimpleName()).addField("retracted", boolean.class);
+                            oldVersion++;
+                        }
+                        if (oldVersion == 30) {
+                            schema.get(Attachment.class.getSimpleName())
+                                    .addField(Attachment.Fields.PROTECTED_SOURCE, byte[].class);
                             oldVersion++;
                         }
 

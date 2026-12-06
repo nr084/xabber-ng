@@ -9,8 +9,6 @@ import rx.Single;
 
 public interface IXabberCom {
 
-    String SHARE_URL = "https://www.patreon.com/xabber";
-
     @GET("patreon.json")
     Single<XabberComClient.Patreon> getPatreon();
 

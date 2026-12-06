@@ -103,3 +103,13 @@
 
 # curve25519-java builds these provider names at runtime and calls Class.newInstance().
 -keep class org.whispersystems.curve25519.*Curve25519Provider { <init>(); }
+
+# The WebRTC AAR supplies no consumer rules for classes and members its JNI library resolves by name.
+-keep class org.webrtc.** { *; }
+-keep class org.jni_zero.CommonApis { *; }
+-keep class org.jni_zero.JniPtr** { *; }
+# Keep the native callbacks without the unused setter for Chromium's generated bridge.
+-keep class org.jni_zero.JniZero {
+    private static java.lang.Object[] init();
+    private static void crashIfMultiplexingMisaligned(long, long);
+}

@@ -16,7 +16,9 @@
     <string name="ng_composer_send_omemo">Отправить с обязательным шифрованием OMEMO</string>
     <string name="ng_composer_send_plain">Отправить без сквозного шифрования</string>
     <string name="ng_composer_send_otr">Отправить через OTR</string>
-    <string name="ng_composer_files_unavailable">Шифрование вложений пока не поддерживается. В этом чате через OMEMO отправляется только текст.</string>
+    <string name="ng_composer_files_unavailable">Для зашифрованного вложения нужен личный чат с OMEMO 2.</string>
+    <string name="ng_composer_modern_detail">Проверьте устройства для безопасной отправки</string>
+    <string name="ng_protected_select_one">Выберите один файл для зашифрованного вложения.</string>
     <string name="ng_composer_modern">OMEMO 2</string>
     <string name="ng_composer_legacy">OMEMO (ранняя версия)</string>
     <string name="ng_composer_legacy_detail">Устаревший формат · Если доступен, выбирайте OMEMO 2</string>

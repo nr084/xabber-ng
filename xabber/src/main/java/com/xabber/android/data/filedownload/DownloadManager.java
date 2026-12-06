@@ -78,6 +78,7 @@ public class DownloadManager {
         intent.putExtra(DownloadService.KEY_FILE_NAME, attachment.getTitle());
         intent.putExtra(DownloadService.KEY_URL, attachment.getFileUrl());
         intent.putExtra(DownloadService.KEY_FILE_SIZE, attachment.getFileSize());
+        intent.putExtra(DownloadService.KEY_PROTECTED, attachment.getProtectedSource() != null);
         if (!com.xabber.android.utils.Utils.startForegroundServiceSafely(context, intent)) {
             isDownloading = false;
             reportFailure(attachmentId, "Open xabber-ng to start this download");

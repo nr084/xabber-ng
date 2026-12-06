@@ -101,6 +101,8 @@
     </string-array>
     <string-array name="ng_transfer_values" translatable="false"><item>provider</item><item>ask</item><item>disabled</item></string-array>
     <string name="ng_transfer_method">File transfer method</string>
+    <string name="ng_transfer_choose">Upload the file to your XMPP provider or send it directly to an online device.</string>
+    <string name="ng_transfer_provider">Via provider</string>
     <string name="ng_transfer_confirmation">Upload the file to your XMPP provider and send its download link to this chat?</string>
     <string name="ng_transfer_send">Send</string>
     <string name="ng_transfer_disabled">File uploads are disabled in chat settings.</string>
@@ -112,6 +114,7 @@
     <string name="ng_system_app_name" translatable="false">Xabber</string>
     <string name="ng_upload_server_limit">Your upload service accepts files up to %1$s. Choose a smaller file.</string>
     <string name="ng_upload_attachment_failed">Could not upload this attachment securely. Check your connection and upload service.</string>
+    <string name="ng_protected_attachment_download_failed">Could not download or verify this encrypted attachment.</string>
     <string name="ng_record_voice">Record voice message</string>
     <string name="ng_recording_voice">Recording voice message…</string>
     <string name="ng_send_voice">Send recording</string>
@@ -174,4 +177,18 @@
     <string-array name="ng_notification_sender_values" translatable="false"><item>name</item><item>jid</item><item>both</item></string-array>
     <string name="ng_update_download_again">The downloaded APK is no longer available. Check for updates to download it again.</string>
     <string name="ng_update_permission_denied">Installation permission was not granted. You can try again from this screen.</string>
+    <string name="ng_update_cancelled">Installation was cancelled. You can check for updates to try again.</string>
+    <string name="ng_update_install_failed">Android did not install the update. You can check for updates to try again.</string>
+    <string name="ng_direct_transfer">Direct via XMPP</string>
+    <string name="ng_direct_transfer_confirmation">Send the file to an online device through XMPP? Your provider can read the file because this transfer is not end-to-end encrypted.</string>
+    <string name="ng_direct_transfer_no_peer">No online device supports this file transfer method.</string>
+    <string name="ng_direct_transfer_failed">Direct transfer failed. The recipient may have received some of the selected files.</string>
+    <string name="ng_direct_transfer_complete">Direct transfer finished.</string>
+    <string name="ng_direct_receive">Incoming file</string>
+    <string name="ng_direct_receive_confirmation">%1$s wants to send %2$s (%3$d bytes) via XMPP without end-to-end encryption.</string>
+    <string name="ng_direct_receive_accept">Accept file</string>
+    <string name="ng_direct_receive_complete">File received</string>
+    <string name="ng_direct_receive_share">Share file</string>
+    <string name="ng_direct_receive_failed">Could not receive or share the file.</string>
+    <string name="ng_direct_receive_channel">Incoming files</string>
 </resources>

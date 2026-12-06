@@ -16,7 +16,9 @@
     <string name="ng_composer_send_omemo">Send with required OMEMO encryption</string>
     <string name="ng_composer_send_plain">Send without end-to-end encryption</string>
     <string name="ng_composer_send_otr">Send using OTR</string>
-    <string name="ng_composer_files_unavailable">Encrypted attachments are not available. This chat only sends text with OMEMO.</string>
+    <string name="ng_composer_files_unavailable">Encrypted attachments require an OMEMO 2 direct chat.</string>
+    <string name="ng_composer_modern_detail">Verify devices to send securely</string>
+    <string name="ng_protected_select_one">Select one file for an encrypted attachment.</string>
     <color name="ng_security_green">#176740</color>
     <color name="ng_security_green_dark">#80DBA5</color>
     <color name="ng_security_yellow">#805B00</color>

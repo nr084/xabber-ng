@@ -31,14 +31,15 @@ public abstract class BaseSoundPrefFragment<T extends BaseSoundPrefFragment.Ring
     }
 
     private Boolean checkAccessForRingtone(String ringtone) {
+        if (ringtone.isEmpty()) return true;
         MediaPlayer player = new MediaPlayer();
         try {
             player.setDataSource(getActivity(), Uri.parse(ringtone));
-            player.release();
             return true;
-        } catch (IOException e) {
-            player.release();
+        } catch (IOException | SecurityException | IllegalArgumentException e) {
             return false;
+        } finally {
+            player.release();
         }
     }
 

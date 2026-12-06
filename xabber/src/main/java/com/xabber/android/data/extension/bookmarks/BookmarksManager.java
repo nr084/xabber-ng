@@ -19,6 +19,10 @@ import org.jivesoftware.smack.SmackException;
 import org.jivesoftware.smack.XMPPException;
 import org.jivesoftware.smackx.bookmarks.BookmarkedConference;
 import org.jivesoftware.smackx.bookmarks.BookmarkedURL;
+import org.jivesoftware.smackx.pubsub.Item;
+import org.jivesoftware.smackx.pubsub.ItemsExtension;
+import org.jivesoftware.smackx.pubsub.RetractItem;
+import org.greenrobot.eventbus.EventBus;
 import org.jxmpp.jid.EntityBareJid;
 import org.jxmpp.jid.impl.JidCreate;
 import org.jxmpp.jid.parts.Resourcepart;
@@ -174,6 +178,47 @@ public class BookmarksManager {
 
     /** Kept for older callers; the repository reads server state on every request. */
     public void cleanCache(AccountJid accountJid) { }
+
+    public void registerPepUpdates(AccountJid account, org.jivesoftware.smack.XMPPConnection connection) {
+        String node = "urn:xmpp:bookmarks:1";
+        org.jivesoftware.smackx.disco.ServiceDiscoveryManager.getInstanceFor(connection)
+                .addFeature(node + "+notify");
+        org.jivesoftware.smackx.pep.PepManager.getInstanceFor(connection).addPepListener((from, event, stanza) -> {
+            if (!account.getFullJid().asBareJid().equals(from)
+                    || !(event.getEvent() instanceof ItemsExtension items) || !node.equals(items.getNode())) return;
+            Application.getInstance().runOnUiThread(() -> {
+                AccountItem current = AccountManager.getInstance().getAccount(account);
+                if (current == null || current.getConnection() != connection || !connection.isAuthenticated()) return;
+                if (SettingsManager.syncBookmarksOnStart()) applyPepItems(account, items);
+                EventBus.getDefault().post(new BookmarksChanged(account));
+            });
+        });
+    }
+
+    public record BookmarksChanged(AccountJid account) {}
+
+    private void applyPepItems(AccountJid account, ItemsExtension items) {
+        MUCManager rooms = MUCManager.getInstance();
+        for (var item : items.getItems()) {
+            if (item instanceof RetractItem removed && removed.getId() != null) {
+                try {
+                    EntityBareJid room = JidCreate.entityBareFrom(removed.getId());
+                    if (rooms.inUse(account, room)) rooms.leaveRoom(account, room);
+                } catch (XmppStringprepException malformed) {
+                    // Ignore invalid room IDs.
+                }
+            } else if (item instanceof Item published) {
+                BookmarkedConference conference = BookmarkRepository.parseConference(published);
+                if (conference == null) continue;
+                EntityBareJid room = conference.getJid();
+                if (rooms.inUse(account, room)) {
+                    if (!conference.isAutoJoin()) rooms.leaveRoom(account, room);
+                } else {
+                    createMUC(account, conference);
+                }
+            }
+        }
+    }
 
     public void onAuthorized(AccountJid account) {
         if (!SettingsManager.syncBookmarksOnStart()) return;

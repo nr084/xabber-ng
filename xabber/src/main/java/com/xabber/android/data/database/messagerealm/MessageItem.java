@@ -110,6 +110,28 @@ public class MessageItem extends RealmObject {
      */
     private String text;
     private String markupText;
+    private boolean edited;
+    private long editedAt;
+    private boolean retracted;
+
+    public boolean isRetracted() { return retracted; }
+
+    public void retractText() {
+        retracted = true;
+        text = "";
+        markupText = null;
+        originalStanza = null;
+        edited = false;
+        editedAt = 0;
+    }
+
+    public boolean isEdited() { return edited; }
+
+    public void setEdited(boolean edited) { this.edited = edited; }
+
+    public long getEditedAt() { return editedAt; }
+
+    public void setEditedAt(long editedAt) { this.editedAt = editedAt; }
     /**
      * Optional action. If set message represent not an actual message but some
      * action in the chat.
@@ -306,6 +328,8 @@ public class MessageItem extends RealmObject {
     }
 
     public String getText() {
+        if (retracted) return com.xabber.android.data.Application.getInstance()
+                .getString(com.xabber.android.R.string.ng_message_retracted);
         return text;
     }
 

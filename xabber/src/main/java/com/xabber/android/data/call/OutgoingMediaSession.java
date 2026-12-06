@@ -186,7 +186,9 @@ public final class OutgoingMediaSession implements AutoCloseable {
                         submit(() -> {
                             try {
                                 if (remoteDescription != null) connection.sendStanza(applyTransport(iq, responder, sid));
-                                else if (answerReceived && pendingTransport.size() < 32) pendingTransport.add(iq);
+                                // Smack dispatches IQs asynchronously. ICE candidates can reach this worker
+                                // ahead of the media description for the already accepted call.
+                                else if ((receiving || sent) && pendingTransport.size() < 32) pendingTransport.add(iq);
                                 else connection.sendStanza(IQ.createErrorResponse(iq, StanzaError.Condition.unexpected_request));
                             } catch (Exception unavailable) { onFailure.run(); }
                         });
