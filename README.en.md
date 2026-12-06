@@ -1,96 +1,41 @@
+<p align="center"><img src="artwork/xabber-ng-icon.svg" width="116" alt="Xabber NG"></p>
+
+<h1 align="center">Xabber NG</h1>
+<p align="center">Free and open-source XMPP for Android. Xabber is back.</p>
 <p align="center">
-  <img src="artwork/xabber-ng-icon.svg" width="128" height="128" alt="Xabber-NG globe lightbulb">
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.7.1/xabber-ng-0.7.1-apk.apk"><strong>Download APK 0.7.1</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.7.1">All APK variants</a> ·
+  <a href="https://nr084.github.io/xabber-ng/#en">Website and screenshots</a> ·
+  <a href="README.md">Русский</a>
 </p>
 
-<h1 align="center">Xabber-NG</h1>
+## What changed since classic Xabber
 
-<p align="center">A free and open-source XMPP client for Android. An independent continuation of Xabber.</p>
+Xabber NG continues Redsolution’s classic 2.6.6 Android client. It retains XMPP accounts, contacts, vCards and vCard avatars, direct chats, rooms and OTR compatibility. This comparison covers the published 0.7.1 APK against that source baseline. [Redsolution source baseline](https://github.com/redsolution/xabber-android/tree/e6a435084f1afa7eb2080f8bc0ce378bbf5e5660).
+
+| Area | Classic Xabber | Xabber NG 0.7.1 |
+| --- | --- | --- |
+| 📞 Calls | XMPP direct chats and rooms | Direct Jingle audio and video calls with full-screen controls, speakerphone, audio device selection and camera controls. Long-press the call button to choose audio or video. Group invitations open the configured conferencing service. |
+| 💬 Chats | Direct messages and MUC rooms | Compact chats with avatars, replies that jump to the original message, reactions in plaintext chats, last-message correction, plaintext retraction and moderation in compatible rooms. Delivery receipts and read markers require peer support. |
+| 🔐 Encryption | OTR for compatible peers | OMEMO 2 and legacy OMEMO for direct text, per-device trust, a visible encryption mode and retained OTR compatibility. OMEMO 2 also protects supported attachments. Room OMEMO is outside the supported scope. |
+| 📎 Attachments | File and image transfers | Photos from the camera or gallery, documents and voice recordings. HTTP Upload uses your XMPP provider’s service. Jingle is available for compatible peers and files. The current IBB transfer mode has no end-to-end encryption. |
+| 🔄 Devices and rooms | Contacts, rooms and core XMPP presence | Read state and room bookmarks can sync through PEP, bookmarked rooms can auto-join, and compatible servers provide message history and stream resumption. |
+| 🔔 Android | Notifications and classic Android UI | Reply from a notification, choose the sender name or XMPP address, use the connection tile, system emoji, the Auto theme and split screen. The icons were refreshed. UnifiedPush requires a compatible server, gateway and Android distributor. |
+| 🛠️ Installation and diagnostics | Redsolution’s separately signed app | A separate Android app with GitHub updates that keep the installed APK variant, local crash reports, encrypted local databases and provider connection settings. Universal, ARM64, ARMv7, x86 and x86_64 APKs are available. |
+
+## The 0.7.1 interface
 
 <p align="center">
-  <a href="README.md">Русский</a> · <strong>English</strong><br>
-  <a href="https://nr084.github.io/xabber-ng/">Xabber-NG website</a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.7.1/xabber-ng-0.7.1-apk.apk"><strong>Download APK</strong></a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases">Releases</a> ·
-  <a href="docs/ROADMAP.md">Roadmap</a>
+<a href="docs/assets/chat-0.7.1-en.png"><img width="176" src="docs/assets/chat-0.7.1-en.png" alt="Direct chat"></a>
+<a href="docs/assets/contacts-0.7.1-en.png"><img width="176" src="docs/assets/contacts-0.7.1-en.png" alt="Contacts"></a>
+<a href="docs/assets/call-0.7.1-audio-en.png"><img width="176" src="docs/assets/call-0.7.1-audio-en.png" alt="Audio call"></a>
+<a href="docs/assets/call-0.7.1-video-en.png"><img width="176" src="docs/assets/call-0.7.1-video-en.png" alt="Video call"></a>
 </p>
 
-## 0.7.1
+## Install and update
 
-Refreshed the icons, added a long-press menu for audio and video calls, fixed a crash when swiping a contact, and fixed opening conference links. [Release notes](docs/RELEASE_0.7.1.md).
+Requires Android 8.0 or later. For a first installation, download the universal APK and add an XMPP account. To update, open About → Check for updates and confirm the installation in Android.
 
-## 0.7.0
+[0.7.1 release notes](docs/RELEASE_0.7.1.md) · [0.7.0 release notes](docs/RELEASE_0.7.0.md) · [XMPP capability matrix](docs/PROTOCOL.md) · [Tested clients and limitations](docs/QA_REPORT.md) · [Roadmap](docs/ROADMAP.md)
 
-💬 Version 0.7.0 brings full-screen audio and video calls, message edits and retraction, read state and bookmark sync, and UnifiedPush wake-up with a compatible server and gateway. [Release notes and tested configurations](docs/RELEASE_0.7.0.md).
-
-
-On Android 8, use the download button above to upgrade from 0.5.0. Install the APK over your existing app to keep your accounts. Starting with 0.5.1, you can download future updates from About. Android asks you to allow installs from this source the first time and to confirm the installation.
-
-## Features
-
-- Multiple XMPP accounts, contacts, direct chats, MUC rooms and message archives.
-- Required STARTTLS with server certificate chain and hostname verification.
-- Legacy OMEMO in one-to-one text chats with per-device trust. When a chat requires encryption, the client blocks plaintext sending.
-- Encrypted local Realm databases with keys protected by Android Keystore.
-
-## Connecting in 0.5.3
-
-Version 0.5.3 lets you set the host and port when adding an account and connects immediately. If Android cannot verify the XMPP certificate, compare the fingerprint with your administrator and choose whether to trust it once or remember it. Fixed message dispatch after the local queue commits and contact creation. If the roster update fails, the form stays open. The release APK preserves the Signal provider used to generate an OMEMO identity key.
-
-Settings are grouped by task. Open Message encryption for OMEMO 2, OMEMO and OTR mode, or to clear remembered certificate decisions.
-
-<a href="docs/assets/settings-0.5.3-en.png"><img src="docs/assets/settings-0.5.3-en.png" width="220" alt="Message encryption"></a>
-
-## Account crash fixed in 0.5.2
-
-Fixed a crash after adding an account and on subsequent launches. Install the APK over 0.5.1 to keep your accounts and conversations. If the app crashes again, open it from the home screen to view and copy the local crash report. The Auto theme follows Android’s appearance.
-
-<a href="docs/assets/welcome-0.5.2-en.png"><img src="docs/assets/welcome-0.5.2-en.png" width="200" alt="Welcome"></a> <a href="docs/assets/recovery-0.5.2-en.png"><img src="docs/assets/recovery-0.5.2-en.png" width="200" alt="Local crash diagnostics"></a>
-
-## In development · 0.6
-
-<a href="docs/assets/welcome-0.6-en.png"><img src="docs/assets/welcome-0.6-en.png" width="200" alt="Welcome"></a> <a href="docs/assets/about-0.6-en.png"><img src="docs/assets/about-0.6-en.png" width="200" alt="About"></a>
-
-[Light notification](docs/assets/notification-0.6-light.png) · [Dark notification](docs/assets/notification-0.6-dark.png)
-
-## 💡 New in 0.5.1
-
-The globe bulb sits directly on the Welcome and About screens. Notifications use a separate teal background. This release fixes update installation on Android 8.
-
-<p><a href="docs/assets/welcome-en-US.png"><img src="docs/assets/welcome-en-US.png" width="180" alt="Welcome"></a> <a href="docs/assets/about-0.5.1-en.png"><img src="docs/assets/about-0.5.1-en.png" width="180" alt="About · 0.5.1"></a> <a href="docs/assets/notification-0.5.1.png"><img src="docs/assets/notification-0.5.1.png" width="180" alt="Message notification"></a></p>
-
-## ✨ What's new in 0.5.0
-
-- Direct text chats support OMEMO2 alongside legacy OMEMO.
-- Reply directly from a notification or toggle your connection with the Quick Settings tile.
-- Use emoji from your system keyboard. Resizing a chat in split screen preserves your draft.
-- For attachments, use your XMPP provider's HTTP Upload service, ask each time, or disable uploads.
-
-Installation requires Android 8.0 or later. Open About to check GitHub Releases for updates, download the APK and confirm installation in Android.
-
-## Getting started
-
-1. [Download the Android APK](https://github.com/nr084/xabber-ng/releases/download/v0.7.1/xabber-ng-0.7.1-apk.apk), open the file, confirm installation and add an existing XMPP account. Xabber-NG installs alongside the original Xabber.
-2. Allow notifications for background connectivity. On Android 17, connecting to a local XMPP server can also require local network permission.
-3. To encrypt a chat, open **OMEMO devices**, verify the fingerprints through a separate channel, and turn on **Require OMEMO**. This release blocks attachments while encryption is required.
-
-<p align="center"><a href="docs/assets/chat-0.7.1-en.png"><img src="docs/assets/chat-0.7.1-en.png" width="230" alt="Direct messages"></a> <a href="docs/assets/contacts-0.7.1-en.png"><img src="docs/assets/contacts-0.7.1-en.png" width="230" alt="Contacts by group"></a></p>
-
-## 🗺️ Roadmap
-
-Plans for 0.6 include voice messages, audio and video calls, reactions and encrypted attachments. File transfers should take account of server and recipient capabilities. For 0.6 we plan to update all pinned third-party components to their latest stable versions. [Full roadmap (Russian)](docs/ROADMAP.md)
-
-## Documentation
-
-| Topic | Document |
-| --- | --- |
-| Modules and data migrations | [Architecture (Russian)](docs/ARCHITECTURE.md) |
-| XMPP and encryption | [Protocol coverage (Russian)](docs/PROTOCOL.md) · [Secure storage (Russian)](docs/SECURE_STORAGE.md) |
-| Interface and app icon | [Interface changes (English)](docs/UX_CHANGES.md) · [Icon variants](docs/assets/icon-preview.svg) |
-| Releases | [Release downloads](https://github.com/nr084/xabber-ng/releases) |
-| History and credits | [Upstream and licensing (Russian)](docs/UPSTREAM.md) |
-
-## Contributing and license
-
-Report bugs and suggestions in [Issues](https://github.com/nr084/xabber-ng/issues). Include the APK version, Android version, and steps to reproduce. Remove passwords, tokens, and personal information from logs before posting.
-
-Xabber-NG is based on [redsolution/xabber-android](https://github.com/redsolution/xabber-android). The code is GPLv3. Some inherited artwork, translations, and trademarks have separate terms. [License](LICENSE) · [Upstream and licensing notes (Russian)](docs/UPSTREAM.md)
+[GPLv3](LICENSE) · [Licensing and asset provenance](docs/UPSTREAM.md) · © 2026 nr084
