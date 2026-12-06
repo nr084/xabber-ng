@@ -15,17 +15,6 @@
     android:background="?attr/contact_list_background"
     xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <Button
-        android:id="@+id/contact_info_change_avatar"
-        style="@style/Widget.AppCompat.Button.Borderless"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:text="@string/ng_change_account_avatar"
-        android:textAllCaps="false"
-        android:textColor="?attr/colorAccent"
-        android:visibility="gone" />
-
     <LinearLayout
         android:id="@+id/xmpp_items"
         android:layout_width="match_parent"

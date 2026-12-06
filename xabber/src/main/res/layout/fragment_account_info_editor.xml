@@ -210,14 +210,6 @@
 
                         >
 
-                        <Button
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/change"
-                            android:id="@+id/vcard_change_avatar"
-                            android:layout_marginLeft="44dp"
-                            android:layout_gravity="top" />
-
                         <TextView
                             android:layout_marginLeft="56dp"
                             android:layout_width="wrap_content"

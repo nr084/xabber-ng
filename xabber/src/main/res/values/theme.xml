@@ -220,4 +220,15 @@
         <item name="android:textColor">@color/white</item>
     </style>
 
+    <style name="NgAttachmentSheet.Light" parent="Theme.MaterialComponents.Light.BottomSheetDialog">
+        <item name="colorSurface">@color/ng_light_surface</item>
+        <item name="android:navigationBarColor">@color/ng_light_surface</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <style name="NgAttachmentSheet.Dark" parent="Theme.MaterialComponents.BottomSheetDialog">
+        <item name="colorSurface">@color/ng_dark_surface</item>
+        <item name="android:navigationBarColor">@color/ng_dark_surface</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
 </resources>

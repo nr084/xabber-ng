@@ -529,20 +529,18 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         content.setBackgroundColor(ColorManager.getInstance().getChatInputBackgroundColor());
 
         var toolbar = new androidx.appcompat.widget.Toolbar(context);
-        toolbar.setTitle(R.string.ng_composer_emoji);
-        toolbar.getMenu().add(R.string.ng_emoji_keyboard).setIcon(R.drawable.ic_keyboard_black_24dp)
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        toolbar.getMenu().add(R.string.ng_emoji_keyboard)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS | MenuItem.SHOW_AS_ACTION_WITH_TEXT);
         toolbar.setOnMenuItemClickListener(item -> {
             openKeyboard();
             return true;
         });
-        content.addView(toolbar, new LinearLayout.LayoutParams(-1, -2));
-
         var picker = new androidx.emoji2.emojipicker.EmojiPickerView(context, null);
-        int height = Math.min(Utils.dipToPx(252f, context),
+        int height = Math.min(Utils.dipToPx(300f, context),
                 Math.max(Utils.dipToPx(116f, context), requireView().getHeight() / 2));
         content.addView(picker, new LinearLayout.LayoutParams(-1, height));
         picker.setOnEmojiPickedListener(item -> setInputTextAtCursor(item.getEmoji()));
+        content.addView(toolbar, new LinearLayout.LayoutParams(-1, -2));
         emojiPanel.addView(content);
         emojiPanel.setVisibility(View.VISIBLE);
     }

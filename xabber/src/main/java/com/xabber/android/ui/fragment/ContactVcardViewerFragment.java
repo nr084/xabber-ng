@@ -72,7 +72,7 @@ public class ContactVcardViewerFragment extends Fragment implements OnContactCha
     private View progressBar;
     private Listener listener;
     private Button editButton;
-    private Button changeAvatarButton;
+    private boolean avatarLoading;
 
     public interface Listener {
         void onVCardReceived();
@@ -156,11 +156,6 @@ public class ContactVcardViewerFragment extends Fragment implements OnContactCha
         contactInfoItems = (LinearLayout) view.findViewById(R.id.contact_info_items);
         progressBar = view.findViewById(R.id.contact_info_progress_bar);
 
-        changeAvatarButton = view.findViewById(R.id.contact_info_change_avatar);
-        if (account.getFullJid().asBareJid().equals(user.getBareJid())) {
-            changeAvatarButton.setVisibility(View.VISIBLE);
-            changeAvatarButton.setOnClickListener(v -> openAvatarEditor());
-        }
         editButton = (Button) view.findViewById(R.id.contact_info_edit_button);
         editButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -200,7 +195,8 @@ public class ContactVcardViewerFragment extends Fragment implements OnContactCha
         updateContact(account, user);
     }
 
-    private void openAvatarEditor() {
+    public void openAvatarEditor() {
+        if (avatarLoading || !account.getFullJid().asBareJid().equals(user.getBareJid())) return;
         if (vCard != null) {
             startAvatarEditor(vCard, false);
             return;
@@ -210,7 +206,7 @@ public class ContactVcardViewerFragment extends Fragment implements OnContactCha
             Application.getInstance().onError(R.string.ng_account_avatar_load_failed);
             return;
         }
-        changeAvatarButton.setEnabled(false);
+        avatarLoading = true;
         Application.getInstance().runInBackgroundUserRequest(() -> {
             VCard card = null;
             boolean pepOnly = false;
@@ -236,8 +232,8 @@ public class ContactVcardViewerFragment extends Fragment implements OnContactCha
             VCard loaded = card;
             boolean usePepOnly = pepOnly;
             Application.getInstance().runOnUiThread(() -> {
+                avatarLoading = false;
                 if (!isAdded() || getView() == null) return;
-                changeAvatarButton.setEnabled(true);
                 if (loaded == null) Application.getInstance().onError(R.string.ng_account_avatar_load_failed);
                 else startAvatarEditor(loaded, usePepOnly);
             });

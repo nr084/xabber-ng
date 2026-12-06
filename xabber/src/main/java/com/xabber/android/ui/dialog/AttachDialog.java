@@ -48,6 +48,13 @@ public class AttachDialog extends BottomSheetDialogFragment implements RecentIma
         this.listener = listener;
     }
 
+    @Override
+    public int getTheme() {
+        boolean dark = com.xabber.android.data.SettingsManager.interfaceTheme()
+                == com.xabber.android.data.SettingsManager.InterfaceTheme.dark;
+        return dark ? R.style.NgAttachmentSheet_Dark : R.style.NgAttachmentSheet_Light;
+    }
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,

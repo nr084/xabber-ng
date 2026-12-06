@@ -912,6 +912,7 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
             if (abstractChat instanceof RegularChat) {
                 inflater.inflate(R.menu.menu_chat_regular, menu);
                 menu.findItem(R.id.action_audio_call).setVisible(!abstractChat.isPrivateMucChat());
+                menu.findItem(R.id.action_audio_call_menu).setVisible(!abstractChat.isPrivateMucChat());
                 menu.findItem(R.id.action_video_call).setVisible(!abstractChat.isPrivateMucChat());
                 menu.findItem(R.id.action_omemo_devices).setVisible(!abstractChat.isPrivateMucChat());
                 setUpRegularChatMenu(menu, abstractChat);
@@ -1036,7 +1037,9 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
             shareConference();
             return true;
         }
-        if (item.getItemId() == R.id.action_audio_call || item.getItemId() == R.id.action_video_call) {
+        if (item.getItemId() == R.id.action_audio_call
+                || item.getItemId() == R.id.action_audio_call_menu
+                || item.getItemId() == R.id.action_video_call) {
             if (abstractChat instanceof RegularChat && !abstractChat.isPrivateMucChat()) {
                 startCallWithPermissions(item.getItemId() == R.id.action_video_call);
             }

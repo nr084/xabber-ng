@@ -3,6 +3,7 @@ package com.xabber.android.ui.fragment;
 import android.app.Activity;
 import android.app.DatePickerDialog;
 import android.app.Fragment;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
@@ -74,7 +75,6 @@ public class AccountInfoEditorFragment extends Fragment implements OnVCardSaveLi
 
     public static final int REQUEST_NEED_VCARD = 2;
     public static final int REQUEST_TAKE_PHOTO = 3;
-    private static final int REQUEST_PERMISSION_GALLERY = 4;
 
     public static final int MAX_AVATAR_SIZE_PIXELS = 192;
     public static final String TEMP_FILE_NAME = "cropped";
@@ -132,7 +132,6 @@ public class AccountInfoEditorFragment extends Fragment implements OnVCardSaveLi
 
     private ImageView avatar;
     private TextView avatarSize;
-    private View changeAvatarButton;
     private Uri newAvatarImageUri;
     private Uri photoFileUri;
     private boolean removeAvatarFlag = false;
@@ -218,14 +217,8 @@ public class AccountInfoEditorFragment extends Fragment implements OnVCardSaveLi
 
         avatar = (ImageView) view.findViewById(R.id.vcard_avatar);
         avatarSize = (TextView) view.findViewById(R.id.vcard_avatar_size_text_view);
-        changeAvatarButton = view.findViewById(R.id.vcard_change_avatar);
-        changeAvatarButton.setOnClickListener(new View.OnClickListener() {
-                                                  @Override
-                                                  public void onClick(View v) {
-                                                      changeAvatar();
-                                                  }
-                                              }
-        );
+        avatar.setContentDescription(getString(R.string.ng_change_account_avatar));
+        avatar.setOnClickListener(v -> changeAvatar());
 
         birthDate = (TextView) view.findViewById(R.id.vcard_birth_date);
         birthDate.setOnClickListener(new View.OnClickListener() {
@@ -279,8 +272,8 @@ public class AccountInfoEditorFragment extends Fragment implements OnVCardSaveLi
 
         if (savedInstanceState == null && getActivity().getIntent().getBooleanExtra(
                 AccountInfoEditorActivity.ARG_OPEN_AVATAR_MENU, false)) {
-            changeAvatarButton.post(() -> {
-                if (isAdded() && changeAvatarButton.isShown()) changeAvatar();
+            avatar.post(() -> {
+                if (isAdded() && avatar.isShown()) changeAvatar();
             });
         }
         return view;
@@ -425,7 +418,7 @@ public class AccountInfoEditorFragment extends Fragment implements OnVCardSaveLi
     }
 
     private void changeAvatar() {
-        PopupMenu menu = new PopupMenu(getActivity(), changeAvatarButton);
+        PopupMenu menu = new PopupMenu(getActivity(), avatar);
         menu.inflate(R.menu.change_avatar);
         menu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
             @Override
@@ -459,14 +452,21 @@ public class AccountInfoEditorFragment extends Fragment implements OnVCardSaveLi
     }
 
     private void onChooseFromGalleryClick() {
-        if (PermissionsRequester.requestFileReadPermissionIfNeeded(
-                this, REQUEST_PERMISSION_GALLERY)) {
-            chooseFromGallery();
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            try {
+                getActivity().startActivityForResult(
+                        new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*"), Crop.REQUEST_PICK);
+                return;
+            } catch (ActivityNotFoundException unavailable) {
+                // Older or restricted devices can use the document picker.
+            }
         }
-    }
-
-    private void chooseFromGallery() {
-        Crop.pickImage(getActivity());
+        try {
+            getActivity().startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), Crop.REQUEST_PICK);
+        } catch (ActivityNotFoundException unavailable) {
+            Crop.pickImage(getActivity());
+        }
     }
 
     private void takePhoto() {
@@ -502,13 +502,6 @@ public class AccountInfoEditorFragment extends Fragment implements OnVCardSaveLi
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
 
         switch (requestCode) {
-            case REQUEST_PERMISSION_GALLERY:
-                if (PermissionsRequester.isPermissionGranted(grantResults)) {
-                    chooseFromGallery();
-                } else {
-                    Toast.makeText(getActivity(), R.string.no_permission_to_read_files, Toast.LENGTH_SHORT).show();
-                }
-                break;
             case PermissionsRequester.REQUEST_PERMISSION_CAMERA:
                 if (PermissionsRequester.isPermissionGranted(grantResults)) {
                     takePhoto();
