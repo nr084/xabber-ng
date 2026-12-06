@@ -44,7 +44,17 @@
 <dt class="otr">OTR</dt><dd>Подходит для разговора со старым клиентом с поддержкой OTR. Оба устройства должны быть в сети одновременно. При переходе на другое устройство понадобится отдельный сеанс.</dd>
 </dl>
 <p>В личном чате смотрите на замок и подпись над полем ввода. Здесь указан режим следующей отправки. Коснитесь строки, чтобы открыть настройки OMEMO и сверить отпечатки устройств с собеседником по другому доверенному каналу.</p></div>
-  <div class="section"><h2>🛠 В работе</h2><p>В 0.6.1 запланированы групповые звонки и исправления 0.6.0. В 0.7.0 в план входят редактирование сообщений, синхронизация прочитанного и закладки комнат.</p><a href="https://github.com/nr084/xabber-ng/blob/main/docs/ROADMAP.md">Дорожная карта проекта</a></div>
+  <div class="section">
+    <h2>🛠 Готовим Xabber NG 0.7.0</h2>
+    <p>Проверяем эти функции на тестовых сборках. По ссылке скачивания выше доступен опубликованный выпуск 0.6.0.</p>
+    <div class="feature-grid">
+      <article><h3>📞 Аудио и видео</h3><p>Полноэкранный вызов с выбором аудиоустройства, управлением камерой и красной кнопкой завершения. Двустороннее видео проверили с Conversations, в том числе через локальный TURN.</p></article>
+      <article><h3>💬 Сообщения и комнаты</h3><p>Исправляйте последнее сообщение, удаляйте собственные сообщения для участников совместимого чата и синхронизируйте прочитанное и закладки между своими устройствами.</p></article>
+      <article><h3>📎 Отправка файлов</h3><p>Загружайте через XMPP-провайдера или передавайте файл онлайн-устройству собеседника через Jingle. В режиме Jingle через IBB провайдер может прочитать файл. Для защищённой доставки вложений используется OMEMO 2.</p></article>
+      <article><h3>🔔 Уведомления в фоне</h3><p>Тестируем пробуждение приложения для сообщений и входящих звонков через UnifiedPush. Нужны совместимые XMPP-сервер, шлюз и распространитель Android.</p></article>
+    </div>
+    <a href="https://github.com/nr084/xabber-ng/blob/main/docs/ROADMAP.md">Дорожная карта проекта</a>
+  </div>
 </section>
 <section id="en" lang="en" aria-labelledby="en-title">
   <div class="hero">
@@ -76,7 +86,17 @@
 <dt class="otr">OTR</dt><dd>Use this for a live conversation with an older OTR client. Both devices must be online at the same time. Switching devices requires a separate session.</dd>
 </dl>
 <p>In a private chat, the lock and label above the message field show the mode for your next message. Tap the row to open OMEMO settings and compare device fingerprints with your contact over another trusted channel.</p></div>
-  <div class="section"><h2>🛠 In development</h2><p>Group calls and fixes for 0.6.0 are planned for 0.6.1. Message editing, read-state sync and room bookmarks are on the 0.7.0 roadmap.</p><a href="https://github.com/nr084/xabber-ng/blob/main/docs/ROADMAP.md">Project roadmap</a></div>
+  <div class="section">
+    <h2>🛠 Preparing Xabber NG 0.7.0</h2>
+    <p>These features are being tested in development builds. The download above is for the published 0.6.0 release.</p>
+    <div class="feature-grid">
+      <article><h3>📞 Audio and video</h3><p>A full-screen call with audio device selection, camera controls, and a red hang-up button. We tested two-way video with Conversations, including through a local TURN relay.</p></article>
+      <article><h3>💬 Messages and rooms</h3><p>Edit your last message, retract your own messages in compatible chats, and sync read state and room bookmarks across your devices.</p></article>
+      <article><h3>📎 File transfers</h3><p>Upload through your XMPP provider or use Jingle to send a file to an online device. With Jingle over IBB, your provider can read the file. Encrypted attachments use OMEMO 2.</p></article>
+      <article><h3>🔔 Background notifications</h3><p>We are testing UnifiedPush wake-ups for messages and incoming calls. This requires a compatible XMPP server, gateway, and Android distributor.</p></article>
+    </div>
+    <a href="https://github.com/nr084/xabber-ng/blob/main/docs/ROADMAP.md">Project roadmap</a>
+  </div>
 </section>
 </main>
 <footer><span>© 2026 nr084</span><a href="https://github.com/nr084/xabber-ng">GitHub</a></footer>
