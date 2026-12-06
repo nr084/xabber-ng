@@ -28,8 +28,8 @@ Xabber NG продолжает классический Android-клиент Red
 ## Интерфейс
 
 <p align="center">
-<a href="docs/assets/chat-0.7.2-ru.png"><img width="176" src="docs/assets/chat-0.7.2-ru.png" alt="Личный чат"></a>
-<a href="docs/assets/contacts-0.7.2-ru.png"><img width="176" src="docs/assets/contacts-0.7.2-ru.png" alt="Контакты"></a>
+<a href="docs/assets/chat-0.7.3-ru.png"><img width="176" src="docs/assets/chat-0.7.3-ru.png" alt="Личный чат"></a>
+<a href="docs/assets/contacts-0.7.3-ru.png"><img width="176" src="docs/assets/contacts-0.7.3-ru.png" alt="Контакты"></a>
 <a href="docs/assets/call-0.7.2-audio-ru.png"><img width="176" src="docs/assets/call-0.7.2-audio-ru.png" alt="Аудиовызов"></a>
 <a href="docs/assets/call-0.7.2-video-ru.png"><img width="176" src="docs/assets/call-0.7.2-video-ru.png" alt="Видеовызов"></a>
 </p>

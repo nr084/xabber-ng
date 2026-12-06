@@ -155,3 +155,9 @@ org.robolectric:robolectric:4.16.1 -> 4.18.1
 Официальные страницы подтвердили Temurin 27.0.1.1+4, Gradle 9.9.3 и AGP 9.5.3. Сравнение с опубликованным тегом выявило добавление AndroidX Emoji Picker 1.7.0. Остальные координаты Gradle и исходники third_party используют закреплённые версии из сверки 0.7.0 от той же даты. Граф Go повторно сверили через `go list -mod=readonly -u -m all`. Для omemo-go доступна 0.2.0, для xochimilco — 0.1.0, x/mobile остаётся на 1141fba19917. Версии OMEMO зафиксированы для совместимости с ранее сохранёнными сеансами. Обновления вспомогательных модулей Go перенесены в отдельный прогон зависимостей.
 
 [Temurin](https://adoptium.net/support/) · [Gradle 9.9.3](https://docs.gradle.org/9.9.3/release-notes.html) · [AGP](https://developer.android.com/reference/tools/gradle-api) · [AndroidX Emoji2](https://developer.android.com/jetpack/androidx/releases/emoji2)
+
+### Проверка перед 0.7.3 · 6 декабря 2026
+
+Для сборки подтверждены Temurin 27.0.1.1+4, Gradle 9.9.3 и AGP 9.5.3. Координаты Gradle и закреплённые версии в third_party совпадают с проверкой 0.7.2 от той же даты. Повторный аудит Go показал omemo-go 0.1.3 → 0.2.0, xochimilco e10aed621610 → 0.1.0 и неизменившуюся ревизию x/mobile 1141fba19917. Для этого выпуска сохранены закреплённые версии. Обновление криптографических библиотек требует отдельной проверки существующих сеансов.
+
+[Temurin](https://adoptium.net/support/) · [Gradle 9.9.3](https://docs.gradle.org/9.9.3/release-notes.html) · [AGP](https://developer.android.com/reference/tools/gradle-api)
