@@ -9,10 +9,14 @@
 <p align="center">
   <a href="README.md">Русский</a> · <strong>English</strong><br>
   <a href="https://nr084.github.io/xabber-ng/">Xabber-NG website</a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.7.0/xabber-ng-0.7.0-apk.apk"><strong>Download APK</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.7.1/xabber-ng-0.7.1-apk.apk"><strong>Download APK</strong></a> ·
   <a href="https://github.com/nr084/xabber-ng/releases">Releases</a> ·
   <a href="docs/ROADMAP.md">Roadmap</a>
 </p>
+
+## 0.7.1
+
+Refreshed the icons, added a long-press menu for audio and video calls, fixed a crash when swiping a contact, and fixed opening conference links. [Release notes](docs/RELEASE_0.7.1.md).
 
 ## 0.7.0
 
@@ -65,11 +69,11 @@ Installation requires Android 8.0 or later. Open About to check GitHub Releases 
 
 ## Getting started
 
-1. [Download the Android APK](https://github.com/nr084/xabber-ng/releases/download/v0.7.0/xabber-ng-0.7.0-apk.apk), open the file, confirm installation and add an existing XMPP account. Xabber-NG installs alongside the original Xabber.
+1. [Download the Android APK](https://github.com/nr084/xabber-ng/releases/download/v0.7.1/xabber-ng-0.7.1-apk.apk), open the file, confirm installation and add an existing XMPP account. Xabber-NG installs alongside the original Xabber.
 2. Allow notifications for background connectivity. On Android 17, connecting to a local XMPP server can also require local network permission.
 3. To encrypt a chat, open **OMEMO devices**, verify the fingerprints through a separate channel, and turn on **Require OMEMO**. This release blocks attachments while encryption is required.
 
-<p align="center"><a href="docs/assets/chat-0.5.png"><img src="docs/assets/chat-0.5.png" width="230" alt="Direct messages"></a> <a href="docs/assets/contacts-0.5.png"><img src="docs/assets/contacts-0.5.png" width="230" alt="Contacts by group"></a></p>
+<p align="center"><a href="docs/assets/chat-0.7.1-en.png"><img src="docs/assets/chat-0.7.1-en.png" width="230" alt="Direct messages"></a> <a href="docs/assets/contacts-0.7.1-en.png"><img src="docs/assets/contacts-0.7.1-en.png" width="230" alt="Contacts by group"></a></p>
 
 ## 🗺️ Roadmap
 

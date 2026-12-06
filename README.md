@@ -9,10 +9,14 @@
 <p align="center">
   <strong>Русский</strong> · <a href="README.en.md">English</a><br>
   <a href="https://nr084.github.io/xabber-ng/">Сайт Xabber-NG</a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.7.0/xabber-ng-0.7.0-apk.apk"><strong>Скачать APK</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.7.1/xabber-ng-0.7.1-apk.apk"><strong>Скачать APK</strong></a> ·
   <a href="https://github.com/nr084/xabber-ng/releases">Релизы</a> ·
   <a href="docs/ROADMAP.md">Дорожная карта</a>
 </p>
+
+## 0.7.1
+
+Обновили пиктограммы, добавили выбор аудио- или видеозвонка долгим нажатием, исправили падение при свайпе контакта и открытие ссылок на конференции. [Описание выпуска](docs/RELEASE_0.7.1.md).
 
 ## 0.7.0
 
@@ -63,7 +67,7 @@
 
 Для установки нужен Android 8.0 или новее. В разделе «О приложении» можно проверить обновления из GitHub Releases и скачать APK. Установку подтверждает пользователь.
 
-<p align="center"><a href="docs/assets/chat-0.5.png"><img src="docs/assets/chat-0.5.png" width="230" alt="Переписка в личном чате"></a> <a href="docs/assets/contacts-0.5.png"><img src="docs/assets/contacts-0.5.png" width="230" alt="Контакты по группам"></a></p>
+<p align="center"><a href="docs/assets/chat-0.7.1-ru.png"><img src="docs/assets/chat-0.7.1-ru.png" width="230" alt="Переписка в личном чате"></a> <a href="docs/assets/contacts-0.7.1-ru.png"><img src="docs/assets/contacts-0.7.1-ru.png" width="230" alt="Контакты по группам"></a></p>
 
 ## 🗺️ В планах на 0.6
 
@@ -71,7 +75,7 @@
 
 ## Первый запуск
 
-1. [Скачайте APK для Android](https://github.com/nr084/xabber-ng/releases/download/v0.7.0/xabber-ng-0.7.0-apk.apk), откройте файл, подтвердите установку и добавьте существующий XMPP-аккаунт. Xabber-NG устанавливается отдельно от оригинального Xabber.
+1. [Скачайте APK для Android](https://github.com/nr084/xabber-ng/releases/download/v0.7.1/xabber-ng-0.7.1-apk.apk), откройте файл, подтвердите установку и добавьте существующий XMPP-аккаунт. Xabber-NG устанавливается отдельно от оригинального Xabber.
 2. Разрешите уведомления для фонового соединения. Android 17 также может запросить доступ к локальной сети при подключении к локальному серверу.
 3. Для защищённого чата откройте «Устройства OMEMO», сравните отпечатки по независимому каналу и включите «Требовать OMEMO». При включённом требовании текущая версия блокирует отправку вложений.
 

@@ -769,3 +769,10 @@ GitHub Releases показывает единственный публичный
 На Android 15, API 35, ContactSwipeTest реальным вызовом onChildDraw проверил компактную строку и отдельный передний слой архивируемого чата. Тест прошёл. В первой попытке у тестового RecyclerView не был задан LayoutManager, этот дефект исправлен в стенде. Проверка проведена на универсальном debug APK. Сам realme и подписанный hotfix этим прогоном не проверялись.
 
 На универсальной отладочной сборке Android API 37 проверено долгое нажатие кнопки звонка в личном чате. Русское и английское меню показали оба варианта. Выбор каждого пункта открыл соответствующий экран исходящего звонка, короткое нажатие сохранило прямой запуск аудиовызова. Медиасеансы этим прогоном не повторялись.
+
+## 0.7.1
+
+- Пакет AndroidJUnitRunner на универсальной debug-сборке и эмуляторе API 37 прошёл 5 из 5 проверок. ContactSwipeTest проверил компактную строку, ConferenceInvitationTest проверил три сценария ссылки и идентификатора конференции, CallControlsTest проверил управление звонком.
+- Перед сборкой сверены стабильные Temurin JDK 27.0.1.1+4, Gradle 9.9.3 и AGP 9.5.3. Сетевые зависимости приложения в этом выпуске не менялись.
+- WebRTC Android 150.7871.09 и Bouncy Castle 1.87 совпали со стабильными версиями upstream. Для OMEMO Go используется опубликованная v0.1.3. Переход на новые ветки UnifiedPush Connector и OkHttp оставлен отдельной задачей совместимости, в 0.7.1 используются версии 3.0.10 и 4.12.0. [WebRTC](https://github.com/webrtc-sdk/android/releases) · [Bouncy Castle](https://www.bouncycastle.org/download/bouncy-castle-java/) · [OMEMO Go](https://pkg.go.dev/github.com/jim-ww/omemo-go@v0.1.3) · [UnifiedPush Connector](https://central.sonatype.com/artifact/org.unifiedpush.android/connector) · [OkHttp](https://github.com/square/okhttp/releases)
+- Пять подписанных APK прошли проверку версии, ABI, сертификата подписи, выравнивания и SHA-256. Универсальный APK установлен поверх 0.7.0 на API 37, прежний аккаунт, контакты и история сохранились.
