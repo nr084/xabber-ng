@@ -9,7 +9,7 @@
 
 - В панели шифрования чата отдельно видно, включено ли требование OMEMO. Чтобы начать OTR, отключите требование OMEMO. Чтобы включить требование OMEMO, завершите активный сеанс OTR. Если OTR обязателен для учётной записи, сначала измените её политику шифрования.
 
-Сквозную загрузку защищённого фото через movim.eu ещё предстоит проверить.
+Сквозную загрузку защищённого фото через movim.eu ещё предстоит проверить. В тесте на Prosody клиенты обменялись сообщениями согласования OTR, но защищённый сеанс не установился. Завершение активного сеанса в этой сборке не подтверждено.
 
 [Домашняя страница](https://nr084.github.io/xabber-ng/#ru) · [Результаты проверок](https://github.com/nr084/xabber-ng/blob/main/docs/QA_REPORT.md)
 
@@ -22,6 +22,6 @@
 
 - The chat encryption panel shows whether OMEMO is required. Turn off the OMEMO requirement to start OTR. End an active OTR session before requiring OMEMO. If the account requires OTR, change its encryption policy first.
 
-End-to-end download of protected photos through movim.eu is pending verification.
+End-to-end download of protected photos through movim.eu is pending verification. The test clients exchanged OTR handshake messages on Prosody but did not establish an encrypted session. Ending an active session remains unverified in this build.
 
 [Home page](https://nr084.github.io/xabber-ng/#en) · [Test results](https://github.com/nr084/xabber-ng/blob/main/docs/QA_REPORT.md)
