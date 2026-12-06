@@ -20,6 +20,7 @@ import org.jivesoftware.smackx.carbons.packet.CarbonExtension;
 import org.jivesoftware.smackx.delay.packet.DelayInformation;
 import org.jivesoftware.smackx.eme.element.ExplicitMessageEncryptionElement;
 import org.jivesoftware.smackx.hints.element.StoreHint;
+import com.xabber.android.data.extension.otr.OTRManager;
 import org.jivesoftware.smackx.omemo.OmemoConfiguration;
 import org.jivesoftware.smackx.omemo.OmemoManager;
 import org.jivesoftware.smackx.omemo.OmemoMessage;
@@ -94,6 +95,9 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         }
     }
     public void setRequired(AccountJid account, UserJid user, boolean enabled) throws IOException {
+        if (enabled && OTRManager.getInstance().blocksOmemo(account, user)) {
+            throw new IOException("OTR is active or required");
+        }
         synchronized (this) {
             String key = setting(account,user);
             store().write(key,new byte[]{(byte) (enabled ? 1 : 0)});
@@ -113,6 +117,7 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         if (!Boolean.TRUE.equals(decrypted.get(plain))) return;
         try {
             UserJid peer=UserJid.from(direction==CarbonExtension.Direction.sent?original.getTo():original.getFrom()).getBareUserJid();
+            if (OTRManager.getInstance().blocksOmemo(session.item.getAccount(), peer)) return;
             String key=setting(session.item.getAccount(),peer);
             synchronized(this) { if(Boolean.TRUE.equals(required.get(key))&&!pendingRequired.contains(key))return; }
             beginRequire(session.item.getAccount(),peer);

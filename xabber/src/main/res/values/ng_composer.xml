@@ -41,4 +41,6 @@
     <string name="ng_editing_message">Editing message</string>
     <string name="ng_edit_save">Save edit</string>
     <string name="ng_emoji_keyboard">Keyboard</string>
+    <string name="omemo_policy_on">Require OMEMO · On</string>
+    <string name="omemo_policy_off">Require OMEMO · Off</string>
 </resources>

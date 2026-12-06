@@ -28,6 +28,7 @@ import com.xabber.android.data.log.LogManager;
 import com.xabber.android.data.NetworkException;
 import com.xabber.android.data.OnCloseListener;
 import com.xabber.android.data.OnLoadListener;
+import com.xabber.android.data.extension.omemo.OmemoSessions;
 import com.xabber.android.data.SettingsManager;
 import com.xabber.android.data.SettingsManager.SecurityOtrMode;
 import com.xabber.android.data.account.AccountItem;
@@ -184,7 +185,14 @@ public class OTRManager implements OtrEngineHost, OtrEngineListener,
         NotificationManager.getInstance().registerNotificationProvider(smProgressProvider);
     }
 
+    public boolean blocksOmemo(AccountJid account, UserJid user) {
+        SecurityLevel level = getSecurityLevel(account, user);
+        return level == SecurityLevel.encrypted || level == SecurityLevel.verified
+                || SettingsManager.securityOtrMode(account) == SecurityOtrMode.required;
+    }
+
     public void startSession(AccountJid account, UserJid user) throws NetworkException {
+        if (OmemoSessions.getInstance().isRequired(account, user)) return;
         LogManager.i(this, "Starting session for " + user);
         try {
             getLocalKeyPair(account.toString());
@@ -196,6 +204,7 @@ public class OTRManager implements OtrEngineHost, OtrEngineListener,
     }
 
     public void refreshSession(AccountJid account, UserJid user) throws NetworkException {
+        if (OmemoSessions.getInstance().isRequired(account, user)) return;
         refreshSession(account.toString(), user.toString());
     }
 

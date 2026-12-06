@@ -11,7 +11,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.widget.SwitchCompat;
 import androidx.appcompat.widget.Toolbar;
 import androidx.appcompat.widget.AppCompatButton;
 import com.google.android.material.tabs.TabLayout;
@@ -30,12 +29,10 @@ public final class OmemoDevicesActivity extends ManagedActivity {
     private static final String ACCOUNT="account", USER="user";
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private AccountJid account; private UserJid user;
-    private SwitchCompat required;
     private TextView status;
     private LinearLayout modernDevices;
     private LinearLayout legacyDevices;
     private TabLayout protocolTabs;
-    private boolean rendering;
     private boolean ownScreen;
     private AppCompatButton refreshButton;
     private int primaryColor;
@@ -107,17 +104,6 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         LinearLayout overview = card(content);
         overview.addView(text(getString(ownScreen ? R.string.omemo_my_devices_explanation : R.string.omemo_explanation), 14));
-        required = new SwitchCompat(this);
-        required.setText(R.string.omemo_required);
-        required.setMinHeight(dp(48));
-        overview.addView(required);
-        resetPolicy();
-        required.setOnCheckedChangeListener((button, enabled) -> {
-            if (rendering) return;
-            if (enabled) savePolicy(true);
-            else confirmDisable();
-        });
-        if (ownScreen) required.setVisibility(View.GONE);
         status = text(getString(R.string.omemo_loading), 14);
         overview.addView(status);
         refreshButton = button(R.string.omemo_refresh);
@@ -193,20 +179,6 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         return button;
     }
 
-    private void confirmDisable(){
-        new AlertDialog.Builder(this).setTitle(R.string.omemo_disable_title).setMessage(R.string.omemo_disable_warning)
-                .setPositiveButton(R.string.omemo_disable,(d,w)->savePolicy(false)).setNegativeButton(android.R.string.cancel,(d,w)->resetPolicy())
-                .setOnCancelListener(d->resetPolicy()).show();
-    }
-    private void resetPolicy(){rendering=true;required.setChecked(OmemoSessions.getInstance().isRequired(account,user));rendering=false;}
-    private void savePolicy(boolean enabled){
-        required.setEnabled(false);
-        if(enabled)OmemoSessions.getInstance().beginRequire(account,user);
-        worker.execute(()->{
-            boolean saved;try{OmemoSessions.getInstance().setRequired(account,user,enabled);saved=true;}catch(Exception e){saved=false;}
-            final boolean ok=saved;show(()->{required.setEnabled(true);resetPolicy();if(!ok)status.setText(R.string.omemo_storage_error);else if(enabled)retryCurrentChat();});
-        });
-    }
     private void refresh(){
         if (!refreshButton.isEnabled()) return;
         refreshButton.setEnabled(false);
@@ -383,11 +355,6 @@ public final class OmemoDevicesActivity extends ManagedActivity {
                     });
                 }).show();
     }
-    private void retryCurrentChat() {
-        AbstractChat chat = MessageManager.getInstance().getChat(account, user);
-        if (chat != null) chat.sendMessages();
-    }
-
     private void retryMessages(OmemoSessions.Device device) {
         var owner = device.address.getJid();
         boolean ownDevice = account.getFullJid().asBareJid().equals(owner);

@@ -67,10 +67,10 @@
     <string name="muc_is_unavailable">Сообщения не могут быть доставлены. Пожалуйста, присоединитесь к конференции</string>
     <string name="occupant_list">Список участников</string>
     <string name="otr_encryption">OTR шифрование</string>
-    <string name="otr_end">Прекратить шифрование</string>
+    <string name="otr_end">Завершить сеанс OTR</string>
     <string name="otr_refresh">Заново начать шифрование</string>
     <string name="otr_request">Собеседник запросил OTR шифрование беседы, но у вас не установлен плагин, который его поддерживает. Используйте Pidgin или Adium для PC/Mac и Xabber или GibberBot для Android. Посетите http://otr.cypherpunks.ca/ для получения более полной информации.</string>
-    <string name="otr_start">Начать шифрование</string>
+    <string name="otr_start">Начать шифрование OTR</string>
     <string name="otr_unreadable_message">Зашифрованное сообщение, отправленное Вами, невозможно прочитать</string>
     <string name="otr_not_decrypted_message">Сообщение не может быть расшифровано</string>
     <string name="forwarded_messages_count">%d пересланных сообщений</string>
@@ -124,4 +124,6 @@
     <string name="unread_messages">Новые сообщения</string>
     <string name="xabber_join_button">Поддержать Xabber</string>
     <string name="action_new_contact">Новый контакт</string>
+    <string name="omemo_policy_on">Требовать OMEMO · Вкл</string>
+    <string name="omemo_policy_off">Требовать OMEMO · Выкл</string>
 </resources>

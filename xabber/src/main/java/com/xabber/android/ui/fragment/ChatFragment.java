@@ -68,6 +68,7 @@ import com.xabber.android.data.extension.otr.AuthAskEvent;
 import com.xabber.android.data.extension.otr.OTRManager;
 import com.xabber.android.data.extension.otr.SecurityLevel;
 import com.xabber.android.data.extension.omemo.OmemoPolicyChangedEvent;
+import com.xabber.android.data.security.StorageSecurityException;
 import com.xabber.android.data.extension.omemo.OmemoSessions;
 import com.xabber.android.data.log.LogManager;
 import com.xabber.android.data.message.AbstractChat;
@@ -110,6 +111,7 @@ import org.jxmpp.jid.impl.JidCreate;
 import org.jxmpp.jid.parts.Resourcepart;
 import org.jxmpp.stringprep.XmppStringprepException;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -946,6 +948,22 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
         Menu menu = popup.getMenu();
         if (supportsOmemo(getChat())) {
+            boolean required = requiresOmemo();
+            MenuItem policy = menu.add(Menu.NONE, Menu.NONE, 0,
+                    required ? R.string.omemo_policy_on : R.string.omemo_policy_off);
+            policy.setEnabled(required || !OTRManager.getInstance().blocksOmemo(account, user));
+            policy.setOnMenuItemClickListener(item -> {
+                if (requiresOmemo()) {
+                    new AlertDialog.Builder(requireContext())
+                            .setTitle(R.string.omemo_disable_title)
+                            .setMessage(R.string.omemo_disable_warning)
+                            .setPositiveButton(R.string.omemo_disable, (dialog, button) -> saveOmemoPolicy(false))
+                            .setNegativeButton(android.R.string.cancel, null).show();
+                } else {
+                    saveOmemoPolicy(true);
+                }
+                return true;
+            });
             menu.add(Menu.NONE, R.id.action_omemo_devices, 0, R.string.ng_composer_open_devices);
         }
 
@@ -962,6 +980,21 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         menu.findItem(R.id.action_verify_with_shared_secret).setVisible(activeOtr);
 
         if (menu.hasVisibleItems()) popup.show();
+    }
+
+    private void saveOmemoPolicy(boolean enabled) {
+        AccountJid selectedAccount = account;
+        UserJid selectedUser = user;
+        AbstractChat chat = getChat();
+        Application app = Application.getInstance();
+        app.runInBackgroundUserRequest(() -> {
+            try {
+                OmemoSessions.getInstance().setRequired(selectedAccount, selectedUser, enabled);
+                if (enabled && chat != null) chat.sendMessages();
+            } catch (IOException | StorageSecurityException e) {
+                app.onError(R.string.omemo_storage_error);
+            }
+        });
     }
 
     private void setUpInputViewButtons() {
@@ -1323,6 +1356,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
     private void beginOtr(RegularChat chat, @Nullable Resourcepart resource,
                           AccountJid account, UserJid user, boolean restartSession) {
+        if (requiresOmemo()) return;
         chat.setOTRresource(resource);
         if (restartSession) restartEncryption(account, user);
         else startEncryption(account, user);
