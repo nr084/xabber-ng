@@ -15,10 +15,12 @@ import android.os.Looper;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.view.ContextThemeWrapper;
 
 import com.xabber.android.R;
 import com.xabber.android.data.ActivityManager;
 import com.xabber.android.data.Application;
+import com.xabber.android.data.SettingsManager;
 import com.xabber.android.data.account.AccountManager;
 import com.xabber.android.data.call.JingleSessionEnd;
 import com.xabber.android.data.entity.AccountJid;
@@ -100,6 +102,15 @@ public final class JingleAttachmentReceiver {
         JingleManager.getInstanceFor(connection).registerJingleSessionHandler(peer, offer.sessionId(), pending.handler);
         MAIN.post(pending::show);
         return IQ.createResultIQ(request);
+    }
+
+    static int attachmentTheme() {
+        return SettingsManager.interfaceTheme() == SettingsManager.InterfaceTheme.dark
+                ? R.style.ThemeDark : R.style.Theme;
+    }
+
+    private static AlertDialog.Builder themedDialog(Activity activity) {
+        return new AlertDialog.Builder(new ContextThemeWrapper(activity, attachmentTheme()));
     }
 
     static boolean open(IncomingAttachmentActivity activity, String token) {
@@ -189,7 +200,7 @@ public final class JingleAttachmentReceiver {
 
         void showDialog(Activity activity) {
             if (dialog != null) dialog.dismiss();
-            dialog = new AlertDialog.Builder(activity)
+            dialog = themedDialog(activity)
                     .setTitle(R.string.ng_direct_receive)
                     .setMessage(activity.getString(R.string.ng_direct_receive_confirmation,
                             user.toString(), offer.file().name(), offer.file().size()))
@@ -266,7 +277,7 @@ public final class JingleAttachmentReceiver {
                         offer.file().name()).setContentIntent(action).setAutoCancel(true).build());
                 return;
             }
-            new AlertDialog.Builder(activity)
+            themedDialog(activity)
                     .setTitle(R.string.ng_direct_receive_complete)
                     .setMessage(offer.file().name())
                     .setPositiveButton(R.string.ng_direct_receive_share, (d, which) -> {

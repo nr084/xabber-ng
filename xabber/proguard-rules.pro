@@ -101,6 +101,10 @@
 -keep class org.bouncycastle.jcajce.provider.asymmetric.DSA$Mappings { *; }
 -keep class org.bouncycastle.jcajce.provider.asymmetric.dsa.** { *; }
 
+# OTR's DH key factory and agreement are also loaded by name from the BC provider.
+-keep class org.bouncycastle.jcajce.provider.asymmetric.DH$Mappings { *; }
+-keep class org.bouncycastle.jcajce.provider.asymmetric.dh.** { *; }
+
 # curve25519-java builds these provider names at runtime and calls Class.newInstance().
 -keep class org.whispersystems.curve25519.*Curve25519Provider { <init>(); }
 

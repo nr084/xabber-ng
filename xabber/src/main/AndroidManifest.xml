@@ -463,6 +463,7 @@
         <activity android:name=".data.call.IncomingCallActivity" android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" />
         <receiver android:name=".data.call.DeclineCallReceiver" android:exported="false" />
+        <receiver android:name=".receiver.DisableAllAccountsReceiver" android:exported="false" />
         <receiver android:exported="true" android:name=".receiver.BootReceiver">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

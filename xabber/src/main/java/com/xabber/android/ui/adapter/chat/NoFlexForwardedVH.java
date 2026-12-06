@@ -15,6 +15,7 @@ public class NoFlexForwardedVH extends ForwardedVH {
     @Override
     public void bind(MessageItem messageItem, MessagesAdapter.MessageExtraData extraData, String accountJid) {
         super.bind(messageItem, extraData, accountJid);
-        if (messageText.getText().toString().trim().isEmpty()) messageText.setVisibility(View.GONE);
+        if (messageItem.getText().trim().isEmpty()
+                && (messageItem.getMarkupText() == null || messageItem.getMarkupText().isBlank())) messageText.setVisibility(View.GONE);
     }
 }

@@ -74,7 +74,7 @@ public class ContactListFragment extends Fragment implements ContactListView,
 
     private static final int MAX_RECENT_ITEMS = 12;
 
-    private AccountJid scrollToAccountJid;
+    private AccountJid initialAccount;
     private ContactListPresenter presenter;
     private ContactListFragmentListener contactListFragmentListener;
 
@@ -152,7 +152,7 @@ public class ContactListFragment extends Fragment implements ContactListView,
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        this.scrollToAccountJid = (AccountJid) getArguments().getSerializable(ACCOUNT_JID);
+        this.initialAccount = (AccountJid) getArguments().getSerializable(ACCOUNT_JID);
     }
 
     @Nullable
@@ -204,9 +204,9 @@ public class ContactListFragment extends Fragment implements ContactListView,
         super.onResume();
         presenter.bindView(this);
 
-        if (scrollToAccountJid != null) {
-            scrollToAccount(scrollToAccountJid);
-            scrollToAccountJid = null;
+        if (initialAccount != null) {
+            showAccount(initialAccount);
+            initialAccount = null;
         }
     }
 
@@ -555,24 +555,10 @@ public class ContactListFragment extends Fragment implements ContactListView,
         }
     }
 
-    /**
-     * Scroll contact list to specified account.
-     *
-     * @param account
-     */
-    public void scrollToAccount(AccountJid account) {
-        if (presenter.getCurrentChatsState() != ContactListPresenter.ChatListState.recent)
-            showRecent();
-
-        long count = adapter.getItemCount();
-        for (int position = 0; position < (int) count; position++) {
-            Object itemAtPosition = adapter.getItem(position);
-            if (itemAtPosition != null && itemAtPosition instanceof AccountVO
-                    && ((AccountVO)itemAtPosition).getAccountJid().equals(account)) {
-                scrollTo(position);
-                break;
-            }
-        }
+    public void showAccount(@Nullable AccountJid account) {
+        SettingsManager.setContactsSelectedAccount(account);
+        showRecent();
+        scrollTo(0);
     }
 
     /**

@@ -3,7 +3,6 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#111722"
     android:orientation="vertical">
 
     <com.soundcloud.android.crop.CropImageView
@@ -17,7 +16,6 @@
         android:id="@id/done_cancel_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#1A2232"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp"
         android:paddingVertical="8dp">

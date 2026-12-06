@@ -761,6 +761,10 @@ public class AccountManager implements OnLoadListener, OnUnloadListener, OnWipeL
         }
     }
 
+    public void disableAllAccounts() {
+        for (AccountJid account : getEnabledAccounts()) setEnabled(account, false);
+    }
+
     public void setEnabled(AccountJid account, boolean enabled) {
         AccountItem accountItem = AccountManager.getInstance().getAccount(account);
         if (accountItem == null) {
@@ -1191,14 +1195,9 @@ public class AccountManager implements OnLoadListener, OnUnloadListener, OnWipeL
      * <ul>
      * <li>there is no selected account,</li>
      * <li>selected account does not exists or disabled,</li>
-     * <li>Group by account is enabled.</li>
      * </ul>
      */
     public AccountJid getSelectedAccount() {
-        if (SettingsManager.contactsShowAccounts()) {
-            return null;
-        }
-
         if (TextUtils.isEmpty(SettingsManager.contactsSelectedAccount())) {
             return null;
         }

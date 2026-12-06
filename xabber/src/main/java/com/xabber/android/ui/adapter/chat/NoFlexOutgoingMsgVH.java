@@ -15,6 +15,7 @@ public class NoFlexOutgoingMsgVH extends OutgoingMessageVH {
     @Override
     public void bind(MessageItem messageItem, MessagesAdapter.MessageExtraData extraData) {
         super.bind(messageItem, extraData);
-        if (messageText.getText().toString().trim().isEmpty()) messageText.setVisibility(View.GONE);
+        if (messageItem.getText().trim().isEmpty()
+                && (messageItem.getMarkupText() == null || messageItem.getMarkupText().isBlank())) messageText.setVisibility(View.GONE);
     }
 }

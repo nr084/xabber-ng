@@ -1,5 +1,7 @@
 package com.xabber.android.service;
 
+import com.xabber.android.R;
+
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -130,7 +132,7 @@ public class UploadService extends ForegroundTransferService {
 
         try {
             if (account == null || user == null || uploadServerUrl == null) {
-                publishError(existMessageId, "Invalid upload request");
+                publishError(existMessageId, getString(R.string.upload_request_invalid));
                 return;
             }
             activeUpload = new ActiveUpload(account, user, existMessageId,
@@ -151,13 +153,18 @@ public class UploadService extends ForegroundTransferService {
             checkUploadPolicy(existMessageId, existMessageId != null);
             if (filePaths != null) startWork(account, user, filePaths, uploadServerUrl, existMessageId);
             else if (fileUris != null) startWorkWithUris(account, user, fileUris, uploadServerUrl);
-            else publishError(existMessageId, "No attachment was selected");
+            else publishError(existMessageId, getString(R.string.upload_select_attachment));
         } catch (Exception exception) {
             if (exception instanceof InterruptedException) Thread.currentThread().interrupt();
             Throwable cause = exception.getCause();
             LogManager.w(SERVICE_NAME, "Attachment upload failed: " + exception.getClass().getSimpleName()
                     + (cause == null ? "" : " (" + cause.getClass().getSimpleName() + ")"));
-            reportFailure(activeUpload == null ? existMessageId : activeUpload.messageId);
+            String messageId = activeUpload == null ? existMessageId : activeUpload.messageId;
+            if (exception instanceof UploadSizeException
+                    && (activeUpload == null || !activeUpload.guard.isBlocked())) {
+                if (messageId != null) setErrorForMessage(messageId, exception.getMessage());
+                publishError(messageId, exception.getMessage());
+            } else reportFailure(messageId);
         } finally {
             activeCall = null;
             activeUpload = null;
@@ -177,7 +184,7 @@ public class UploadService extends ForegroundTransferService {
                            CharSequence uploadServerUrl) throws IOException {
 
         if (fileUris.isEmpty() || fileUris.size() > 10) {
-            publishError(null, "Select between 1 and 10 attachments");
+            publishError(null, getString(R.string.upload_select_count));
             return;
         }
         // Content providers own their files; copy only explicitly selected URIs.
@@ -188,7 +195,7 @@ public class UploadService extends ForegroundTransferService {
             // MediaStore.DATA bypasses scoped storage and fails for cloud providers.
             if (uri != null && "content".equals(uri.getScheme())) remoteFiles.add(uri);
             else {
-                publishError(null, "Select an attachment with the system file picker");
+                publishError(null, getString(R.string.upload_system_picker));
                 return;
             }
         }
@@ -219,8 +226,10 @@ public class UploadService extends ForegroundTransferService {
                         reportFailure(messageId);
                         return;
                     }
-                    setErrorForMessage(messageId, "Could not read the selected attachment");
-                    publishError(messageId, "Could not read the selected attachment");
+                    String error = exception instanceof UploadSizeException
+                            ? exception.getMessage() : getString(R.string.upload_read_failed);
+                    setErrorForMessage(messageId, error);
+                    publishError(messageId, error);
                     return;
                 }
                 publishProgress(messageId, copiedFiles.size(), remoteFiles.size());
@@ -242,13 +251,13 @@ public class UploadService extends ForegroundTransferService {
                            CharSequence uploadServerUrl, String existMessageId) throws IOException {
 
         if (filePaths.isEmpty() || filePaths.size() > 10) {
-            publishError(existMessageId, "Select between 1 and 10 attachments");
+            publishError(existMessageId, getString(R.string.upload_select_count));
             return;
         }
         // get account item
         AccountItem accountItem = AccountManager.getInstance().getAccount(account);
         if (accountItem == null) {
-            publishError(null, "Account not found");
+            publishError(null, getString(R.string.upload_account_missing));
             return;
         }
 
@@ -257,7 +266,7 @@ public class UploadService extends ForegroundTransferService {
         try {
             uploadJid = JidCreate.domainBareFrom(uploadServerUrl);
         } catch (XmppStringprepException e) {
-            publishError(null, "Wrong upload jid");
+            publishError(null, getString(R.string.upload_service_invalid));
             return;
         }
 
@@ -272,7 +281,9 @@ public class UploadService extends ForegroundTransferService {
         activeUpload.messageId = fileMessageId;
         checkUploadPolicy(fileMessageId, true);
         if (activeUpload.protectedUpload) {
-            uploadProtectedFile(accountItem, user, new File(filePaths.get(0)), uploadJid, fileMessageId);
+            File file = new File(filePaths.get(0));
+            checkLocalSize(file.length());
+            uploadProtectedFile(accountItem, user, file, uploadJid, fileMessageId);
             return;
         }
 
@@ -288,9 +299,8 @@ public class UploadService extends ForegroundTransferService {
 
             try {
                 File uncompressedFile = new File(filePath);
-                if (!uncompressedFile.isFile() || uncompressedFile.length() > AttachmentStorage.MAX_ATTACHMENT_BYTES) {
-                    throw new IOException("Attachment is unavailable or exceeds the 512 MiB upload limit");
-                }
+                if (!uncompressedFile.isFile()) throw new IOException("Attachment is unavailable");
+                checkLocalSize(uncompressedFile.length());
                 final File file;
 
                 // compress file if image
@@ -311,7 +321,7 @@ public class UploadService extends ForegroundTransferService {
                     if (response.isSuccessful()) {
                         HttpUrl download = TransferPolicy.secureUrl(((Slot) slot).getGetUrl().toString());
                         uploadedFilesUrls.put(filePath, download.toString());
-                    } else throw new IOException("Upload failed (HTTP " + response.code() + ")");
+                    } else checkUploadResponse(response);
                 } finally {
                     activeCall = null;
                 }
@@ -325,7 +335,7 @@ public class UploadService extends ForegroundTransferService {
                 notUploadedFiles.add(new File(filePath));
                 // A library exception may contain a signed URL, bearer token or stanza.
                 errors.add(e instanceof UploadSizeException ? e.getMessage()
-                        : getString(com.xabber.android.R.string.ng_upload_attachment_failed));
+                        : getString(R.string.upload_failed));
             }
 
             publishProgress(fileMessageId, uploadedFilesUrls.size(), filePaths.size());
@@ -336,7 +346,8 @@ public class UploadService extends ForegroundTransferService {
         // check that files are uploaded
         if (uploadedFilesUrls.size() == 0) {
             setErrorForMessage(fileMessageId, generateErrorDescriptionForFiles(notUploadedFilesPaths, errors));
-            publishError(fileMessageId, "Could not upload any files");
+            publishError(fileMessageId, errors.size() == 1
+                    ? errors.get(0) : getString(R.string.upload_no_files_uploaded));
             return;
         }
 
@@ -362,7 +373,7 @@ public class UploadService extends ForegroundTransferService {
             File payload = ciphertext.toFile();
             Slot slot = requestSlot(accountItem, payload, uploadJid, messageId);
             try (Response response = uploadFileToSlot(activeUpload.account, slot, payload, messageId)) {
-                if (!response.isSuccessful()) throw new IOException("Encrypted attachment upload failed");
+                checkUploadResponse(response);
             }
             checkUploadPolicy(messageId, true);
             MessageManager.getInstance().completeProtectedFileMessage(activeUpload.account, user, messageId,
@@ -386,7 +397,7 @@ public class UploadService extends ForegroundTransferService {
 
     private void stopWork(String messageId) {
         removeTempDirectory();
-        publishError(messageId, "Uploading aborted");
+        publishError(messageId, getString(R.string.upload_cancelled));
         MessageManager.getInstance().removeMessage(messageId);
     }
 
@@ -418,6 +429,18 @@ public class UploadService extends ForegroundTransferService {
 
     private static final class UploadSizeException extends IOException {
         UploadSizeException(String message) { super(message); }
+    }
+
+    private void checkLocalSize(long size) throws UploadSizeException {
+        if (size > AttachmentStorage.MAX_ATTACHMENT_BYTES) {
+            String limit = android.text.format.Formatter.formatFileSize(this, AttachmentStorage.MAX_ATTACHMENT_BYTES);
+            throw new UploadSizeException(getString(R.string.upload_client_limit, limit));
+        }
+    }
+
+    private void checkUploadResponse(Response response) throws IOException {
+        if (response.code() == 413) throw new UploadSizeException(getString(R.string.upload_size_rejected));
+        if (!response.isSuccessful()) throw new IOException("Upload failed (HTTP " + response.code() + ")");
     }
 
     private Slot requestSlot(AccountItem accountItem, File file, DomainBareJid uploadServerUrl, String messageId)
@@ -504,7 +527,8 @@ public class UploadService extends ForegroundTransferService {
         ActiveUpload transfer = activeUpload;
         boolean encrypted = transfer != null && (transfer.protectedUpload || transfer.guard.isBlocked());
         String error = getString(transfer != null && transfer.guard.isBlocked() && !transfer.protectedUpload
-                ? com.xabber.android.R.string.ng_upload_encrypted : com.xabber.android.R.string.ng_upload_attachment_failed);
+                ? R.string.ng_upload_encrypted
+                : encrypted ? R.string.ng_upload_attachment_failed : R.string.upload_failed);
         if (messageId != null && !Application.getInstance().isClosing()) {
             try (Realm realm = MessageDatabaseManager.getInstance().getNewBackgroundRealm()) {
                 realm.executeTransaction(transaction -> {
@@ -587,7 +611,7 @@ public class UploadService extends ForegroundTransferService {
                 if (needStop || Thread.currentThread().isInterrupted()) throw new IOException("Upload cancelled");
                 if (!activeUpload.protectedUpload) activeUpload.guard.check();
                 length += count;
-                if (length > AttachmentStorage.MAX_ATTACHMENT_BYTES) throw new IOException("Attachment exceeds the 512 MiB upload limit");
+                checkLocalSize(length);
                 output.write(buffer, 0, count);
             }
             output.flush();

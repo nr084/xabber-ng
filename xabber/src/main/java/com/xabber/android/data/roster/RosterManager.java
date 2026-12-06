@@ -715,19 +715,40 @@ public class RosterManager implements OnDisconnectListener, OnAccountEnabledList
     }
 
     public static String getDisplayAuthorName(MessageItem messageItem) {
-        UserJid origin;
+        AccountJid account = messageItem.getAccount();
+        UserJid origin = null;
         try {
             origin = UserJid.from(messageItem.getOriginalFrom());
         } catch (UserJid.UserJidCreateException missingOrigin) {
-            return null;
+            // Locally created attachments and some archived messages have no original sender JID.
         }
-        AccountJid account = messageItem.getAccount();
-        EntityBareJid room = origin.getBareJid().asEntityBareJidIfPossible();
-        if (room != null && origin.getJid().hasResource()
-                && MUCManager.getInstance().getRoomChat(account, room) != null)
-            return origin.getJid().getResourceOrEmpty().toString();
-        if (account.getFullJid().asBareJid().equals(origin.getBareJid()))
-            return AccountManager.getInstance().getNickName(account);
-        return RosterManager.getInstance().getNameOrBareJid(account, origin);
+
+        if (origin != null) {
+            EntityBareJid room = origin.getBareJid().asEntityBareJidIfPossible();
+            if (room != null && origin.getJid().hasResource()
+                    && MUCManager.getInstance().getRoomChat(account, room) != null) {
+                return origin.getJid().getResourceOrEmpty().toString();
+            }
+            if (!account.getFullJid().asBareJid().equals(origin.getBareJid())) {
+                return displayContactName(account, origin);
+            }
+        } else {
+            UserJid peer = messageItem.getUser();
+            EntityBareJid room = peer.getBareJid().asEntityBareJidIfPossible();
+            if (room != null && MUCManager.getInstance().getRoomChat(account, room) != null) {
+                String resource = messageItem.getResource().toString();
+                if (!resource.isBlank()) return resource;
+                return Application.getInstance().getString(R.string.ng_unknown_message_author);
+            }
+            if (messageItem.isIncoming()) return displayContactName(account, peer);
+        }
+
+        String name = AccountManager.getInstance().getNickName(account);
+        return name == null || name.isBlank() ? account.getFullJid().asBareJid().toString() : name;
+    }
+
+    private static String displayContactName(AccountJid account, UserJid peer) {
+        String name = RosterManager.getInstance().getNameOrBareJid(account, peer);
+        return name == null || name.isBlank() ? peer.getBareJid().toString() : name;
     }
 }

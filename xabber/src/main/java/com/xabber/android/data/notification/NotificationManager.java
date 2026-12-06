@@ -26,6 +26,7 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.app.TaskStackBuilder;
 
 import com.xabber.android.R;
+import com.xabber.android.receiver.DisableAllAccountsReceiver;
 import com.xabber.android.data.Application;
 import com.xabber.android.data.OnCloseListener;
 import com.xabber.android.data.OnInitializedListener;
@@ -155,6 +156,10 @@ public class NotificationManager implements OnInitializedListener, OnAccountChan
         persistentNotificationBuilder.setCategory(NotificationCompat.CATEGORY_SERVICE);
         persistentNotificationBuilder.setPriority(NotificationCompat.PRIORITY_LOW);
         persistentNotificationBuilder.setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
+        var disableAll = PendingIntent.getBroadcast(application, 0,
+                new Intent(application, DisableAllAccountsReceiver.class), PendingIntent.FLAG_IMMUTABLE);
+        persistentNotificationBuilder.addAction(R.drawable.ic_stat_offline,
+                application.getString(R.string.ng_disable_all_accounts), disableAll);
 
     }
 

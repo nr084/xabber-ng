@@ -36,10 +36,14 @@
     <string name="ng_update_install">Xabber-NG скачает APK и откроет системный установщик Android.</string>
     <string name="ng_update_download">Скачать APK</string>
     <string name="ng_update_downloading">Скачивание APK…</string>
-<string-array name="ng_transfer_labels"><item>Через XMPP-провайдера</item><item>Спрашивать перед каждой загрузкой</item><item>Запретить загрузку файлов</item></string-array>
+    <string-array name="ng_transfer_labels">
+        <item>Всегда через XMPP-провайдера</item>
+        <item>Всегда напрямую через XMPP</item>
+        <item>Спрашивать перед каждой отправкой</item>
+        <item>Запретить отправку файлов</item>
+    </string-array>
     <string name="ng_transfer_confirmation">Загрузить файл в хранилище XMPP-провайдера и отправить ссылку в чат?</string>
     <string name="ng_transfer_method">Способ отправки файлов</string>
-    <string name="ng_transfer_choose">Загрузите файл в хранилище провайдера или отправьте его напрямую на устройство собеседника.</string>
     <string name="ng_transfer_provider">Через провайдера</string>
     <string name="ng_transfer_send">Отправить</string>
     <string name="ng_transfer_disabled">Загрузка файлов выключена в настройках чата.</string>
@@ -136,4 +140,35 @@
     <string name="ng_chat_preview_file">Файл</string>
     <string name="ng_chat_preview_attachments">Вложения</string>
     <string name="ng_download_photo">Загрузить фото</string>
+    <string name="attachment_category_audio">Аудио</string>
+    <string name="attachment_category_video">Видео</string>
+    <string name="attachment_category_document">Документ</string>
+    <string name="attachment_category_pdf">PDF</string>
+    <string name="attachment_category_table">Таблица</string>
+    <string name="attachment_category_presentation">Презентация</string>
+    <string name="attachment_category_archive">Архив</string>
+    <string name="upload_request_invalid">Некорректный запрос на загрузку</string>
+    <string name="upload_select_attachment">Сначала выберите вложение</string>
+    <string name="upload_select_count">Выберите от 1 до 10 вложений</string>
+    <string name="upload_system_picker">Выберите вложение через системное окно выбора файлов</string>
+    <string name="upload_read_failed">Не удалось прочитать выбранное вложение</string>
+    <string name="upload_account_missing">Учётная запись не найдена</string>
+    <string name="upload_service_invalid">Неверный адрес сервиса загрузки</string>
+    <string name="upload_no_files_uploaded">Не удалось загрузить выбранные файлы</string>
+    <string name="upload_cancelled">Загрузка отменена</string>
+    <string name="upload_client_limit">Xabber NG принимает вложения размером до %1$s. Выберите файл поменьше.</string>
+    <string name="upload_size_rejected">Сервис загрузки отклонил файл из-за размера. Выберите файл поменьше.</string>
+    <string name="upload_failed">Не удалось загрузить вложение. Проверьте подключение и доступность сервиса загрузки.</string>
+    <string name="attachment_download_failed">Не удалось скачать вложение</string>
+    <string name="attachment_download_size">Размер вложения превышает лимит скачивания</string>
+    <string name="attachment_download_cancelled">Скачивание отменено</string>
+    <string name="ng_direct_transfer_chat_unavailable">Прямая передача доступна для новых вложений в личных чатах, где разрешена отправка без сквозного шифрования.</string>
+    <string name="ng_direct_transfer_connection">Для прямой передачи подключите учётную запись с защитой TLS.</string>
+    <string name="ng_direct_transfer_source">Не удалось прочитать файл. Выберите его заново и повторите отправку.</string>
+    <string name="ng_direct_transfer_wait">Собеседник не ответил на предложение принять файл.</string>
+    <string name="ng_direct_transfer_declined">Собеседник отклонил файл или завершил передачу.</string>
+    <string name="ng_direct_transfer_rejected">Устройство собеседника или XMPP-сервер отклонили запрос на передачу файла.</string>
+    <string name="ng_unknown_message_author">Неизвестный автор</string>
+    <string name="ng_disable_all_accounts">Отключить все</string>
+    <string name="ng_direct_transfer_size">Размер файла превышает лимит прямой передачи.</string>
 </resources>

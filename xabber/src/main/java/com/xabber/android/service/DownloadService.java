@@ -1,5 +1,7 @@
 package com.xabber.android.service;
 
+import com.xabber.android.R;
+
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.ResultReceiver;
@@ -66,7 +68,7 @@ public class DownloadService extends ForegroundTransferService {
         try {
             if (attachmentId == null || account == null) throw new IOException("Invalid attachment request");
             if (expectedBytes > AttachmentStorage.MAX_ATTACHMENT_BYTES) {
-                throw new IOException("Attachment exceeds the 512 MiB download limit");
+                throw new DownloadSizeException();
             }
             ProtectedAttachmentMetadata.Download protectedDownload = protectedRequest ? readProtectedDownload() : null;
             HttpUrl address = protectedDownload == null ? TransferPolicy.secureUrl(url) : protectedDownload.url();
@@ -81,7 +83,7 @@ public class DownloadService extends ForegroundTransferService {
                 ResponseBody body = response.body();
                 if (body == null) throw new IOException("The download response is empty");
                 if (body.contentLength() > maximum) {
-                    throw new IOException("Attachment exceeds the 512 MiB download limit");
+                    throw new DownloadSizeException();
                 }
                 long total = body.contentLength() > 0 ? body.contentLength() : protectedRequest ? 0 : expectedBytes;
                 File target;
@@ -101,7 +103,7 @@ public class DownloadService extends ForegroundTransferService {
                         if (cancelled || Thread.currentThread().isInterrupted()) throw new IOException("Download cancelled");
                         downloaded += count;
                         if (downloaded > maximum) {
-                            throw new IOException("Attachment exceeds the 512 MiB download limit");
+                            throw new DownloadSizeException();
                         }
                         output.write(buffer, 0, count);
                         int progress = total > 0 ? (int) Math.min(99, downloaded * 100L / total) : 0;
@@ -124,8 +126,11 @@ public class DownloadService extends ForegroundTransferService {
                 publish(COMPLETE_CODE, new Bundle());
             }
         } catch (IOException | GeneralSecurityException | RuntimeException exception) {
-            publishError(protectedRequest ? getString(com.xabber.android.R.string.ng_protected_attachment_download_failed)
-                    : exception.getMessage());
+            int message = cancelled ? R.string.attachment_download_cancelled
+                    : exception instanceof DownloadSizeException ? R.string.attachment_download_size
+                    : protectedRequest ? R.string.ng_protected_attachment_download_failed
+                    : R.string.attachment_download_failed;
+            publishError(getString(message));
         } finally {
             activeCall = null;
             if (ciphertext != null) ciphertext.toFile().delete();
@@ -176,9 +181,11 @@ public class DownloadService extends ForegroundTransferService {
         publish(UPDATE_PROGRESS_CODE, result);
     }
 
+    private static final class DownloadSizeException extends IOException {}
+
     private void publishError(String message) {
         Bundle result = new Bundle();
-        result.putString(KEY_ERROR, message == null ? "Download failed" : message);
+        result.putString(KEY_ERROR, message);
         publish(ERROR_CODE, result);
     }
 

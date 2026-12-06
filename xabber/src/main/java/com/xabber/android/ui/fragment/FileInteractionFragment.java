@@ -452,9 +452,14 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
                     android.widget.Toast.LENGTH_LONG).show();
             return;
         }
-        boolean canAskForDirectTransfer = "ask".equals(mode)
+        boolean directPermitted = ("ask".equals(mode) || "direct".equals(mode))
                 && com.xabber.android.data.extension.filetransfer.JingleAttachmentSender.permitted(account, user);
-        if (!canAskForDirectTransfer && !HttpFileUploadManager.getInstance().isFileUploadSupported(account)) {
+        if ("direct".equals(mode) && !directPermitted) {
+            android.widget.Toast.makeText(requireContext(), R.string.ng_direct_transfer_chat_unavailable,
+                    android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (!directPermitted && !HttpFileUploadManager.getInstance().isFileUploadSupported(account)) {
             // show notification
             String serverName = account.getFullJid().getDomain().toString();
             AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());

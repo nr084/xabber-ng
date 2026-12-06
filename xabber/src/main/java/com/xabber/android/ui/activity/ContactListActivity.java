@@ -672,6 +672,9 @@ public class ContactListActivity extends ManagedActivity implements OnAccountCha
             startActivity(AboutActivity.createIntent(this)
                     .setAction(com.xabber.android.service.ReleaseCheckJob.REVIEW));
         }
+        else if (viewId == R.id.drawer_action_disable_all) {
+            AccountManager.getInstance().disableAllAccounts();
+        }
         else if ((viewId) == R.id.drawer_action_exit) {
             exit();
         }
@@ -690,10 +693,12 @@ public class ContactListActivity extends ManagedActivity implements OnAccountCha
     @Override
     public void onRecentClick() {
         if (contentFragment != null && contentFragment instanceof ContactListFragment) {
-            ((ContactListFragment) contentFragment).showRecent();
-            ((ContactListFragment) contentFragment).scrollTo(0);
+            ((ContactListFragment) contentFragment).showAccount(null);
             ((ContactListFragment) contentFragment).closeSnackbar();
-        } else showContactListFragment(null);
+        } else {
+            SettingsManager.setContactsSelectedAccount(null);
+            showContactListFragment(null);
+        }
     }
 
     @Override
@@ -705,8 +710,7 @@ public class ContactListActivity extends ManagedActivity implements OnAccountCha
     @Override
     public void onAccountShortcutClick(AccountJid jid) {
         if (contentFragment != null && contentFragment instanceof ContactListFragment) {
-            //((ContactListFragment) contentFragment).showRecent();
-            ((ContactListFragment) contentFragment).scrollToAccount(jid);
+            ((ContactListFragment) contentFragment).showAccount(jid);
             ((ContactListFragment) contentFragment).closeSnackbar();
         } else showContactListFragment(jid);
     }

@@ -24,6 +24,8 @@ import java.util.concurrent.TimeoutException;
 final class JingleFileSession {
     private JingleFileSession() {}
 
+    static final class OfferEndedException extends IOException {}
+
     interface SendPolicy {
         void check() throws IOException;
     }
@@ -39,7 +41,7 @@ final class JingleFileSession {
         var ended = new CompletableFuture<JingleReason>();
         JingleSessionHandler handler = stanza -> {
             if (JingleSessionEnd.endsSession(stanza, peer, offer.sessionId())) {
-                decision.completeExceptionally(new IOException("Remote file offer ended"));
+                decision.completeExceptionally(new OfferEndedException());
                 ended.complete(stanza.getReason());
                 return IQ.createResultIQ(stanza);
             }

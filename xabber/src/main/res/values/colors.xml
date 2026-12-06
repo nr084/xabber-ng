@@ -404,4 +404,6 @@
     <item name="contact_list_contact_small_right_icon_alpha_light" format="float" type="dimen">0.2</item>
     <item name="contact_list_contact_small_right_icon_alpha_dark" format="float" type="dimen">0.2</item>
 
+    <color name="avatar_crop_surface_light">#F4F6FA</color>
+    <color name="avatar_crop_surface_dark">#111722</color>
 </resources>

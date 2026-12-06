@@ -46,6 +46,7 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
     private ImageView btnSearch;
     private SearchView searchView;
     private TextView tvUnreadCount;
+    private View recentButton;
     private AccountShortcutAdapter adapter;
 
     private ArrayList<AccountShortcutVO> items = new ArrayList<>();
@@ -80,10 +81,12 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
     @Override
     public View onCreateView(LayoutInflater inflater, @Nullable ViewGroup container, Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.ng_bottom_navigation, container, false);
-        view.findViewById(R.id.btnRecent).setOnClickListener(this);
+        recentButton = view.findViewById(R.id.btnRecent);
+        recentButton.setOnClickListener(this);
         view.findViewById(R.id.btnMenu).setOnClickListener(this);
         view.findViewById(R.id.btnAddContact).setOnClickListener(v -> startActivity(
-                com.xabber.android.ui.activity.ContactAddActivity.createIntent(requireContext())));
+                com.xabber.android.ui.activity.ContactAddActivity.createIntent(requireContext(),
+                        AccountManager.getInstance().getSelectedAccount())));
         btnSearch = (ImageView) view.findViewById(R.id.btnSearch);
         btnSearch.setOnClickListener(this);
 
@@ -151,6 +154,7 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
         }
         else if ((view.getId()) == R.id.avatarView) {
             int position = accountList.getChildLayoutPosition(view);
+            if (position == RecyclerView.NO_POSITION || position >= items.size()) return;
             AccountJid accountJid = items.get(position).getAccountJid();
             listener.onAccountShortcutClick(accountJid);
         }
@@ -160,6 +164,8 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
         ArrayList<AccountJid> list = new ArrayList<>();
         list.addAll(AccountManager.getInstance().getEnabledAccounts());
         Collections.sort(list);
+        recentButton.setVisibility(AccountManager.getInstance().getAllAccounts().size() == 1
+                && !list.isEmpty() ? View.GONE : View.VISIBLE);
 
         this.items.clear();
         this.items.addAll(AccountShortcutVO.convert(list));

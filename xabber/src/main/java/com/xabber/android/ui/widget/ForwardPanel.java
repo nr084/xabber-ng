@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import android.text.Html;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,7 +21,7 @@ import com.xabber.android.data.roster.RosterManager;
 import com.xabber.android.ui.color.ColorManager;
 
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 import io.realm.RealmResults;
@@ -102,21 +103,13 @@ public class ForwardPanel extends Fragment {
     }
 
     private String getNames(RealmResults<MessageItem> messages) {
-        HashSet<String> names = new HashSet<>();
+        LinkedHashSet<String> names = new LinkedHashSet<>();
         for (MessageItem message : messages) {
             String name = RosterManager.getDisplayAuthorName(message);
-            if (name == null) name = "null";
             int color = ColorManager.changeColor(ColorGenerator.MATERIAL.getColor(name), 0.8f);
-            names.add("<font color='#" + Integer.toHexString(color).substring(2) + "'>" + name + "</font>");
+            names.add("<font color='#" + Integer.toHexString(color).substring(2) + "'>" + TextUtils.htmlEncode(name) + "</font>");
         }
 
-        StringBuilder stringBuilder = new StringBuilder();
-        for (String name : names) {
-            stringBuilder.append(name);
-            stringBuilder.append(", ");
-        }
-
-        stringBuilder.delete(stringBuilder.length() - 2, stringBuilder.length() - 1);
-        return stringBuilder.toString();
+        return TextUtils.join(", ", names);
     }
 }

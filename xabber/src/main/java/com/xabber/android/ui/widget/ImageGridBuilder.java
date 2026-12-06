@@ -12,7 +12,6 @@ import com.bumptech.glide.Glide;
 import com.xabber.android.data.SettingsManager;
 import com.xabber.android.R;
 import com.xabber.android.data.database.messagerealm.Attachment;
-import com.xabber.android.data.extension.file.FileManager;
 import com.bumptech.glide.RequestBuilder;
 
 import io.realm.RealmList;
@@ -65,8 +64,6 @@ public class ImageGridBuilder {
     }
 
     private void bindOneImage(Attachment attachment, View parent, ImageView imageView) {
-        Integer imageWidth = attachment.getImageWidth();
-        Integer imageHeight = attachment.getImageHeight();
         imageView.setAdjustViewBounds(true);
         if (attachment.getProtectedSource() != null && attachment.getFilePath() == null) {
             int side = Math.round(88 * imageView.getResources().getDisplayMetrics().density);
@@ -77,10 +74,10 @@ public class ImageGridBuilder {
             imageView.setContentDescription(parent.getContext().getString(R.string.ng_download_photo));
             return;
         }
-        if (imageWidth != null && imageHeight != null && imageWidth > 0 && imageHeight > 0) {
-            FileManager.scaleImage(imageView.getLayoutParams(), imageHeight, imageWidth);
-        }
+        int maxSize = imageView.getResources().getDimensionPixelSize(R.dimen.max_chat_image_size);
         imageRequest(Glide.with(parent).asDrawable(), attachment)
+                .override(maxSize, maxSize)
+                .fitCenter()
                 .placeholder(R.drawable.ic_recent_image_placeholder)
                 .error(R.drawable.ic_recent_image_placeholder)
                 .into(imageView);

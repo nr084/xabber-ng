@@ -259,8 +259,18 @@ public class MessagesAdapter extends RealmRecyclerViewAdapter<MessageItem, Basic
                     quote = original.getAttachments().first().getTitle();
                 }
             }
-            preview.setText(quote);
-            preview.setVisibility(android.text.TextUtils.isEmpty(quote) ? View.GONE : View.VISIBLE);
+            boolean hasQuote = original != null && !android.text.TextUtils.isEmpty(quote);
+            if (hasQuote) {
+                String author = RosterManager.getDisplayAuthorName(original);
+                preview.setText(new android.text.SpannableStringBuilder()
+                        .append(author, new android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
+                                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        .append('\n')
+                        .append(quote));
+            } else {
+                preview.setText(null);
+            }
+            preview.setVisibility(hasQuote ? View.VISIBLE : View.GONE);
             preview.setOnClickListener(original == null ? null : view -> {
                 int current = findReplyTarget(messageItem);
                 if (current >= 0) listener.scrollTo(current);

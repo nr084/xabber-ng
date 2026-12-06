@@ -80,11 +80,12 @@ public class OutgoingMessageVH extends FileMessageVH {
         alignAvatarWithBubble(avatar, null, layoutParams.bottomMargin);
 
         // setup MESSAGE padding
+        boolean compactMedia = !haveForwarded && (messageItem.isImage() || messageItem.haveAttachments());
         messageBalloon.setPadding(
-                Utils.dipToPx(12f, context),
-                Utils.dipToPx(6f, context),
-                Utils.dipToPx(haveForwarded && needTail ? 20f : 12f, context),
-                Utils.dipToPx(6f, context));
+                Utils.dipToPx(compactMedia ? 3f : 12f, context),
+                Utils.dipToPx(compactMedia ? 2f : 6f, context),
+                Utils.dipToPx(haveForwarded && needTail ? 20f : (compactMedia ? 3f : 12f), context),
+                Utils.dipToPx(compactMedia ? 2f : 6f, context));
 
         // setup BACKGROUND COLOR
         TypedValue typedValue = new TypedValue();

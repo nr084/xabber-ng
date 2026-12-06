@@ -208,6 +208,8 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
 
         List<IFlexible> items = new ArrayList<>();
 
+        final AccountJid selectedAccount = AccountManager.getInstance().getSelectedAccount();
+
         final Collection<RosterContact> allRosterContacts = RosterManager.getInstance().getAllContacts();
 
         Map<AccountJid, Collection<UserJid>> blockedContacts = new TreeMap<>();
@@ -217,6 +219,7 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
 
         final Collection<RosterContact> rosterContacts = new ArrayList<>();
         for (RosterContact contact : allRosterContacts) {
+            if (selectedAccount != null && !selectedAccount.equals(contact.getAccount())) continue;
             if (blockedContacts.containsKey(contact.getAccount())) {
                 Collection<UserJid> blockedUsers = blockedContacts.get(contact.getAccount());
                 if (blockedUsers != null) {
@@ -234,8 +237,6 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
         final boolean showAccounts = SettingsManager.contactsShowAccounts();
         final Comparator<AbstractContact> comparator = SettingsManager.contactsOrder();
         final CommonState commonState = AccountManager.getInstance().getCommonState();
-        final AccountJid selectedAccount = AccountManager.getInstance().getSelectedAccount();
-
 
         /**
          * Groups.
@@ -265,7 +266,7 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
         final Map<AccountJid, AccountConfiguration> accounts = new TreeMap<>();
 
         for (AccountJid account : AccountManager.getInstance().getEnabledAccounts()) {
-            accounts.put(account, null);
+            if (selectedAccount == null || selectedAccount.equals(account)) accounts.put(account, null);
         }
 
         /**
@@ -329,9 +330,6 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
                     abstractChat = users.remove(rosterContact.getUser());
                 }
 
-                if (selectedAccount != null && !selectedAccount.equals(account)) {
-                    continue;
-                }
                 if (ContactListGroupUtils.addContact(rosterContact, online, accounts, groups,
                         contacts, showAccounts, showGroups, showOffline)) {
                     hasVisibleContacts = true;
@@ -344,9 +342,6 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
                         abstractContact = new RoomContact((RoomChat) abstractChat);
                     } else {
                         abstractContact = new ChatContact(abstractChat);
-                    }
-                    if (selectedAccount != null && !selectedAccount.equals(abstractChat.getAccount())) {
-                        continue;
                     }
                     final String group;
                     final boolean online;
@@ -451,8 +446,10 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
                 GroupVO.RECENT_CHATS_TITLE, GroupManager.getInstance());
 
         List<AbstractChat> newChats = new ArrayList<>();
+        AccountJid selectedAccount = AccountManager.getInstance().getSelectedAccount();
 
         for (AbstractChat abstractChat : chats) {
+            if (selectedAccount != null && !selectedAccount.equals(abstractChat.getAccount())) continue;
             MessageItem lastMessage = abstractChat.getLastMessage();
             if (lastMessage != null) {
                 switch (state) {
@@ -485,8 +482,10 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
             } else break;
         }
 
-        ShortcutBuilder.updateShortcuts(Application.getInstance(),
-                new ArrayList<>(chatsGroup.getAbstractContacts()));
+        if (selectedAccount == null) {
+            ShortcutBuilder.updateShortcuts(Application.getInstance(),
+                    new ArrayList<>(chatsGroup.getAbstractContacts()));
+        }
 
         return chatsGroup;
     }

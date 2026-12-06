@@ -95,13 +95,13 @@
     <string name="ng_update_download">Download APK</string>
     <string name="ng_update_downloading">Downloading APK…</string>
     <string-array name="ng_transfer_labels">
-        <item>Use the XMPP provider</item>
-        <item>Ask before each upload</item>
+        <item>Always use the XMPP provider</item>
+        <item>Always send directly via XMPP</item>
+        <item>Ask before each transfer</item>
         <item>Disable file uploads</item>
     </string-array>
-    <string-array name="ng_transfer_values" translatable="false"><item>provider</item><item>ask</item><item>disabled</item></string-array>
+    <string-array name="ng_transfer_values" translatable="false"><item>provider</item><item>direct</item><item>ask</item><item>disabled</item></string-array>
     <string name="ng_transfer_method">File transfer method</string>
-    <string name="ng_transfer_choose">Upload the file to your XMPP provider or send it directly to an online device.</string>
     <string name="ng_transfer_provider">Via provider</string>
     <string name="ng_transfer_confirmation">Upload the file to your XMPP provider and send its download link to this chat?</string>
     <string name="ng_transfer_send">Send</string>
@@ -202,4 +202,35 @@
     <string name="ng_chat_preview_file">File</string>
     <string name="ng_chat_preview_attachments">Attachments</string>
     <string name="ng_download_photo">Download photo</string>
+    <string name="attachment_category_audio">Audio</string>
+    <string name="attachment_category_video">Video</string>
+    <string name="attachment_category_document">Document</string>
+    <string name="attachment_category_pdf">PDF</string>
+    <string name="attachment_category_table">Table</string>
+    <string name="attachment_category_presentation">Presentation</string>
+    <string name="attachment_category_archive">Archive</string>
+    <string name="upload_request_invalid">Invalid upload request</string>
+    <string name="upload_select_attachment">Select an attachment first</string>
+    <string name="upload_select_count">Select between 1 and 10 attachments</string>
+    <string name="upload_system_picker">Select an attachment with the system file picker</string>
+    <string name="upload_read_failed">Could not read the selected attachment</string>
+    <string name="upload_account_missing">Account not found</string>
+    <string name="upload_service_invalid">Invalid upload service address</string>
+    <string name="upload_no_files_uploaded">Could not upload the selected files</string>
+    <string name="upload_cancelled">Upload cancelled</string>
+    <string name="upload_client_limit">Xabber NG accepts attachments up to %1$s. Choose a smaller file.</string>
+    <string name="upload_size_rejected">The upload service rejected the file size. Choose a smaller file.</string>
+    <string name="upload_failed">Could not upload the attachment. Check your connection and upload service.</string>
+    <string name="attachment_download_failed">Could not download the attachment</string>
+    <string name="attachment_download_size">The attachment exceeds the download size limit</string>
+    <string name="attachment_download_cancelled">Download cancelled</string>
+    <string name="ng_direct_transfer_chat_unavailable">Direct transfer is available for new attachments in personal chats that allow unencrypted delivery.</string>
+    <string name="ng_direct_transfer_connection">Connect your account over TLS before sending a file directly.</string>
+    <string name="ng_direct_transfer_source">Could not read the file. Select it again and retry.</string>
+    <string name="ng_direct_transfer_wait">The recipient did not answer the file offer.</string>
+    <string name="ng_direct_transfer_declined">The recipient declined the file or ended the transfer.</string>
+    <string name="ng_direct_transfer_rejected">The recipient or XMPP server rejected the transfer request.</string>
+    <string name="ng_unknown_message_author">Unknown sender</string>
+    <string name="ng_disable_all_accounts">Disconnect all</string>
+    <string name="ng_direct_transfer_size">The file exceeds the size limit for direct transfers.</string>
 </resources>

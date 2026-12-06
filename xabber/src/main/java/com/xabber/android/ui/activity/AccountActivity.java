@@ -162,6 +162,13 @@ public class AccountActivity extends ManagedActivity implements AccountOptionsAd
             }
         });
 
+        contactTitleView.setOnClickListener(v -> {
+            Fragment fragment = getSupportFragmentManager().findFragmentById(R.id.account_fragment_container);
+            if (fragment instanceof ContactVcardViewerFragment viewer) {
+                viewer.openProfileEditor();
+            }
+        });
+
         Fragment fragmentById = getSupportFragmentManager().findFragmentById(R.id.account_fragment_container);
 
         if (fragmentById == null) {

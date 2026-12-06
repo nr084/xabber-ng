@@ -150,7 +150,7 @@ public class HttpFileUploadManager implements OnLoadListener, OnAccountRemovedLi
 
         String mode = android.preference.PreferenceManager.getDefaultSharedPreferences(context)
                 .getString("file_transfer_method", "provider");
-        if ("ask".equals(mode)) {
+        if ("ask".equals(mode) || "direct".equals(mode)) {
             List<Uri> directSources = new ArrayList<>();
             if (fileUris != null) directSources.addAll(fileUris);
             if (filePaths != null) {
@@ -158,24 +158,40 @@ public class HttpFileUploadManager implements OnLoadListener, OnAccountRemovedLi
             }
             boolean directAvailable = !protectedUpload && !directSources.isEmpty() && existMessageId == null
                     && JingleAttachmentSender.permitted(account, user);
+            if ("direct".equals(mode)) {
+                if (directAvailable) {
+                    confirmDirectTransfer(context, account, user, directSources);
+                } else {
+                    android.widget.Toast.makeText(context, R.string.ng_direct_transfer_chat_unavailable,
+                            android.widget.Toast.LENGTH_LONG).show();
+                }
+                return;
+            }
             if (!isFileUploadSupported(account)) {
                 if (directAvailable) confirmDirectTransfer(context, account, user, directSources);
                 else android.widget.Toast.makeText(context, R.string.ng_upload_no_service,
                         android.widget.Toast.LENGTH_LONG).show();
                 return;
             }
-            var dialogBuilder = new androidx.appcompat.app.AlertDialog.Builder(context)
+            var dialog = new androidx.appcompat.app.AlertDialog.Builder(context)
                     .setTitle(R.string.ng_transfer_method)
-                    .setMessage(directAvailable ? R.string.ng_transfer_choose : R.string.ng_transfer_confirmation)
-                    .setPositiveButton(directAvailable ? R.string.ng_transfer_provider : R.string.ng_transfer_send,
-                            (dialog, which) -> startProviderUpload(account, user, filePaths, fileUris, existMessageId,
-                                    context, protectedUpload))
                     .setNegativeButton(android.R.string.cancel, null);
             if (directAvailable) {
-                dialogBuilder.setNeutralButton(R.string.ng_direct_transfer, (dialog, which) ->
-                        confirmDirectTransfer(context, account, user, directSources));
+                dialog.setItems(new CharSequence[]{context.getText(R.string.ng_transfer_provider),
+                                context.getText(R.string.ng_direct_transfer)},
+                        (choice, index) -> {
+                            if (index == 0) {
+                                startProviderUpload(account, user, filePaths, fileUris, existMessageId,
+                                        context, protectedUpload);
+                            } else confirmDirectTransfer(context, account, user, directSources);
+                        });
+            } else {
+                dialog.setMessage(R.string.ng_transfer_confirmation)
+                        .setPositiveButton(R.string.ng_transfer_provider,
+                                (confirmation, which) -> startProviderUpload(account, user, filePaths, fileUris,
+                                        existMessageId, context, protectedUpload));
             }
-            dialogBuilder.show();
+            dialog.show();
         } else if ("provider".equals(mode)) {
             startProviderUpload(account, user, filePaths, fileUris, existMessageId, context, protectedUpload);
         } else {

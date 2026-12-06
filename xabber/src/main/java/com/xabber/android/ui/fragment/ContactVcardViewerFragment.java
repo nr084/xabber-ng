@@ -72,7 +72,7 @@ public class ContactVcardViewerFragment extends Fragment implements OnContactCha
     private View progressBar;
     private Listener listener;
     private Button editButton;
-    private boolean avatarLoading;
+    private boolean profileLoading;
 
     public interface Listener {
         void onVCardReceived();
@@ -157,18 +157,7 @@ public class ContactVcardViewerFragment extends Fragment implements OnContactCha
         progressBar = view.findViewById(R.id.contact_info_progress_bar);
 
         editButton = (Button) view.findViewById(R.id.contact_info_edit_button);
-        editButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (vCard != null) {
-                    Intent intent = AccountInfoEditorActivity.createIntent(getActivity(), account,
-                            vCard.getChildElementXML().toString());
-
-                    startActivityForResult(intent, REQUEST_CODE_EDIT_VCARD);
-                }
-            }
-        });
-
+        editButton.setOnClickListener(v -> openProfileEditor());
 
         return view;
     }
@@ -196,9 +185,17 @@ public class ContactVcardViewerFragment extends Fragment implements OnContactCha
     }
 
     public void openAvatarEditor() {
-        if (avatarLoading || !account.getFullJid().asBareJid().equals(user.getBareJid())) return;
+        openProfileEditor(true);
+    }
+
+    public void openProfileEditor() {
+        openProfileEditor(false);
+    }
+
+    private void openProfileEditor(boolean openAvatarMenu) {
+        if (profileLoading || !account.getFullJid().asBareJid().equals(user.getBareJid())) return;
         if (vCard != null) {
-            startAvatarEditor(vCard, false);
+            startProfileEditor(vCard, false, openAvatarMenu);
             return;
         }
         var item = AccountManager.getInstance().getAccount(account);
@@ -206,7 +203,7 @@ public class ContactVcardViewerFragment extends Fragment implements OnContactCha
             Application.getInstance().onError(R.string.ng_account_avatar_load_failed);
             return;
         }
-        avatarLoading = true;
+        profileLoading = true;
         Application.getInstance().runInBackgroundUserRequest(() -> {
             VCard card = null;
             boolean pepOnly = false;
@@ -217,10 +214,10 @@ public class ContactVcardViewerFragment extends Fragment implements OnContactCha
                 if (error.getStanzaError().getCondition()
                         == org.jivesoftware.smack.packet.StanzaError.Condition.item_not_found) {
                     card = new VCard();
-                } else if (error.getStanzaError().getCondition()
+                } else if (openAvatarMenu && (error.getStanzaError().getCondition()
                         == org.jivesoftware.smack.packet.StanzaError.Condition.service_unavailable
                         || error.getStanzaError().getCondition()
-                        == org.jivesoftware.smack.packet.StanzaError.Condition.feature_not_implemented) {
+                        == org.jivesoftware.smack.packet.StanzaError.Condition.feature_not_implemented)) {
                     card = new VCard();
                     pepOnly = true;
                 }
@@ -232,18 +229,18 @@ public class ContactVcardViewerFragment extends Fragment implements OnContactCha
             VCard loaded = card;
             boolean usePepOnly = pepOnly;
             Application.getInstance().runOnUiThread(() -> {
-                avatarLoading = false;
+                profileLoading = false;
                 if (!isAdded() || getView() == null) return;
                 if (loaded == null) Application.getInstance().onError(R.string.ng_account_avatar_load_failed);
-                else startAvatarEditor(loaded, usePepOnly);
+                else startProfileEditor(loaded, usePepOnly, openAvatarMenu);
             });
         });
     }
 
-    private void startAvatarEditor(VCard card, boolean pepOnly) {
+    private void startProfileEditor(VCard card, boolean pepOnly, boolean openAvatarMenu) {
         Intent intent = AccountInfoEditorActivity.createIntent(getActivity(), account,
                 card.getChildElementXML().toString());
-        intent.putExtra(AccountInfoEditorActivity.ARG_OPEN_AVATAR_MENU, true);
+        intent.putExtra(AccountInfoEditorActivity.ARG_OPEN_AVATAR_MENU, openAvatarMenu);
         intent.putExtra(AccountInfoEditorActivity.ARG_AVATAR_PEP_ONLY, pepOnly);
         startActivityForResult(intent, REQUEST_CODE_EDIT_VCARD);
     }
