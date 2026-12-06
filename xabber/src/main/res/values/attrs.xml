@@ -12,6 +12,7 @@
         <attr name="chat_unread_messages_background" format="reference" />
 
         <attr name="contact_list_background" format="reference" />
+    <attr name="ng_chat_preview_self_color" format="color|reference" />
 
         <attr name="current_chat_background" format="reference" />
         <attr name="contact_list_account_group_background" format="reference" />

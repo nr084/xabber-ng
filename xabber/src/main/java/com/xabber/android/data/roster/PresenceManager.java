@@ -74,7 +74,7 @@ public class PresenceManager implements OnLoadListener, OnAccountDisabledListene
      * List of account with requested subscriptions for auto accept incoming
      * subscription request.
      */
-    private final HashMap<AccountJid, Set<UserJid>> requestedSubscriptions;
+    private final java.util.concurrent.ConcurrentMap<AccountJid, Set<UserJid>> requestedSubscriptions;
 
     public static PresenceManager getInstance() {
         if (instance == null) {
@@ -86,7 +86,7 @@ public class PresenceManager implements OnLoadListener, OnAccountDisabledListene
 
     private PresenceManager() {
         subscriptionRequestProvider = new EntityNotificationProvider<>(R.drawable.ic_stat_add_circle);
-        requestedSubscriptions = new HashMap<>();
+        requestedSubscriptions = new java.util.concurrent.ConcurrentHashMap<>();
     }
 
     @Override
@@ -126,21 +126,24 @@ public class PresenceManager implements OnLoadListener, OnAccountDisabledListene
      */
     public void requestSubscription(AccountJid account, UserJid user, boolean createChat) throws NetworkException {
         Presence packet = new Presence(Presence.Type.subscribe);
-        packet.setTo(user.getJid());
-        StanzaSender.sendStanza(account, packet);
-        Set<UserJid> set = requestedSubscriptions.get(account);
-        if (set == null) {
-            set = new HashSet<>();
-            requestedSubscriptions.put(account, set);
+        packet.setTo(user.getBareJid());
+        Set<UserJid> sent = requestedSubscriptions.computeIfAbsent(account,
+                key -> java.util.concurrent.ConcurrentHashMap.newKeySet());
+        UserJid bareUser = user.getBareUserJid();
+        boolean added = sent.add(bareUser);
+        try {
+            StanzaSender.sendStanza(account, packet);
+        } catch (NetworkException failure) {
+            if (added) sent.remove(bareUser);
+            throw failure;
         }
-        set.add(user);
         if (createChat) createChatForNewContact(account, user);
     }
 
     private void removeRequestedSubscription(AccountJid account, UserJid user) {
         Set<UserJid> set = requestedSubscriptions.get(account);
         if (set != null) {
-            set.remove(user);
+            set.remove(user.getBareUserJid());
         }
     }
 
@@ -149,7 +152,7 @@ public class PresenceManager implements OnLoadListener, OnAccountDisabledListene
      */
     public void acceptSubscription(AccountJid account, UserJid user) throws NetworkException {
         Presence packet = new Presence(Presence.Type.subscribed);
-        packet.setTo(user.getJid());
+        packet.setTo(user.getBareJid());
         StanzaSender.sendStanza(account, packet);
         subscriptionRequestProvider.remove(account, user);
         removeRequestedSubscription(account, user);
@@ -167,7 +170,7 @@ public class PresenceManager implements OnLoadListener, OnAccountDisabledListene
      */
     public void discardSubscription(AccountJid account, UserJid user) throws NetworkException {
         Presence packet = new Presence(Presence.Type.unsubscribed);
-        packet.setTo(user.getJid());
+        packet.setTo(user.getBareJid());
         StanzaSender.sendStanza(account, packet);
         subscriptionRequestProvider.remove(account, user);
         removeRequestedSubscription(account, user);
@@ -271,7 +274,7 @@ public class PresenceManager implements OnLoadListener, OnAccountDisabledListene
      * @throws NetworkException
      */
     public void resendPresence(AccountJid account) throws NetworkException {
-        sendVCardUpdatePresence(account, AvatarManager.getInstance().getHash(account.getFullJid().asBareJid()));
+        sendVCardUpdatePresence(account, AvatarManager.getInstance().getLegacyHash(account.getFullJid().asBareJid()));
     }
 
     public void sendVCardUpdatePresence(AccountJid account, String hash) throws NetworkException {
@@ -373,7 +376,7 @@ public class PresenceManager implements OnLoadListener, OnAccountDisabledListene
 
     public void handleSubscriptionRequest(AccountJid account, UserJid from) {
         Set<UserJid> set = requestedSubscriptions.get(account);
-        if (set != null && set.contains(from)) {
+        if (set != null && set.contains(from.getBareUserJid())) {
             try {
                 acceptSubscription(account, from);
             } catch (NetworkException e) {

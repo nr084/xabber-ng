@@ -355,6 +355,32 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         }
     }
 
+    public int attachmentReadinessError(AccountJid account, UserJid peer) {
+        try {
+            List<Device> remote = modernDevices(account, peer);
+            if (remote.isEmpty()) return com.xabber.android.R.string.ng_protected_no_devices;
+            List<Device> own = modernOwnDevices(account);
+            boolean trusted = remote.stream().allMatch(device -> device.trust == TrustState.trusted)
+                    && own.stream().allMatch(device -> device.trust == TrustState.trusted);
+            if (!trusted || !usesModernProtocol(account, peer)) {
+                return com.xabber.android.R.string.ng_protected_verify_devices;
+            }
+            return 0;
+        } catch (org.jivesoftware.smack.XMPPException.XMPPErrorException error) {
+            var condition = error.getStanzaError().getCondition();
+            if (condition == org.jivesoftware.smack.packet.StanzaError.Condition.item_not_found
+                    || condition == org.jivesoftware.smack.packet.StanzaError.Condition.feature_not_implemented) {
+                return com.xabber.android.R.string.ng_protected_no_devices;
+            }
+            return com.xabber.android.R.string.ng_protected_pep_unavailable;
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return com.xabber.android.R.string.ng_protected_pep_unavailable;
+        } catch (Exception unavailable) {
+            return com.xabber.android.R.string.ng_protected_pep_unavailable;
+        }
+    }
+
     public boolean usesModernProtocol(AccountJid account, UserJid peer) throws Exception {
         BareJid own = account.getFullJid().asBareJid();
         try (Omemo2StateBackend backend = new Omemo2StateBackend(Application.getInstance(), own)) {

@@ -65,4 +65,6 @@
     <string name="contact_info_connected_clients_header">Подключенные устройства</string>
     <string name="contact_info_visiting_card_header">Визитная карточка</string>
     <string name="ng_contact_device_status_message">Статус-сообщение: %1$s</string>
+    <string name="ng_change_account_avatar">Сменить аватар</string>
+    <string name="ng_account_avatar_load_failed">Не удалось загрузить профиль. Проверьте подключение к XMPP и попробуйте ещё раз.</string>
 </resources>

@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="ng_composer_omemo_required">OMEMO обязательно</string>
+    <string name="ng_composer_omemo_required">OMEMO</string>
     <string name="ng_composer_omemo_detail">Только текст · Проверьте устройства</string>
     <string name="ng_composer_plain">Без сквозного шифрования</string>
     <string name="ng_composer_plain_detail">Нажмите, чтобы защитить исходящие сообщения</string>
-    <string name="ng_composer_otr_verified">OTR · Отпечаток проверен</string>
-    <string name="ng_composer_otr_encrypted">OTR · Отпечаток не проверен</string>
-    <string name="ng_composer_otr_required">OTR обязательно</string>
+    <string name="ng_composer_otr_verified">OTR</string>
+    <string name="ng_composer_otr_encrypted">OTR</string>
+    <string name="ng_composer_otr_required">OTR</string>
     <string name="ng_composer_otr_required_detail">Ожидание защищённого сеанса OTR</string>
     <string name="ng_composer_otr_finished">Сеанс OTR завершён</string>
     <string name="ng_composer_otr_finished_detail">Проверьте защиту перед отправкой</string>
@@ -20,6 +20,13 @@
     <string name="ng_composer_modern_detail">Проверьте устройства для безопасной отправки</string>
     <string name="ng_protected_select_one">Выберите один файл для зашифрованного вложения.</string>
     <string name="ng_composer_modern">OMEMO 2</string>
-    <string name="ng_composer_legacy">OMEMO (ранняя версия)</string>
+    <string name="ng_composer_legacy">OMEMO</string>
     <string name="ng_composer_legacy_detail">Устаревший формат · Если доступен, выбирайте OMEMO 2</string>
+    <string name="ng_composer_open_options">Открыть настройки шифрования</string>
+    <string name="ng_composer_emoji">Эмодзи</string>
+    <string name="ng_composer_selection_more">Другие действия с сообщениями</string>
+    <string name="ng_composer_forward_selected">Переслать</string>
+    <string name="ng_protected_no_devices">Для зашифрованного файла собеседнику нужно опубликовать устройства OMEMO 2.</string>
+    <string name="ng_protected_verify_devices">Перед отправкой файла подтвердите активные устройства OMEMO 2.</string>
+    <string name="ng_protected_pep_unavailable">Не удалось проверить устройства OMEMO 2. Проверьте подключение и поддержку PEP у XMPP-провайдера.</string>
 </resources>

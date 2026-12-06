@@ -338,6 +338,10 @@ public class MessagesAdapter extends RealmRecyclerViewAdapter<MessageItem, Basic
         }
     }
 
+    public boolean isSelectingMessages() {
+        return isCheckMode;
+    }
+
     public MessageItem getMessageItem(int position) {
         if (position == RecyclerView.NO_POSITION) return null;
 

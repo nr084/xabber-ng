@@ -74,4 +74,8 @@
         android:orderInCategory="230"
         android:title="@string/unmute_chat" />
 
+    <item
+        android:id="@id/action_request_subscription"
+        android:title="@string/request_subscription" />
+
 </menu>

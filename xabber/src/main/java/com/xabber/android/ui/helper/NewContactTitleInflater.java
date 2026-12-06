@@ -90,6 +90,7 @@ public class NewContactTitleInflater {
                 abstractContact.getAccount(), abstractContact.getUser());
 
         CharSequence statusText;
+        boolean pending = false;
         if (chatState == ChatState.composing) {
             statusText = context.getString(R.string.chat_state_composing);
         } else if (chatState == ChatState.paused) {
@@ -97,7 +98,7 @@ public class NewContactTitleInflater {
         } else if (abstractContact instanceof RosterContact && abstractContact.getStatusMode() == StatusMode.unavailable
                 && !com.xabber.android.data.roster.RosterManager.getInstance().isSubscribed(
                         abstractContact.getAccount(), abstractContact.getUser())) {
-            boolean pending = com.xabber.android.data.roster.RosterManager.getInstance()
+            pending = com.xabber.android.data.roster.RosterManager.getInstance()
                     .isSubscriptionPending(abstractContact.getAccount(), abstractContact.getUser());
             statusText = context.getString(pending ? R.string.ng_presence_pending : R.string.ng_presence_unknown);
         } else {
@@ -108,6 +109,7 @@ public class NewContactTitleInflater {
             if (statusText.toString().isEmpty())
                 statusText = context.getString(abstractContact.getStatusMode().getStringID());
         }
+        statusTextView.setTextSize(pending ? 12 : 14);
         statusTextView.setText(statusText);
     }
 

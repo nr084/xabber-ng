@@ -17,6 +17,7 @@ import com.xabber.android.data.extension.otr.OTRManager;
 import com.xabber.android.data.message.NotificationState;
 import com.xabber.android.data.roster.AbstractContact;
 import com.xabber.android.utils.StringUtils;
+import com.xabber.android.ui.color.ColorManager;
 
 import java.util.Date;
 import java.util.List;
@@ -74,10 +75,9 @@ public class ExtContactVO extends ContactVO {
         if (isOutgoing()) {
             viewHolder.tvOutgoingMessage.setText(context.getString(R.string.sender_is_you) + ": ");
             viewHolder.tvOutgoingMessage.setVisibility(View.VISIBLE);
-            viewHolder.tvOutgoingMessage.setTextColor(getAccountColorIndicator());
-        }
-
-        if (getMessageOwner() != null && !getMessageOwner().trim().isEmpty()) {
+            viewHolder.tvOutgoingMessage.setTextColor(ColorManager.getInstance()
+                    .getThemeColor(context, R.attr.ng_chat_preview_self_color));
+        } else if (getMessageOwner() != null && !getMessageOwner().trim().isEmpty()) {
             viewHolder.tvOutgoingMessage.setText(getMessageOwner() + ": ");
             viewHolder.tvOutgoingMessage.setVisibility(View.VISIBLE);
             viewHolder.tvOutgoingMessage.setTextColor(getAccountColorIndicator());

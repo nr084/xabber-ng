@@ -150,7 +150,7 @@
     <string name="ng_apk_universal">APK (universal)</string>
     <string name="ng_about_version_variant" translatable="false">%1$s · %2$s</string>
     <string name="ng_update_variant_missing">A new version is available. The APK for your installed variant has not been published yet.</string>
-    <string name="ng_presence_pending">Awaiting permission to see status</string>
+    <string name="ng_presence_pending">Request sent</string>
     <string name="ng_send_policy_changed">Encryption settings changed during sending. Tap Retry to send with OMEMO.</string>
     <string name="ng_send_unsupported_omemo">This message requires OMEMO. This version supports OMEMO for text in one-to-one chats.</string>
     <string name="ng_send_prepare_failed">Could not prepare this message. Try sending it again.</string>
@@ -192,4 +192,6 @@
     <string name="ng_direct_receive_share">Share file</string>
     <string name="ng_direct_receive_failed">Could not receive or share the file.</string>
     <string name="ng_direct_receive_channel">Incoming files</string>
+    <string name="ng_account_submit_help">Enter your XMPP address and password, then tap Add account in the top-right corner.</string>
+    <string name="ng_presence_request_again">Resend presence request</string>
 </resources>

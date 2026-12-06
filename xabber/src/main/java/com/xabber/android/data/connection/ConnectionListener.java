@@ -69,6 +69,8 @@ class ConnectionListener implements org.jivesoftware.smack.ConnectionListener, o
         HttpFileUploadManager.getInstance().onAuthorized(connectionItem);
         PresenceManager.getInstance().onAuthorized(connectionItem);
         BookmarksManager.getInstance().onAuthorized(connectionItem.getAccount());
+        com.xabber.android.data.extension.avatar.PepAvatars.restore(connectionItem.getAccount(), connection);
+        com.xabber.android.data.extension.vcard.VCardManager.getInstance().restoreOwnAvatar(connectionItem.getAccount(), connectionItem.getConnection());
         com.xabber.android.data.extension.chat_markers.DisplayedSynchronization.restore(
                 connectionItem.getAccount(), connection);
         }

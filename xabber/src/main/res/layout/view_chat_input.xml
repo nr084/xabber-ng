@@ -55,9 +55,21 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal">
 
+    <ImageButton
+        android:id="@+id/button_emoji"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="bottom"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/ng_composer_emoji"
+        android:padding="12dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_mood_black_24dp"
+        app:tint="?attr/chat_input_button_color" />
+
     <android.widget.EditText
         android:id="@+id/chat_input"
-        android:paddingStart="12dp"
+        android:paddingStart="0dp"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
@@ -76,8 +88,8 @@
 
     <ImageButton
         android:id="@+id/button_attach"
-        android:layout_width="52dp"
-        android:layout_height="52dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:padding="12dp"
         android:src="@drawable/ic_attach_file_black_24dp"
@@ -87,8 +99,8 @@
 
     <ImageButton
         android:id="@+id/button_security"
-        android:layout_width="52dp"
-        android:layout_height="52dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/otr_encryption"
         android:padding="12dp"
@@ -98,8 +110,8 @@
 
     <ImageButton
         android:id="@+id/button_send_message"
-        android:layout_width="52dp"
-        android:layout_height="52dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/chat_send"
         android:padding="12dp"

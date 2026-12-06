@@ -482,7 +482,7 @@
         </service>
         <receiver android:exported="false" android:name=".receiver.NotificationReceiver" />
 
-        <activity android:exported="false" android:name="com.soundcloud.android.crop.CropImageActivity" />
+        <activity android:exported="false" android:name=".ui.activity.AvatarCropActivity" />
 
         <receiver android:exported="false" android:name=".receiver.GoAwayReceiver" />
         <receiver android:exported="false" android:name=".receiver.GoXaReceiver" />

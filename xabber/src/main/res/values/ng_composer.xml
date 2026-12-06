@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="ng_composer_omemo_required">OMEMO required</string>
+    <string name="ng_composer_omemo_required">OMEMO</string>
     <string name="ng_composer_omemo_detail">Text only · Verify devices to send</string>
     <string name="ng_composer_plain">No end-to-end encryption</string>
     <string name="ng_composer_plain_detail">Tap to protect outgoing messages</string>
-    <string name="ng_composer_otr_verified">OTR · Identity verified</string>
-    <string name="ng_composer_otr_encrypted">OTR · Identity not verified</string>
-    <string name="ng_composer_otr_required">OTR required</string>
+    <string name="ng_composer_otr_verified">OTR</string>
+    <string name="ng_composer_otr_encrypted">OTR</string>
+    <string name="ng_composer_otr_required">OTR</string>
     <string name="ng_composer_otr_required_detail">Waiting for a secure OTR session</string>
     <string name="ng_composer_otr_finished">OTR session ended</string>
     <string name="ng_composer_otr_finished_detail">Check protection before sending</string>
@@ -23,11 +23,18 @@
     <color name="ng_security_green_dark">#80DBA5</color>
     <color name="ng_security_yellow">#805B00</color>
     <color name="ng_security_yellow_dark">#F5D264</color>
-    <color name="ng_security_burgundy">#812341</color>
-    <color name="ng_security_burgundy_dark">#F49BB7</color>
+    <color name="ng_security_burgundy">#A52838</color>
+    <color name="ng_security_burgundy_dark">#FF9CA8</color>
     <color name="ng_security_gray">#555D65</color>
     <color name="ng_security_gray_dark">#BCC1C8</color>
     <string name="ng_composer_modern">OMEMO 2</string>
-    <string name="ng_composer_legacy">OMEMO (legacy)</string>
+    <string name="ng_composer_legacy">OMEMO</string>
     <string name="ng_composer_legacy_detail">Older format · Prefer OMEMO 2 when available</string>
+    <string name="ng_composer_open_options">Open encryption options</string>
+    <string name="ng_composer_emoji">Emoji</string>
+    <string name="ng_composer_selection_more">More message actions</string>
+    <string name="ng_composer_forward_selected">Forward</string>
+    <string name="ng_protected_no_devices">Encrypted files require OMEMO 2 devices published by your contact.</string>
+    <string name="ng_protected_verify_devices">Verify the active OMEMO 2 devices before sending files.</string>
+    <string name="ng_protected_pep_unavailable">Could not check OMEMO 2 devices. Check the connection and PEP support on your XMPP provider.</string>
 </resources>

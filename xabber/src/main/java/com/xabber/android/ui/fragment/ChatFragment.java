@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.appcompat.app.AlertDialog;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.appcompat.widget.Toolbar;
@@ -159,10 +160,9 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     private View interactionView;
     private TextView tvCount;
     private ImageView ivClose;
-    private ImageView ivReply;
-    private ImageView ivForward;
     private ImageView ivDelete;
     private ImageView ivCopy;
+    private View selectionEdit;
     private TextView tvTopDate;
 
     boolean isInputEmpty = true;
@@ -240,22 +240,17 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         sendButton = (ImageButton) view.findViewById(R.id.button_send_message);
         sendButton.setColorFilter(ColorManager.getInstance().getAccountPainter().getGreyMain());
 
+        view.findViewById(R.id.button_emoji).setOnClickListener(anchor -> showSystemEmoji());
         composerSecurityRow = view.findViewById(R.id.ng_composer_security_row);
         composerSecurityIcon = view.findViewById(R.id.ng_composer_security_icon);
         composerSecurityTitle = view.findViewById(R.id.ng_composer_security_title);
-        composerSecurityRow.setOnClickListener(v -> openOmemoDevices());
+        composerSecurityRow.setOnClickListener(v -> {
+            if (requiresOmemo()) openOmemoDevices();
+            else showSecurityMenu(v);
+        });
 
         attachButton = (ImageButton) view.findViewById(R.id.button_attach);
-        attachButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (requiresOmemo() && !Boolean.TRUE.equals(modernComposerProtocol)) {
-                    Toast.makeText(getContext(), R.string.ng_composer_files_unavailable, Toast.LENGTH_LONG).show();
-                    return;
-                }
-                onAttachButtonPressed();
-            }
-        });
+        attachButton.setOnClickListener(v -> openAttachmentPicker());
 
 
         lastHistoryProgressBar = view.findViewById(R.id.chat_last_history_progress_bar);
@@ -266,8 +261,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         securityButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (requiresOmemo()) openOmemoDevices();
-                else showSecurityMenu();
+                showSecurityMenu(v);
             }
         });
 
@@ -285,23 +279,24 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 closeInteractionPanel();
             }
         });
-        ivReply = view.findViewById(R.id.ivReply);
-        ivReply.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                forwardIds = new ArrayList<>(chatMessageAdapter.getCheckedItemIds());
-                showForwardPanel(forwardIds);
+        selectionEdit = view.findViewById(R.id.ivSelectionEdit);
+        selectionEdit.setOnClickListener(viewToEdit -> {
+            MessageItem message = singleSelectedMessage();
+            if (message != null) {
                 closeInteractionPanel();
+                editSelectedMessage(message);
             }
         });
-        ivForward = view.findViewById(R.id.ivForward);
-        ivForward.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                forwardIds = new ArrayList<>(chatMessageAdapter.getCheckedItemIds());
+        view.findViewById(R.id.ivSelectionMore).setOnClickListener(anchor -> {
+            PopupMenu popup = new PopupMenu(requireContext(), anchor);
+            popup.getMenu().add(R.string.ng_composer_forward_selected);
+            popup.setOnMenuItemClickListener(item -> {
+                ArrayList<String> selection = new ArrayList<>(chatMessageAdapter.getCheckedItemIds());
                 closeInteractionPanel();
-                openChooserForForward((ArrayList<String>) forwardIds);
-            }
+                if (!selection.isEmpty()) openChooserForForward(selection);
+                return true;
+            });
+            popup.show();
         });
         ivDelete = view.findViewById(R.id.ivDelete);
         ivDelete.setOnClickListener(new View.OnClickListener() {
@@ -333,6 +328,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         setUpInputView(view);
 
         realmRecyclerView = (RecyclerView) view.findViewById(R.id.chat_messages_recycler_view);
+        attachQuoteSwipe();
 
         layoutManager = new LinearLayoutManager(getActivity());
         realmRecyclerView.setLayoutManager(layoutManager);
@@ -378,6 +374,132 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         updateComposerSecurity();
 
         return view;
+    }
+
+    private void openAttachmentPicker() {
+        if (!requiresOmemo()) {
+            onAttachButtonPressed();
+            return;
+        }
+        AccountJid owner = account;
+        UserJid peer = user;
+        attachButton.setEnabled(false);
+        Application.getInstance().runInBackgroundUserRequest(() -> {
+            int error = OmemoSessions.getInstance().attachmentReadinessError(owner, peer);
+            Application.getInstance().runOnUiThread(() -> {
+                if (!isAdded() || getView() == null) return;
+                attachButton.setEnabled(true);
+                if (!isResumed() || !owner.equals(account) || !peer.equals(user)) return;
+                if (error == 0) {
+                    modernComposerProtocol = true;
+                    updateComposerSecurity();
+                    onAttachButtonPressed();
+                } else {
+                    new AlertDialog.Builder(requireContext())
+                            .setMessage(error)
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .setPositiveButton(R.string.ng_composer_open_devices,
+                                    (dialog, button) -> openOmemoDevices())
+                            .show();
+                }
+            });
+        });
+    }
+
+    private void showSystemEmoji() {
+        var builder = new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.ng_composer_emoji)
+                .setPositiveButton(android.R.string.ok, null);
+        var context = builder.getContext();
+        var container = new android.widget.FrameLayout(context);
+        var picker = new androidx.emoji2.emojipicker.EmojiPickerView(context, null);
+        float density = getResources().getDisplayMetrics().density;
+        int available = requireView().getHeight();
+        int height = Math.min(Math.round(320 * density),
+                Math.max(Math.round(132 * density), available * 2 / 3));
+        container.addView(picker, new android.widget.FrameLayout.LayoutParams(-1, height));
+        var dialog = builder.setView(container).create();
+        picker.setOnEmojiPickedListener(item -> setInputTextAtCursor(item.getEmoji()));
+        dialog.show();
+    }
+
+    private void attachQuoteSwipe() {
+        final float density = getResources().getDisplayMetrics().density;
+        final float maxOffset = 58 * density;
+        ItemTouchHelper.Callback callback = new ItemTouchHelper.SimpleCallback(0,
+                ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT) {
+            @Override
+            public int getSwipeDirs(RecyclerView recycler, RecyclerView.ViewHolder holder) {
+                if (chatMessageAdapter == null || chatMessageAdapter.isSelectingMessages()
+                        || !(holder instanceof com.xabber.android.ui.adapter.chat.MessageVH)) return 0;
+                MessageItem message = chatMessageAdapter.getMessageItem(holder.getBindingAdapterPosition());
+                return canQuote(message) ? super.getSwipeDirs(recycler, holder) : 0;
+            }
+
+            @Override
+            public boolean onMove(RecyclerView recycler, RecyclerView.ViewHolder source,
+                                  RecyclerView.ViewHolder target) {
+                return false;
+            }
+
+            @Override
+            public float getSwipeThreshold(RecyclerView.ViewHolder holder) {
+                return Math.min(1f, 64 * density / holder.itemView.getWidth());
+            }
+
+            @Override
+            public float getSwipeEscapeVelocity(float defaultValue) {
+                return defaultValue * 2;
+            }
+
+            @Override
+            public void onChildDraw(android.graphics.Canvas canvas, RecyclerView recycler,
+                                    RecyclerView.ViewHolder holder, float dx, float dy, int state, boolean active) {
+                float offset = Math.copySign(Math.min(Math.abs(dx), maxOffset), dx);
+                super.onChildDraw(canvas, recycler, holder, offset, dy, state, active);
+            }
+
+            @Override
+            public void onSwiped(RecyclerView.ViewHolder holder, int direction) {
+                int position = holder.getBindingAdapterPosition();
+                if (position == RecyclerView.NO_POSITION || chatMessageAdapter == null) return;
+                MessageItem message = chatMessageAdapter.getMessageItem(position);
+                chatMessageAdapter.notifyItemChanged(position);
+                if (canQuote(message)) replyOrQuote(message);
+            }
+        };
+        new ItemTouchHelper(callback).attachToRecyclerView(realmRecyclerView);
+    }
+
+    private static boolean canQuote(MessageItem message) {
+        return message != null && message.isValid() && !message.isRetracted()
+                && !MessageItem.isUploadFileMessage(message) && !message.getText().isBlank();
+    }
+
+    private void replyOrQuote(MessageItem message) {
+        String[] reference = protocolReplyReference(message);
+        if (reference != null) {
+            startReply(message, reference);
+        } else {
+            if (pendingReplyId != null) hideForwardPanel();
+            quoteMessage(message);
+        }
+    }
+
+    private void startReply(MessageItem message, String[] reference) {
+        setForwardIds(new ArrayList<>(java.util.Collections.singletonList(message.getUniqueId())));
+        pendingReplyId = reference[0];
+        pendingReplyTo = reference[1];
+        inputView.requestFocus();
+    }
+
+    private String[] protocolReplyReference(MessageItem message) {
+        return !message.isEncrypted() && allowsPlainReactions() ? replyReference(message) : null;
+    }
+
+    private void quoteMessage(MessageItem message) {
+        setInputTextAtCursor("> " + message.getText() + "\n");
+        inputView.requestFocus();
     }
 
     public void setChat(AccountJid accountJid, UserJid userJid) {
@@ -638,12 +760,15 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
 
-    private void showSecurityMenu() {
-        PopupMenu popup = new PopupMenu(getActivity(), securityButton);
+    private void showSecurityMenu(View anchor) {
+        PopupMenu popup = new PopupMenu(getActivity(), anchor);
         popup.inflate(R.menu.security);
         popup.setOnMenuItemClickListener(this);
 
         Menu menu = popup.getMenu();
+        if (supportsOmemo(getChat())) {
+            menu.add(Menu.NONE, R.id.action_omemo_devices, 0, R.string.ng_composer_open_devices);
+        }
 
         SecurityLevel securityLevel = OTRManager.getInstance().getSecurityLevel(account, user);
 
@@ -824,7 +949,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         composerSecurityTitle.setTextColor(tint);
         composerSecurityRow.setTooltipText(getString(detail));
         composerSecurityRow.setContentDescription(getString(title) + ". " + getString(detail)
-                + ". " + getString(R.string.ng_composer_open_devices));
+                + ". " + getString(required ? R.string.ng_composer_open_devices : R.string.ng_composer_open_options));
         composerSecurityRow.setVisibility(View.VISIBLE);
         if (sendButton != null) sendButton.setContentDescription(getString(sendDescription));
         if (securityButton != null) securityButton.setContentDescription(getString(required
@@ -864,15 +989,15 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     private void showSecurityButton(boolean show) {
-        boolean isRoom = getChat() instanceof RoomChat;
-        if (isRoom) securityButton.setVisibility(View.GONE);
-        else securityButton.setVisibility(show ? View.VISIBLE : View.GONE);
+        AbstractChat chat = getChat();
+        boolean showSeparateButton = show && !(chat instanceof RoomChat) && !supportsOmemo(chat);
+        securityButton.setVisibility(showSeparateButton ? View.VISIBLE : View.GONE);
     }
 
     private void updateSendButtonSecurityLevel() {
         SecurityLevel securityLevel = OTRManager.getInstance().getSecurityLevel(account, user);
         if (sendButton != null)
-            sendButton.setImageLevel(requiresOmemo() ? SecurityLevel.encrypted.getImageLevel() : securityLevel.getImageLevel());
+            sendButton.setImageLevel(supportsOmemo(getChat()) ? 0 : securityLevel.getImageLevel());
     }
 
     public boolean isEqual(BaseEntity chat) {
@@ -1108,6 +1233,9 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         if (checkedItems > 0) {
             interactionView.setVisibility(View.VISIBLE);
             tvCount.setText(String.valueOf(checkedItems));
+            AbstractChat chat = getChat();
+            selectionEdit.setVisibility(checkedItems == 1 && chat != null
+                    && chat.canEditMessage(singleSelectedMessage()) ? View.VISIBLE : View.GONE);
         } else interactionView.setVisibility(View.GONE);
     }
 
@@ -1249,13 +1377,20 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 .show();
     }
 
-    private void editSelectedMessage() {
+    private MessageItem singleSelectedMessage() {
+        var ids = chatMessageAdapter.getCheckedItemIds();
+        if (ids.size() != 1) return null;
+        return com.xabber.android.data.database.MessageDatabaseManager.getInstance().getRealmUiThread()
+                .where(MessageItem.class).equalTo(MessageItem.Fields.UNIQUE_ID, ids.iterator().next()).findFirst();
+    }
+
+    private void editSelectedMessage(MessageItem selected) {
         AbstractChat chat = getChat();
-        if (chat == null || !chat.canEditMessage(clickedMessageItem)) return;
-        String id = clickedMessageItem.getUniqueId();
+        if (chat == null || !chat.canEditMessage(selected)) return;
+        String id = selected.getUniqueId();
         EditText text = new EditText(requireContext());
         text.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        text.setText(clickedMessageItem.getText());
+        text.setText(selected.getText());
         text.setSelection(text.length());
         AlertDialog dialog = new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.ng_message_edit_action)
@@ -1315,7 +1450,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 CustomMessageMenu.addMenuItem(menuItems, "action_conference_join", getString(R.string.ng_conference_join));
             }
         }
-        if (!requiresOmemo() && !clickedMessageItem.isEncrypted() && replyReference(clickedMessageItem) != null)
+        if (protocolReplyReference(clickedMessageItem) != null)
             CustomMessageMenu.addMenuItem(menuItems, "action_reply", getString(R.string.ng_reply_action));
         if (allowsPlainReactions() && !clickedMessageItem.isEncrypted() && replyReference(clickedMessageItem) != null)
             CustomMessageMenu.addMenuItem(menuItems, "action_reactions", getString(R.string.ng_reactions));
@@ -1375,7 +1510,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                     confirmRetraction();
                     break;
                 case "action_edit_text":
-                    editSelectedMessage();
+                    editSelectedMessage(clickedMessageItem);
                     break;
                 case "action_conference_join":
                     updateConference(clickedMessageItem, false);
@@ -1404,19 +1539,14 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                     mentionUser(clickedMessageItem.getResource().toString());
                     break;
                 case "action_message_quote":
-                    setInputTextAtCursor("> " + clickedMessageItem.getText() + "\n");
+                    quoteMessage(clickedMessageItem);
                     break;
                 case "action_reactions":
                     chooseReactions(clickedMessageItem);
                     break;
                 case "action_reply":
-                    String[] reference = replyReference(clickedMessageItem);
-                    if (reference != null) {
-                        setForwardIds(new ArrayList<>(java.util.Collections.singletonList(clickedMessageItem.getUniqueId())));
-                        pendingReplyId = reference[0];
-                        pendingReplyTo = reference[1];
-                        inputView.requestFocus();
-                    }
+                    String[] reference = protocolReplyReference(clickedMessageItem);
+                    if (reference != null) startReply(clickedMessageItem, reference);
                     break;
                 case "action_reply_original":
                     int target = chatMessageAdapter.findReplyTarget(clickedMessageItem);
@@ -1483,29 +1613,27 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     public void playMessageSound() {
-        if (!SettingsManager.eventsInChatSounds()) return;
+        if (!SettingsManager.eventsInChatSounds() || !isAdded()) return;
+        AudioManager audio = requireContext().getSystemService(AudioManager.class);
+        if (audio == null || audio.getRingerMode() != AudioManager.RINGER_MODE_NORMAL
+                || audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0
+                || audio.isStreamMute(AudioManager.STREAM_NOTIFICATION)
+                || audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0
+                || audio.isStreamMute(AudioManager.STREAM_MUSIC)) return;
 
-        final MediaPlayer mp;
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
-            AudioAttributes attr = new AudioAttributes.Builder()
-                    .setContentType(AudioAttributes.CONTENT_TYPE_UNKNOWN)
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT).build();
-            mp = MediaPlayer.create(getActivity(), R.raw.message_alert,
-                    attr, AudioManager.AUDIO_SESSION_ID_GENERATE);
-        } else {
-            mp = MediaPlayer.create(getActivity(), R.raw.message_alert);
-            mp.setAudioStreamType(AudioManager.STREAM_NOTIFICATION);
-        }
-
-        mp.start();
-        mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
-            @Override
-            public void onCompletion(MediaPlayer mediaPlayer) {
-                mp.release();
-            }
+        AudioAttributes attributes = new AudioAttributes.Builder()
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .setUsage(AudioAttributes.USAGE_MEDIA).build();
+        MediaPlayer player = MediaPlayer.create(requireContext(), R.raw.message_alert,
+                attributes, AudioManager.AUDIO_SESSION_ID_GENERATE);
+        if (player == null) return;
+        player.setOnCompletionListener(MediaPlayer::release);
+        player.setOnErrorListener((failed, what, extra) -> {
+            failed.release();
+            return true;
         });
+        player.start();
     }
-
     @Override
     public int getLastVisiblePosition() {
         return layoutManager.findLastVisibleItemPosition();

@@ -64,4 +64,6 @@
     <string name="contact_info_connected_clients_header">Connected devices</string>
     <string name="contact_info_visiting_card_header">vCard</string>
     <string name="ng_contact_device_status_message">Status message: %1$s</string>
+    <string name="ng_change_account_avatar">Change avatar</string>
+    <string name="ng_account_avatar_load_failed">Could not load your profile. Check the XMPP connection and try again.</string>
 </resources>

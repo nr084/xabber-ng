@@ -21,6 +21,8 @@ import com.xabber.android.ui.fragment.AccountInfoEditorFragment;
 public class AccountInfoEditorActivity extends ManagedActivity implements Toolbar.OnMenuItemClickListener, AccountInfoEditorFragment.Listener {
 
     public static final String ARG_VCARD = "com.xabber.android.ui.activity.AccountInfoEditor.ARG_VCARD";
+    public static final String ARG_OPEN_AVATAR_MENU = "openAvatarMenu";
+    public static final String ARG_AVATAR_PEP_ONLY = "avatarPepOnly";
     public static final int SAVE_MENU = R.menu.toolbar_save;
     public static final String ARGUMENT_SAVE_BUTTON_ENABLED = "com.xabber.android.ui.activity.AccountInfoEditor.ARGUMENT_SAVE_BUTTON_ENABLED";
 

@@ -98,6 +98,7 @@
     <string name="error_description_title">Сообщение об ошибке:</string>
     <string name="message_status_sent">Отправлено</string>
     <string name="message_status_delivered">Доставлено</string>
+    <string name="message_status_displayed">Просмотрено</string>
     <string name="message_status_synced">Загружено из архива сообщений</string>
     <string name="message_status_error">Ошибка</string>
     <string name="message_status_forwarded">Отправлено с другого устройства</string>

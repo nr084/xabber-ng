@@ -178,6 +178,7 @@ public abstract class ConnectionItem {
         connection.addAsyncStanzaListener(everyStanzaListener, ForEveryStanza.INSTANCE);
         connection.addConnectionListener(connectionListener);
         com.xabber.android.data.extension.chat_markers.DisplayedSynchronization.register(getAccount(), connection);
+        com.xabber.android.data.extension.avatar.PepAvatars.register(getAccount(), connection);
         com.xabber.android.data.extension.bookmarks.BookmarksManager.getInstance()
                 .registerPepUpdates(getAccount(), connection);
 

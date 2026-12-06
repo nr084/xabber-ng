@@ -877,7 +877,10 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
         // request subscription
         AbstractContact abstractContact = RosterManager.getInstance()
                 .getAbstractContact(abstractChat.getAccount(), abstractChat.getUser());
-        menu.findItem(R.id.action_request_subscription).setVisible(!abstractContact.isSubscribed());
+        MenuItem subscriptionRequest = menu.findItem(R.id.action_request_subscription);
+        subscriptionRequest.setVisible(!abstractContact.isSubscribed());
+        subscriptionRequest.setTitle(RosterManager.getInstance()
+                .isSubscriptionPending(account, user) ? R.string.ng_presence_request_again : R.string.request_subscription);
     }
 
     private void setUpOptionsMenu(Menu menu) {
@@ -912,7 +915,12 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
                 menu.findItem(R.id.action_video_call).setVisible(!abstractChat.isPrivateMucChat());
                 menu.findItem(R.id.action_omemo_devices).setVisible(!abstractChat.isPrivateMucChat());
                 setUpRegularChatMenu(menu, abstractChat);
-                if (!abstractChat.isPrivateMucChat()) toolbar.post(this::bindCallMenu);
+                if (abstractChat.isPrivateMucChat()) {
+                    menu.findItem(R.id.action_request_subscription).setVisible(false);
+                } else {
+                    setUpContactInfoMenu(menu, abstractChat);
+                    toolbar.post(this::bindCallMenu);
+                }
                 return;
             }
         }
@@ -1113,7 +1121,7 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
         }
         else if ((item.getItemId()) == R.id.action_request_subscription) {
             try {
-                PresenceManager.getInstance().requestSubscription(account, user);
+                PresenceManager.getInstance().requestSubscription(account, user, false);
             } catch (NetworkException e) {
                 Application.getInstance().onError(e);
             }

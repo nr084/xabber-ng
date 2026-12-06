@@ -373,7 +373,41 @@ public class VCardManager implements OnLoadListener, OnPacketListener,
         }
     }
 
-    public void saveVCard(final AccountJid account, final VCard vCard) {
+    public void restoreOwnAvatar(AccountJid account, AbstractXMPPConnection connection) {
+        Application.getInstance().runInBackgroundUserRequest(() -> {
+            try {
+                if (!connection.isAuthenticated()) return;
+                VCard card = CustomVCardManager.getInstanceFor(connection).loadVCard();
+                String legacyHash = card.getAvatarHash();
+                AvatarManager.getInstance().onAvatarReceived(
+                        account.getFullJid().asBareJid(), legacyHash, card.getAvatar());
+                PresenceManager.getInstance().sendVCardUpdatePresence(account,
+                        legacyHash == null ? AvatarManager.EMPTY_HASH : legacyHash);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            } catch (Exception unavailable) {
+                // Some providers offer PEP without vcard-temp.
+            }
+        });
+    }
+
+    public void savePepAvatar(AccountJid account, byte[] avatar) {
+        AccountItem item = AccountManager.getInstance().getAccount(account);
+        if (item == null || !item.getConnection().isAuthenticated()) {
+            onVCardSaveFailed(account);
+            return;
+        }
+        Application.getInstance().runInBackgroundUserRequest(() -> {
+            boolean saved = com.xabber.android.data.extension.avatar.PepAvatars.publish(
+                    account, item.getConnection(), avatar);
+            Application.getInstance().runOnUiThread(() -> {
+                if (saved) onVCardSaveSuccess(account);
+                else onVCardSaveFailed(account);
+            });
+        });
+    }
+
+    public void saveVCard(final AccountJid account, final VCard vCard, boolean avatarChanged) {
         AccountItem accountItem = AccountManager.getInstance().getAccount(account);
         if (accountItem == null) {
             onVCardSaveFailed(account);
@@ -405,7 +439,15 @@ public class VCardManager implements OnLoadListener, OnPacketListener,
                     if (avatarHash == null) {
                         avatarHash = AvatarManager.EMPTY_HASH;
                     }
+                    if (avatarChanged) {
+                        AvatarManager.getInstance().onAvatarReceived(
+                                account.getFullJid().asBareJid(), avatarHash, vCard.getAvatar());
+                    }
                     PresenceManager.getInstance().sendVCardUpdatePresence(account, avatarHash);
+                    if (avatarChanged) {
+                        com.xabber.android.data.extension.avatar.PepAvatars.publish(
+                                account, xmppConnection, vCard.getAvatar());
+                    }
                 } catch (SmackException.NoResponseException | XMPPException.XMPPErrorException
                         | SmackException.NotConnectedException | NetworkException | InterruptedException e) {
                     LogManager.w(this, "Error saving vCard: " + e.getMessage());

@@ -72,6 +72,7 @@ public class ContactVcardViewerFragment extends Fragment implements OnContactCha
     private View progressBar;
     private Listener listener;
     private Button editButton;
+    private Button changeAvatarButton;
 
     public interface Listener {
         void onVCardReceived();
@@ -155,6 +156,11 @@ public class ContactVcardViewerFragment extends Fragment implements OnContactCha
         contactInfoItems = (LinearLayout) view.findViewById(R.id.contact_info_items);
         progressBar = view.findViewById(R.id.contact_info_progress_bar);
 
+        changeAvatarButton = view.findViewById(R.id.contact_info_change_avatar);
+        if (account.getFullJid().asBareJid().equals(user.getBareJid())) {
+            changeAvatarButton.setVisibility(View.VISIBLE);
+            changeAvatarButton.setOnClickListener(v -> openAvatarEditor());
+        }
         editButton = (Button) view.findViewById(R.id.contact_info_edit_button);
         editButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -192,6 +198,58 @@ public class ContactVcardViewerFragment extends Fragment implements OnContactCha
         }
 
         updateContact(account, user);
+    }
+
+    private void openAvatarEditor() {
+        if (vCard != null) {
+            startAvatarEditor(vCard, false);
+            return;
+        }
+        var item = AccountManager.getInstance().getAccount(account);
+        if (item == null || !item.getConnection().isAuthenticated()) {
+            Application.getInstance().onError(R.string.ng_account_avatar_load_failed);
+            return;
+        }
+        changeAvatarButton.setEnabled(false);
+        Application.getInstance().runInBackgroundUserRequest(() -> {
+            VCard card = null;
+            boolean pepOnly = false;
+            try {
+                card = com.xabber.android.data.extension.vcard.CustomVCardManager
+                        .getInstanceFor(item.getConnection()).loadVCard();
+            } catch (org.jivesoftware.smack.XMPPException.XMPPErrorException error) {
+                if (error.getStanzaError().getCondition()
+                        == org.jivesoftware.smack.packet.StanzaError.Condition.item_not_found) {
+                    card = new VCard();
+                } else if (error.getStanzaError().getCondition()
+                        == org.jivesoftware.smack.packet.StanzaError.Condition.service_unavailable
+                        || error.getStanzaError().getCondition()
+                        == org.jivesoftware.smack.packet.StanzaError.Condition.feature_not_implemented) {
+                    card = new VCard();
+                    pepOnly = true;
+                }
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            } catch (org.jivesoftware.smack.SmackException error) {
+                // A failed load must not overwrite an existing vCard.
+            }
+            VCard loaded = card;
+            boolean usePepOnly = pepOnly;
+            Application.getInstance().runOnUiThread(() -> {
+                if (!isAdded() || getView() == null) return;
+                changeAvatarButton.setEnabled(true);
+                if (loaded == null) Application.getInstance().onError(R.string.ng_account_avatar_load_failed);
+                else startAvatarEditor(loaded, usePepOnly);
+            });
+        });
+    }
+
+    private void startAvatarEditor(VCard card, boolean pepOnly) {
+        Intent intent = AccountInfoEditorActivity.createIntent(getActivity(), account,
+                card.getChildElementXML().toString());
+        intent.putExtra(AccountInfoEditorActivity.ARG_OPEN_AVATAR_MENU, true);
+        intent.putExtra(AccountInfoEditorActivity.ARG_AVATAR_PEP_ONLY, pepOnly);
+        startActivityForResult(intent, REQUEST_CODE_EDIT_VCARD);
     }
 
     public void requestVCard() {

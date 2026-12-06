@@ -96,6 +96,8 @@ public class AvatarManager implements OnLoadListener, OnLowMemoryListener, OnPac
      * {@link #EMPTY_HASH} is used to store <code>null</code> values.
      */
     private final Map<Jid, String> hashes;
+    private final Map<Jid, String> pepHashes = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<Jid, String> legacyHashes = new java.util.concurrent.ConcurrentHashMap<>();
     /**
      * Map with bitmaps for specified hashes.
      * <p/>
@@ -492,7 +494,23 @@ public class AvatarManager implements OnLoadListener, OnLowMemoryListener, OnPac
      * @param hash
      * @param value
      */
+    public boolean isCurrentPepAvatar(Jid jid, String hash) {
+        return hash.equals(pepHashes.get(jid)) && (hash.isEmpty() || getBitmap(jid) != null);
+    }
+
+    public void onPepAvatarReceived(Jid jid, String hash, byte[] value) {
+        pepHashes.put(jid, hash);
+        if (value != null) setValue(hash, value);
+        setHash(jid, hash);
+    }
+
+    public String getLegacyHash(Jid jid) {
+        return legacyHashes.get(jid);
+    }
+
     public void onAvatarReceived(Jid jid, String hash, byte[] value) {
+        legacyHashes.put(jid, hash == null ? EMPTY_HASH : hash);
+        if (pepHashes.containsKey(jid)) return;
         setValue(hash, value);
         setHash(jid, hash);
     }
@@ -523,6 +541,7 @@ public class AvatarManager implements OnLoadListener, OnLowMemoryListener, OnPac
     }
 
     private void onPhotoReady(final AccountJid account, final UserJid user, VCardUpdate vCardUpdate) {
+        if (pepHashes.containsKey(user.getJid())) return;
         if (vCardUpdate.isEmpty()) {
             setHash(user.getJid(), EMPTY_HASH);
             return;
@@ -560,6 +579,7 @@ public class AvatarManager implements OnLoadListener, OnLowMemoryListener, OnPac
      */
     private void onBitmapLoaded(AccountJid account, Jid jid,
                                 String hash, byte[] value, Bitmap bitmap) {
+        if (pepHashes.containsKey(jid)) return;
         if (value == null) {
             if (SettingsManager.connectionLoadVCard()) {
                 VCardManager.getInstance().request(account, jid);

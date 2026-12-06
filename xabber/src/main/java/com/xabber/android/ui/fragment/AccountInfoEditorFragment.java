@@ -39,6 +39,8 @@ import com.xabber.android.data.extension.file.FileManager;
 import com.xabber.android.data.extension.vcard.OnVCardListener;
 import com.xabber.android.data.extension.vcard.OnVCardSaveListener;
 import com.xabber.android.data.extension.vcard.VCardManager;
+import com.xabber.android.ui.activity.AccountInfoEditorActivity;
+import com.xabber.android.ui.activity.AvatarCropActivity;
 import com.xabber.android.ui.activity.ChatActivity;
 import com.xabber.android.ui.helper.PermissionsRequester;
 import com.xabber.xmpp.vcard.AddressProperty;
@@ -275,6 +277,12 @@ public class AccountInfoEditorFragment extends Fragment implements OnVCardSaveLi
 
         setFieldsFromVCard();
 
+        if (savedInstanceState == null && getActivity().getIntent().getBooleanExtra(
+                AccountInfoEditorActivity.ARG_OPEN_AVATAR_MENU, false)) {
+            changeAvatarButton.post(() -> {
+                if (isAdded() && changeAvatarButton.isShown()) changeAvatar();
+            });
+        }
         return view;
     }
 
@@ -596,10 +604,12 @@ public class AccountInfoEditorFragment extends Fragment implements OnVCardSaveLi
         if (activity == null) {
             return;
         }
-        Crop.of(srcUri, newAvatarImageUri)
+        Intent crop = Crop.of(srcUri, newAvatarImageUri)
                 .asSquare()
                 .withMaxSize(MAX_AVATAR_SIZE_PIXELS, MAX_AVATAR_SIZE_PIXELS)
-                .start(activity);
+                .getIntent(activity)
+                .setClass(activity, AvatarCropActivity.class);
+        startActivityForResult(crop, Crop.REQUEST_CROP);
     }
 
     private void handleCrop(int resultCode, Intent result) {
@@ -714,7 +724,11 @@ public class AccountInfoEditorFragment extends Fragment implements OnVCardSaveLi
         ChatActivity.hideKeyboard(getActivity());
         updateVCardFromFields();
         enableProgressMode(getString(R.string.saving));
-        VCardManager.getInstance().saveVCard(account, vCard);
+        if (getActivity().getIntent().getBooleanExtra(AccountInfoEditorActivity.ARG_AVATAR_PEP_ONLY, false)) {
+            VCardManager.getInstance().savePepAvatar(account, vCard.getAvatar());
+        } else {
+            VCardManager.getInstance().saveVCard(account, vCard, removeAvatarFlag || newAvatarImageUri != null);
+        }
         isSaveSuccess = false;
     }
 
@@ -746,6 +760,12 @@ public class AccountInfoEditorFragment extends Fragment implements OnVCardSaveLi
 
     @Override
     public void onVCardSaveSuccess(AccountJid account) {
+        if (this.account.equals(account) && isAdded()
+                && getActivity().getIntent().getBooleanExtra(AccountInfoEditorActivity.ARG_AVATAR_PEP_ONLY, false)) {
+            getActivity().setResult(REQUEST_NEED_VCARD);
+            getActivity().finish();
+            return;
+        }
         if (!this.account.equals(account)) {
             return;
         }
