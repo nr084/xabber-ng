@@ -1,14 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Keep the artwork inside the adaptive icon safe area so system masks preserve its round outline. -->
-    <background android:drawable="@android:color/transparent" />
+    <background android:drawable="@drawable/ng_system_icon_background" />
     <foreground>
-        <inset android:inset="19%">
-            <layer-list>
-                <item android:drawable="@drawable/ng_system_icon_disc" />
-                <item android:drawable="@drawable/ng_logo" />
-            </layer-list>
-        </inset>
+        <inset android:drawable="@drawable/ng_logo" android:inset="19%" />
     </foreground>
 </adaptive-icon>
-
