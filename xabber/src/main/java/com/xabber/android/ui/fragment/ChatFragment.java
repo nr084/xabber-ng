@@ -2082,7 +2082,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         forwardIds.clear();
         if (getView() != null) setUpInputViewButtons();
 
-        Fragment panel = forwardPanel;
+        androidx.fragment.app.Fragment panel = forwardPanel;
         forwardPanel = null;
         if (!isAdded()) return;
         FragmentManager manager = getChildFragmentManager();
