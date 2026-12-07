@@ -1,11 +1,10 @@
 <p align="center"><img src="artwork/xabber-ng-icon.svg" width="116" alt="Xabber NG"></p>
 
 <h1 align="center">Xabber NG</h1>
-<p align="center">Free and open-source XMPP for Android. Xabber is back.</p>
 <p align="center">
   <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.3/xabber-ng-0.8.3-apk.apk"><strong>Download APK 0.8.3</strong></a> ·
   <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.3">All APK variants</a> ·
-  <a href="https://nr084.github.io/xabber-ng/#en">Website and screenshots</a> ·
+  <a href="https://nr084.github.io/xabber-ng/#en">Comparison with screenshots</a> ·
   <a href="README.md">Русский</a>
 </p>
 
@@ -15,38 +14,12 @@ Xabber NG continues Redsolution’s classic 2.6.6 Android client. It retains XMP
 
 | Area | Classic Xabber | Xabber NG |
 | --- | --- | --- |
-| 📞 Calls | XMPP direct chats and rooms | Direct Jingle audio and video calls with full-screen controls, speakerphone, audio device selection and camera controls. Long-press the call button to choose audio or video. Group invitations open the configured conferencing service. |
-| 💬 Chats | Direct messages and MUC rooms | Compact chats with avatars, replies that jump to the original message, reactions in plaintext chats, last-message correction, plaintext retraction and moderation in compatible rooms. Delivery receipts and read markers require peer support. |
-| 🔐 Encryption | OTR for compatible peers | OMEMO and OMEMO 2 protect direct messages across trusted devices. OMEMO 2 also protects supported attachments. In the account card, require OMEMO, OMEMO 2, or OTR for all direct chats of that account. |
-| 📎 Attachments | File and image transfers | Photos from the camera or gallery, documents and voice recordings. HTTP Upload uses your XMPP provider’s service. Jingle is available for compatible peers and files. The current IBB transfer mode has no end-to-end encryption. |
+| 📞 Calls | XMPP direct chats and rooms | Direct Jingle audio and video calls with full-screen controls, speakerphone, audio device selection and camera controls. Check connection quality and choose an outgoing video mode up to 720p. Long-press the call button to choose audio or video. Group invitations open the configured conferencing service. [Video call](docs/assets/video-call-quality-0.8.0-en.png) |
+| 💬 Chats | Direct messages and MUC rooms | Compact chats with avatars, replies that jump to the original message, reactions in plaintext chats, last-message correction, plaintext retraction and moderation in compatible rooms. Delivery receipts and read markers require peer support. [Direct chat](docs/assets/chat-0.7.6-en.png) |
+| 🔐 Encryption | OTR for compatible peers | OMEMO and OMEMO 2 protect direct messages across trusted devices. Standard OMEMO 2 also encrypts attachments. OMEMO 2-PQ adds post-quantum protection for direct text. The account card lets you require a mode for all direct chats of that account. [Encryption modes](docs/assets/message-encryption-0.8.3-en.png) |
+| 📎 Attachments | File and image transfers | Photos from the camera or gallery, documents and voice recordings. HTTP Upload uses your XMPP provider’s service. Jingle is available for compatible peers and files. The current IBB transfer mode has no end-to-end encryption. [Transfer options](docs/assets/transfer-0.7.6-en.png) |
 | 🔄 Devices and rooms | Contacts, rooms and core XMPP presence | Read state and room bookmarks can sync through PEP, bookmarked rooms can auto-join, and compatible servers provide message history and stream resumption. |
-| 👤 Accounts and contacts | Multiple accounts, contact groups and profile cards | See all contacts together or tap an account avatar to focus on one list. Replace or remove your avatar from the account card. Manual server settings offer STARTTLS and Direct TLS. |
-| 🔔 Android | Notifications and classic Android UI | Reply from notifications, choose how sender names appear, set separate sending and receiving sounds, and use system emoji and the Auto theme. The app language can be set independently of the phone language. |
-| 🛠️ Installation and diagnostics | Redsolution’s separately signed app | A separate Android app with GitHub updates that keep the installed APK variant, local crash reports, encrypted local databases and provider connection settings. Universal, ARM64, ARMv7, x86 and x86_64 APKs are available. |
+| 👤 Accounts and contacts | Multiple accounts, contact groups and profile cards | See all contacts together or tap an account avatar to focus on one list. Replace or remove your avatar from the account card. Rename contacts from the list and add contacts or conferences from the bottom bar. The app preselects the current account and remembers the last message for each status mode. Manual server settings offer STARTTLS and Direct TLS. [Contacts and bottom navigation](docs/assets/contact-navigation-0.8.3-en.png) |
+| 🔔 Android | Notifications and classic Android UI | Reply from notifications, choose how sender names appear, set separate sending and receiving sounds, and use system emoji and the Auto theme. The app language can be set independently of the phone language. The APK version checks for updates on GitHub. |
 
-OMEMO 2-PQ was tested for direct text chats between Xabber NG 0.8.0 and Monocles Chat 2.3.1. Choose legacy OMEMO when that is the only mode your contact supports.
-
-[Detailed comparison with classic Xabber](https://nr084.github.io/xabber-ng/#en-comparison)
-
-Rename contacts directly from the list. Use the bottom bar to add a contact or conference with the current account preselected. Tap the account avatar to open its contacts or change its status. The app remembers the last message for each status mode.
-
-## Interface
-
-<p align="center">
-<a href="docs/assets/chat-0.7.4-en.png"><img width="176" src="docs/assets/chat-0.7.4-en.png" alt="Direct chat"></a>
-<a href="docs/assets/contact-navigation-0.8.3-en.png"><img width="176" src="docs/assets/contact-navigation-0.8.3-en.png" alt="Bottom contact navigation"></a>
-<a href="docs/assets/call-0.7.2-audio-en.png"><img width="176" src="docs/assets/call-0.7.2-audio-en.png" alt="Audio call"></a>
-<a href="docs/assets/video-call-quality-0.8.0-en.png"><img width="176" src="docs/assets/video-call-quality-0.8.0-en.png" alt="Video call"></a>
-<a href="docs/assets/status-editor-0.8.3-en.png"><img width="176" src="docs/assets/status-editor-0.8.3-en.png" alt="Status editor"></a>
-<a href="docs/assets/message-encryption-0.8.3-en.png"><img width="176" src="docs/assets/message-encryption-0.8.3-en.png" alt="Account encryption"></a>
-</p>
-
-For end-to-end file transfers, select standard OMEMO 2. OMEMO 2-PQ, legacy OMEMO and OTR protect private text in Xabber NG.
-
-## Install and update
-
-Requires Android 8.0 or later. For a first installation, download the universal APK and add an XMPP account. To update, open About → Check for updates and confirm the installation in Android.
-
-[0.8.3 release notes](docs/RELEASE_0.8.3.md) · [XMPP capability matrix](docs/PROTOCOL.md) · [Tested clients and limitations](docs/QA_REPORT.md) · [Roadmap](docs/ROADMAP.md)
-
-[GPLv3](LICENSE) · [Licensing and asset provenance](docs/UPSTREAM.md) · © 2026 nr084
+[Protocols and compatibility](docs/PROTOCOL.md) · [GPLv3](LICENSE)
