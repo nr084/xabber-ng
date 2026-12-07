@@ -75,7 +75,17 @@ public class GroupEditActivity extends ManagedActivity implements OnContactChang
         if (AccountManager.getInstance().getAccount(account) == null || user == null) {
             Application.getInstance().onError(R.string.ENTRY_IS_NOT_FOUND);
             finish();
+            return;
         }
+
+        androidx.appcompat.widget.Toolbar toolbar = findViewById(R.id.toolbar_default);
+        toolbar.getMenu().add(android.R.string.ok)
+                .setOnMenuItemClickListener(item -> {
+                    var fragment = getFragmentManager().findFragmentById(R.id.fragment_container);
+                    if (fragment instanceof GroupEditorFragment editor && editor.saveSelection()) finish();
+                    return true;
+                })
+                .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS);
 
         if (savedInstanceState == null) {
             getFragmentManager().beginTransaction()

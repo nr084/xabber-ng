@@ -31,6 +31,22 @@ public class MessageCorrectionTest {
     }
 
     @Test
+    public void correctionPreservesQuotedMessageReference() throws Exception {
+        Message original = original();
+        original.addExtension(org.jivesoftware.smack.packet.StandardExtensionElement
+                .builder("reply", MessageManager.REPLY_NAMESPACE)
+                .addAttribute("id", "quoted-photo")
+                .addAttribute("to", "peer@example.org/phone")
+                .build());
+
+        Message correction = MessageCorrection.build(original, "Corrected reply");
+        assertEquals("Corrected reply", correction.getBody());
+        assertEquals(original.getStanzaId(), MessageCorrection.originalId(correction));
+        assertEquals(original.getExtension("reply", MessageManager.REPLY_NAMESPACE).toXML().toString(),
+                correction.getExtension("reply", MessageManager.REPLY_NAMESPACE).toXML().toString());
+    }
+
+    @Test
     public void rejectsCorrectionFromAnotherAccount() throws Exception {
         Message original = original();
         Message correction = MessageCorrection.build(original, "Untrusted replacement");

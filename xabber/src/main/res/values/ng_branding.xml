@@ -111,6 +111,7 @@
     <string name="ng_upload_no_service">Could not find a file upload service for this account.</string>
     <string name="ng_upload_foreground">Open Xabber-NG to start this upload.</string>
     <string name="ng_upload_cancelled">Upload cancelled.</string>
+    <string name="ng_upload_interrupted">Upload interrupted. Try sending the attachment again.</string>
     <string name="ng_system_app_name" translatable="false">Xabber</string>
     <string name="ng_upload_server_limit">Your upload service accepts files up to %1$s. Choose a smaller file.</string>
     <string name="ng_upload_attachment_failed">Could not upload this attachment securely. Check your connection and upload service.</string>
@@ -233,4 +234,35 @@
     <string name="ng_unknown_message_author">Unknown sender</string>
     <string name="ng_disable_all_accounts">Disconnect all</string>
     <string name="ng_direct_transfer_size">The file exceeds the size limit for direct transfers.</string>
+    <string name="ng_photo_retry">Retry</string>
+    <string name="ng_photo_local_error">Could not read the saved photo.</string>
+    <string name="ng_photo_remote_error">Could not load the photo. The file or its link may be unavailable.</string>
+    <string name="ng_sound_default">Android default sound</string>
+    <string name="ng_sound_xabber">Xabber</string>
+    <string name="ng_sound_oh_oh">Oh-oh</string>
+    <string name="ng_sound_bubbles">Bubbles</string>
+    <string name="ng_sound_glide">Glide</string>
+    <string name="ng_sound_soft_click">Soft Click</string>
+    <string name="ng_send_sound_key" translatable="false">ng_message_send_sound</string>
+    <string name="ng_send_sound_title">Message sent sound</string>
+    <string name="ng_incoming_sound_in_chat">Incoming sound in open chat</string>
+    <string name="ng_incoming_sound_in_chat_summary">Play the selected notification sound while this chat is open</string>
+    <string name="ng_sound_external">Choose another sound…</string>
+    <string name="ng_sound_silent">Silent</string>
+    <string name="ng_sound_unknown">Unknown sound</string>
+    <string name="ng_attach_voice">Voice</string>
+    <string name="ng_error_xmpp_stream">Could not open an XMPP stream. Check the server address, port and TLS mode.</string>
+    <string name="ng_account_encryption_policy">Require encryption for this account</string>
+    <string name="ng_account_encryption_changed">This message cannot be sent under the account encryption policy. Check the chat’s encryption settings.</string>
+    <string-array name="ng_account_encryption_labels">
+        <item>Use each chat’s settings</item>
+        <item>Require OMEMO</item>
+        <item>Require OMEMO 2</item>
+        <item>Require OTR</item>
+    </string-array>
+    <string name="ng_account_tls_direct">Direct TLS</string>
+    <string name="ng_account_tls_direct_summary">Start TLS before opening the XMPP stream (usually port 5223 on Kerio Connect)</string>
+    <string name="ng_app_language_key" translatable="false">ng_app_language</string>
+    <string name="ng_app_language">App language</string>
+    <string name="ng_app_language_system">System language</string>
 </resources>

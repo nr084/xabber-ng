@@ -37,11 +37,14 @@ public enum TLSMode {
      * Security via old SSL based encryption is enabled. If the server does not
      * handle legacy-SSL, the connection to the server will fail.
      */
-    legacy;
+    legacy,
+
+    /** TLS is negotiated before opening the XMPP stream. */
+    direct;
 
     SecurityMode getSecurityMode() {
         // Persisted enum values remain readable; optional TLS is upgraded to
-        // required TLS. Legacy direct TLS is rejected by the transport adapter.
+        // required TLS. Direct TLS is selected separately.
         return SecurityMode.required;
     }
 }

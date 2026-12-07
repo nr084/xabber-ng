@@ -21,6 +21,7 @@ import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.xabber.android.R;
+import com.xabber.android.data.account.AccountManager;
 import com.xabber.android.data.Application;
 import com.xabber.android.data.SettingsManager;
 import com.xabber.android.data.database.messagerealm.Attachment;
@@ -277,6 +278,9 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
         Context context = viewHolder.itemView.getContext();
 
         /** set up ACCOUNT COLOR indicator */
+        if (viewHolder.foregroundView != null) {
+            viewHolder.foregroundView.setBackgroundColor(withAccountTint(ColorManager.getInstance().getContactBackground()));
+        }
         viewHolder.accountColorIndicator.setBackgroundColor(getAccountColorIndicator());
         viewHolder.accountColorIndicatorBack.setBackgroundColor(getAccountColorIndicatorBack());
 
@@ -461,6 +465,13 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
         final int accountGroupColorsResourceId = a.getResourceId(0, 0);
         a.recycle();
         return accountGroupColorsResourceId;
+    }
+
+    protected int withAccountTint(int background) {
+        AccountManager accounts = AccountManager.getInstance();
+        if (accounts.getAllAccounts().size() < 2 || accounts.getSelectedAccount() != null) return background;
+        int color = ColorManager.getInstance().getAccountPainter().getAccountMainColor(getAccountJid());
+        return androidx.core.graphics.ColorUtils.blendARGB(background, color, 0.08f);
     }
 
     public class ViewHolder extends FlexibleViewHolder implements View.OnCreateContextMenuListener {

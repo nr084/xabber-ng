@@ -43,6 +43,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.xabber.android.R;
+import com.xabber.android.data.notification.NotificationChannelUtils;
 import com.xabber.android.data.Application;
 import com.xabber.android.data.NetworkException;
 import com.xabber.android.data.SettingsManager;
@@ -904,7 +905,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         if (event.getAccount().equals(account) && event.getUser().equals(user)) {
             updateContact();
             listener.playIncomingAnimation();
-            playMessageSound();
+            playIncomingMessageSound();
         }
     }
 
@@ -947,10 +948,15 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         popup.setOnMenuItemClickListener(this);
 
         Menu menu = popup.getMenu();
+        SecurityLevel securityLevel = OTRManager.getInstance().getSecurityLevel(account, user);
+
+        boolean activeOtr = securityLevel == SecurityLevel.encrypted || securityLevel == SecurityLevel.verified;
         if (supportsOmemo(getChat())) {
             boolean required = requiresOmemo();
             MenuItem policy = menu.add(Menu.NONE, Menu.NONE, 0,
                     required ? R.string.omemo_policy_on : R.string.omemo_policy_off);
+            policy.setVisible(!activeOtr && SettingsManager.requiredChatEncryption(account)
+                    == SettingsManager.RequiredChatEncryption.chat);
             policy.setEnabled(required || !OTRManager.getInstance().blocksOmemo(account, user));
             policy.setOnMenuItemClickListener(item -> {
                 if (requiresOmemo()) {
@@ -967,9 +973,6 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             menu.add(Menu.NONE, R.id.action_omemo_devices, 0, R.string.ng_composer_open_devices);
         }
 
-        SecurityLevel securityLevel = OTRManager.getInstance().getSecurityLevel(account, user);
-
-        boolean activeOtr = securityLevel == SecurityLevel.encrypted || securityLevel == SecurityLevel.verified;
         boolean canStartOtr = !requiresOmemo()
                 && SettingsManager.securityOtrMode(account) != SettingsManager.SecurityOtrMode.disabled;
         menu.findItem(R.id.action_start_encryption).setVisible(!activeOtr && canStartOtr);
@@ -1047,7 +1050,9 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         if (pendingReplyId != null && text.isEmpty()) return;
         clearInputText();
         scrollDown();
-        playMessageSound();
+        if (!text.isEmpty() || (forwardIds != null && !forwardIds.isEmpty())) {
+            playMessageSound(SettingsManager.messageSendSound());
+        }
 
         if (pendingReplyId != null) {
             MessageManager.getInstance().sendMessage(account, user, text, pendingReplyId, pendingReplyTo);
@@ -1475,7 +1480,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
     private boolean supportsReactions(MessageItem item) {
         if (item == null || !item.isValid() || item.isEncrypted() || item.isRetracted() || !allowsPlainReactions()
-                || replyReference(item) == null) return false;
+                || MessageReactions.targetId(item, getChat() instanceof RoomChat) == null) return false;
         // A missing discovery result can mean that the contact is offline.
         return !(getChat() instanceof RoomChat room) || room.getNickname() != null;
     }
@@ -1551,24 +1556,16 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     private void toggleReaction(MessageItem item, String emoji) {
         if (!supportsReactions(item) || !sendingReactions.add(item.getUniqueId())) return;
         String uniqueId = item.getUniqueId();
-        String id = replyReference(item)[0];
-        boolean allowStorage;
-        try {
-            org.jivesoftware.smack.packet.Message original =
-                    org.jivesoftware.smack.util.PacketParserUtils.parseStanza(item.getOriginalStanza());
-            allowStorage = !original.hasExtension("no-store", "urn:xmpp:hints");
-        } catch (Exception unreadable) {
-            sendingReactions.remove(uniqueId);
-            return;
-        }
         AbstractChat chat = getChat();
         boolean room = chat instanceof RoomChat;
+        String id = MessageReactions.targetId(item, room);
         AccountJid sender = account;
         UserJid recipient = user;
         String author = reactionAuthor(chat, sender, recipient);
         var selected = MessageReactions.selectedBy(item.getReactions(), author);
         if (!selected.add(emoji)) selected.remove(emoji);
-        var stanza = MessageReactions.create(recipient.getBareJid(), chat.getType(), id, selected, allowStorage);
+        var stanza = MessageReactions.create(recipient.getBareJid(), chat.getType(), id, selected,
+                MessageReactions.allowsStorage(item));
         Application app = Application.getInstance();
         app.runInBackground(() -> {
             try {
@@ -1755,8 +1752,9 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 CustomMessageMenu.addMenuItem(menuItems, "action_conference_join", getString(R.string.ng_conference_join));
             }
         }
-        if (protocolReplyReference(clickedMessageItem) != null)
-            CustomMessageMenu.addMenuItem(menuItems, "action_reply", getString(R.string.ng_reply_action));
+        if (protocolReplyReference(clickedMessageItem) != null || canQuote(clickedMessageItem)) {
+            CustomMessageMenu.addMenuItem(menuItems, "action_message_quote", getString(R.string.message_quote));
+        }
         if (supportsReactions(clickedMessageItem))
             CustomMessageMenu.addMenuItem(menuItems, "action_reactions", getString(R.string.ng_reactions));
         if (chatMessageAdapter.findReplyTarget(clickedMessageItem) >= 0) {
@@ -1773,7 +1771,6 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         }
 
         if (!MessageItem.isUploadFileMessage(clickedMessageItem)) {
-            CustomMessageMenu.addMenuItem(menuItems, "action_message_quote", getString(R.string.message_quote));
             CustomMessageMenu.addMenuItem(menuItems, "action_message_copy", getString(R.string.message_copy));
             CustomMessageMenu.addMenuItem(menuItems, "action_message_remove", getString(R.string.message_remove));
         }
@@ -1846,14 +1843,10 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                     mentionUser(clickedMessageItem.getResource().toString());
                     break;
                 case "action_message_quote":
-                    quoteMessage(clickedMessageItem);
+                    replyOrQuote(clickedMessageItem);
                     break;
                 case "action_reactions":
                     chooseReactions(clickedMessageItem, messageMenuAnchor);
-                    break;
-                case "action_reply":
-                    String[] reference = protocolReplyReference(clickedMessageItem);
-                    if (reference != null) startReply(clickedMessageItem, reference);
                     break;
                 case "action_reply_original":
                     int target = chatMessageAdapter.findReplyTarget(clickedMessageItem);
@@ -1919,8 +1912,26 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         chatMessageAdapter.notifyDataSetChanged();
     }
 
-    public void playMessageSound() {
+    void refreshPhotoPreview(String messageId) {
+        if (getView() == null || chatMessageAdapter == null) return;
+        int position = chatMessageAdapter.findMessagePosition(messageId);
+        if (position != RecyclerView.NO_POSITION) chatMessageAdapter.notifyItemChanged(position);
+    }
+
+    private void playIncomingMessageSound() {
         if (!SettingsManager.eventsInChatSounds() || !isAdded()) return;
+        var type = getChat() instanceof RoomChat
+                ? NotificationChannelUtils.ChannelType.groupChat : NotificationChannelUtils.ChannelType.privateChat;
+        var manager = requireContext().getSystemService(android.app.NotificationManager.class);
+        var channel = manager == null ? null : NotificationChannelUtils.getMessageChannel(manager, type);
+        var sound = channel == null
+                ? (type == NotificationChannelUtils.ChannelType.groupChat ? SettingsManager.eventsSoundMuc() : SettingsManager.eventsSound())
+                : channel.getSound();
+        playMessageSound(sound);
+    }
+
+    private void playMessageSound(android.net.Uri sound) {
+        if (sound == null || !isAdded()) return;
         AudioManager audio = requireContext().getSystemService(AudioManager.class);
         if (audio == null || audio.getRingerMode() != AudioManager.RINGER_MODE_NORMAL
                 || audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0
@@ -1930,8 +1941,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
         AudioAttributes attributes = new AudioAttributes.Builder()
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .setUsage(AudioAttributes.USAGE_MEDIA).build();
-        MediaPlayer player = MediaPlayer.create(requireContext(), R.raw.message_alert,
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION).build();
+        MediaPlayer player = MediaPlayer.create(requireContext(), sound, null,
                 attributes, AudioManager.AUDIO_SESSION_ID_GENERATE);
         if (player == null) return;
         player.setOnCompletionListener(MediaPlayer::release);
@@ -1949,6 +1960,11 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     @Override
     public void scrollTo(int position) {
         layoutManager.scrollToPosition(position);
+    }
+
+    @Override public void scrollToQuotedMessage(int position) {
+        if (realmRecyclerView == null || layoutManager == null) return;
+        layoutManager.scrollToPositionWithOffset(position, realmRecyclerView.getHeight() / 4);
     }
 
     public void saveScrollState() {

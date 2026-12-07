@@ -234,7 +234,8 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
         final boolean showEmptyGroups = SettingsManager.contactsShowEmptyGroups();
         final boolean showActiveChats = false;
         final boolean stayActiveChats = true;
-        final boolean showAccounts = SettingsManager.contactsShowAccounts();
+        final boolean multipleAccounts = AccountManager.getInstance().getAllAccounts().size() > 1;
+        final boolean showAccounts = multipleAccounts ? selectedAccount != null : SettingsManager.contactsShowAccounts();
         final Comparator<AbstractContact> comparator = SettingsManager.contactsOrder();
         final CommonState commonState = AccountManager.getInstance().getCommonState();
 
@@ -366,7 +367,7 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
             items.clear();
             items.add(new ToolbarVO(this, currentChatsState));
 
-            if (hasVisibleContacts) {
+            if (hasVisibleContacts || (showAccounts && selectedAccount != null)) {
 
                 if (currentChatsState == ChatListState.recent) {
 
@@ -396,6 +397,10 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
                                 account.addSubItem(button);
                                 items.add(account);
                             }
+                        }
+                        if (selectedAccount != null) {
+                            // The selected account's header precedes its recent chats.
+                            items.add(1, items.remove(items.size() - 1));
                         }
                     } else {
                         if (showGroups) {

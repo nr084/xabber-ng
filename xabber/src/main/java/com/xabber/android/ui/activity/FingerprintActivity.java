@@ -26,8 +26,11 @@ import android.widget.CompoundButton;
 import android.widget.CompoundButton.OnCheckedChangeListener;
 import android.widget.TextView;
 
-import com.google.zxing.integration.android.IntentIntegrator;
-import com.google.zxing.integration.android.IntentResult;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.WriterException;
+import com.journeyapps.barcodescanner.BarcodeEncoder;
+import com.journeyapps.barcodescanner.ScanContract;
+import com.journeyapps.barcodescanner.ScanOptions;
 import com.xabber.android.R;
 import com.xabber.android.data.Application;
 import com.xabber.android.data.account.AccountManager;
@@ -70,7 +73,17 @@ public class FingerprintActivity extends ManagedActivity implements
     /**
      * QR code scanner and generator.
      */
-    private IntentIntegrator integrator;
+    private final androidx.activity.result.ActivityResultLauncher<ScanOptions> fingerprintScanner =
+            registerForActivityResult(new ScanContract(), result -> {
+                String code = result.getContents();
+                if (code == null) return;
+                boolean verified = remoteFingerprint != null && !remoteFingerprint.isBlank()
+                        && remoteFingerprint.equals(code);
+                if (verified) verifiedView.setChecked(true);
+                new AlertDialog.Builder(this)
+                        .setMessage(verified ? R.string.action_otr_smp_verified : R.string.action_otr_smp_unverified)
+                        .setNeutralButton(android.R.string.ok, null).show();
+            });
 
     public static Intent createIntent(Context context, AccountJid account, UserJid user) {
         return new EntityIntentBuilder(context, FingerprintActivity.class)
@@ -94,7 +107,6 @@ public class FingerprintActivity extends ManagedActivity implements
 
         setContentView(R.layout.activity_fingerprint);
 
-        integrator = new IntentIntegrator(this);
         Intent intent = getIntent();
         account = getAccount(intent);
         user = getUser(intent);
@@ -155,27 +167,6 @@ public class FingerprintActivity extends ManagedActivity implements
     }
 
     @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        IntentResult scanResult = IntentIntegrator.parseActivityResult(
-                requestCode, resultCode, data);
-        if (scanResult != null) {
-            String code = scanResult.getContents();
-            boolean equals = code != null && code.equals(remoteFingerprint);
-            verifiedView.setChecked(equals);
-
-            int dialogMessageId;
-            if (equals) {
-                dialogMessageId = R.string.action_otr_smp_verified;
-            } else {
-                dialogMessageId = R.string.action_otr_smp_unverified;
-            }
-            new AlertDialog.Builder(this).setMessage(dialogMessageId)
-                    .setNeutralButton(android.R.string.ok, null).show();
-        }
-    }
-
-    @Override
     public void onContactsChanged(Collection<RosterContact> entities) {
         BareJid thisBareAddress = user.getBareJid();
         for (BaseEntity entity : entities) {
@@ -205,14 +196,31 @@ public class FingerprintActivity extends ManagedActivity implements
      @Override
     public void onClick(View view) {
         if ((view.getId()) == R.id.scan) {
-            integrator.initiateScan(IntentIntegrator.QR_CODE_TYPES);
+            fingerprintScanner.launch(new ScanOptions()
+                    .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                    .setPrompt(getString(R.string.otr_scan_fingerprint))
+                    .setBeepEnabled(false));
         }
         else if ((view.getId()) == R.id.show) {
-            integrator.shareText(localFingerprint);
+            showLocalFingerprintQr();
         }
         else if ((view.getId()) == R.id.copy) {
             ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
                     .setText(((TextView) findViewById(R.id.otr_local_fingerprint)).getText());
+        }
+    }
+
+    private void showLocalFingerprintQr() {
+        if (localFingerprint == null || localFingerprint.isBlank()) return;
+        try {
+            int side = Math.round(240 * getResources().getDisplayMetrics().density);
+            var image = new android.widget.ImageView(this);
+            image.setImageBitmap(new BarcodeEncoder().encodeBitmap(localFingerprint, BarcodeFormat.QR_CODE, side, side));
+            image.setAdjustViewBounds(true);
+            new AlertDialog.Builder(this).setTitle(R.string.otr_show_fingerprint)
+                    .setView(image).setPositiveButton(android.R.string.ok, null).show();
+        } catch (WriterException error) {
+            Application.getInstance().onError(R.string.OTR_ERROR);
         }
     }
 

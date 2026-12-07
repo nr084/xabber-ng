@@ -19,6 +19,17 @@ public class OutgoingMessageVH extends FileMessageVH {
                       MessageLongClickListener longClickListener,
                       FileListener fileListener, @StyleRes int appearance) {
         super(itemView, messageListener, longClickListener, fileListener, appearance);
+        itemView.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View view) {
+                subscribeForUploadProgress(view.getContext());
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View view) {
+                unsubscribeAll();
+            }
+        });
     }
 
     public void bind(MessageItem messageItem, MessagesAdapter.MessageExtraData extraData) {
@@ -36,9 +47,6 @@ public class OutgoingMessageVH extends FileMessageVH {
         avatar.setVisibility(!avatars ? View.GONE : needTail ? View.VISIBLE : View.INVISIBLE);
         if (avatars && needTail) avatar.setImageDrawable(com.xabber.android.data.extension.avatar.AvatarManager
                 .getInstance().getAccountAvatar(messageItem.getAccount()));
-
-        // setup PROGRESS
-        progressBar.setVisibility(messageItem.isInProgress() ? View.VISIBLE : View.GONE);
 
         // setup FORWARDED
         boolean haveForwarded = messageItem.haveForwardedMessages();
@@ -98,35 +106,25 @@ public class OutgoingMessageVH extends FileMessageVH {
                 typedValue.data, accountColor, dark ? 0.53f : 0.24f);
         setUpMessageBalloonBackground(messageBalloon, android.content.res.ColorStateList.valueOf(bubbleColor));
 
-        // subscribe for FILE UPLOAD PROGRESS
-        itemView.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            @Override
-            public void onViewAttachedToWindow(View view) {
-                subscribeForUploadProgress(context);
-            }
-
-            @Override
-            public void onViewDetachedFromWindow(View v) {
-                unsubscribeAll();
-            }
-        });
     }
 
     void setStatusIcon(MessageItem messageItem) {
         statusIcon.setVisibility(View.VISIBLE);
         progressBar.setVisibility(View.GONE);
+        resetUploadProgress();
 
-        boolean isFileUploadInProgress = MessageItem.isUploadFileMessage(messageItem);
-
-        if (isFileUploadInProgress)
+        boolean confirmed = messageItem.isDelivered() || messageItem.isDisplayed()
+                || messageItem.isReceivedFromMessageArchive();
+        if (messageItem.isInProgress() && !messageItem.isError() && !confirmed) {
             progressBar.setVisibility(View.VISIBLE);
+            statusIcon.setVisibility(View.GONE);
+            return;
+        }
 
         int messageIcon = R.drawable.ic_message_not_sent_14dp;
 
         if (messageItem.isError()) {
             messageIcon = R.drawable.ic_message_has_error_14dp;
-        } else if (!isFileUploadInProgress && !messageItem.isSent()) {
-            messageIcon = R.drawable.ic_message_not_sent_14dp;
         } else if (messageItem.isDisplayed() || messageItem.isReceivedFromMessageArchive()) {
             messageIcon = R.drawable.ic_message_displayed;
         } else if (messageItem.isDelivered() || messageItem.isForwarded()) {

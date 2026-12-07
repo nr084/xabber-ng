@@ -157,20 +157,16 @@ public class GroupEditorFragment extends ListFragment implements TextWatcher, Vi
         outState.putString(SAVED_ADD_GROUP_NAME, groupAddInput.getText().toString());
     }
 
-    @Override
-    public void onPause() {
-        super.onPause();
-
+    public boolean saveSelection() {
+        if (account == null || user == null) return false;
         selected = getSelected();
-
-        if (account != null && user != null) {
-            try {
-                RosterManager.getInstance().setGroups(account, user, selected);
-            } catch (NetworkException e) {
-                Application.getInstance().onError(e);
-            }
+        try {
+            RosterManager.getInstance().setGroups(account, user, selected);
+            return true;
+        } catch (NetworkException e) {
+            Application.getInstance().onError(e);
+            return false;
         }
-
     }
 
     @Override

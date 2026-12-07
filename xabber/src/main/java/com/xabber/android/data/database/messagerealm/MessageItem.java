@@ -258,6 +258,7 @@ public class MessageItem extends RealmObject {
     private String archivedId;
     private String packetId;
     private boolean omemoRequired;
+    private String accountEncryptionPolicy;
     private String groupchatUserId;
 
     private RealmList<ForwardId> forwardedIds;
@@ -622,6 +623,10 @@ public class MessageItem extends RealmObject {
     public void setArchivedId(String archivedId) {
         this.archivedId = archivedId;
     }
+
+    public String getAccountEncryptionPolicy() { return accountEncryptionPolicy; }
+
+    public void setAccountEncryptionPolicy(String policy) { accountEncryptionPolicy = policy; }
 
     public boolean isOmemoRequired() { return omemoRequired; }
 

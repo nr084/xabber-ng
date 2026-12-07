@@ -202,6 +202,7 @@ public class DatabaseManager extends SQLiteOpenHelper implements
         RoomTable.getInstance().encryptLegacyPasswords();
         RealmManager.getInstance().copyDataFromSqliteToRealm();
         MessageDatabaseManager.getInstance().copyDataFromSqliteToRealm();
+        MessageDatabaseManager.getInstance().recoverInterruptedUploads();
     }
 
     @Override

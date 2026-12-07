@@ -9,11 +9,11 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
-import android.widget.Toast;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.DataSource;
 import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
 import com.xabber.android.R;
@@ -101,17 +101,38 @@ public class ImageViewerFragment extends Fragment {
     }
 
     private void loadImage(String path, String url, String attachmentId) {
-        String source = path != null ? path : url;
+        View view = getView();
+        if (view == null) return;
+        View errorPanel = view.findViewById(R.id.ng_photo_error_panel);
+        android.widget.TextView errorText = view.findViewById(R.id.ng_photo_error_text);
+        View retry = view.findViewById(R.id.ng_photo_retry);
+        errorPanel.setVisibility(View.GONE);
         progressBar.setVisibility(View.VISIBLE);
-        Glide.with(getActivity()).load(source)
+        boolean local = path != null && !path.isBlank();
+        String source = local ? path : url;
+        Bundle args = getArguments();
+        boolean protectedPhoto = args != null && args.getBoolean(PROTECTED_PHOTO);
+        boolean hasRemote = !protectedPhoto && url != null && !url.isBlank();
+
+        Glide.with(this).load(source)
+            .diskCacheStrategy(protectedPhoto ? DiskCacheStrategy.NONE : DiskCacheStrategy.DATA)
             .listener(new RequestListener<Drawable>() {
                 @Override
                 public boolean onLoadFailed(@Nullable GlideException e, Object model,
                                             Target<Drawable> target, boolean isFirstResource) {
-                    if (e != null) showError(e.toString());
-                    if (path != null) MessageManager.setAttachmentLocalPathToNull(attachmentId);
+                    if (getView() != view) return true;
+                    if (local && hasRemote) {
+                        if (attachmentId != null) MessageManager.setAttachmentLocalPathToNull(attachmentId);
+                        ivPhoto.post(() -> {
+                            if (getView() == view) loadImage(null, url, attachmentId);
+                        });
+                        return true;
+                    }
                     progressBar.setVisibility(View.GONE);
-                    return false;
+                    errorText.setText(local ? R.string.ng_photo_local_error : R.string.ng_photo_remote_error);
+                    retry.setOnClickListener(v -> loadImage(path, url, attachmentId));
+                    errorPanel.setVisibility(View.VISIBLE);
+                    return true;
                 }
 
                 @Override
@@ -119,13 +140,12 @@ public class ImageViewerFragment extends Fragment {
                                                Target<Drawable> target, DataSource dataSource,
                                                boolean isFirstResource) {
                     progressBar.setVisibility(View.GONE);
+                    if (getActivity() instanceof com.xabber.android.ui.activity.ImageViewerActivity viewer) {
+                        viewer.reportPhotoLoaded();
+                    }
                     return false;
                 }
             })
             .into(ivPhoto);
-    }
-
-    public void showError(String message) {
-        Toast.makeText(getActivity(), message, Toast.LENGTH_SHORT).show();
     }
 }

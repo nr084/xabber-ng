@@ -413,8 +413,11 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
         messageItem.setRead(fromMAM || read);
         messageItem.setSent(send);
         messageItem.setEncrypted(encrypted);
-        messageItem.setOmemoRequired(!incoming && action == null && getType() == Message.Type.chat
-                && !isPrivateMucChat && !isGroupchat && OmemoSessions.getInstance().isRequired(account,user));
+        if (!incoming && action == null && getType() == Message.Type.chat && !isPrivateMucChat && !isGroupchat) {
+            var policy = SettingsManager.requiredChatEncryption(account);
+            if (policy != SettingsManager.RequiredChatEncryption.chat) messageItem.setAccountEncryptionPolicy(policy.name());
+            messageItem.setOmemoRequired(OmemoSessions.getInstance().isRequired(account, user));
+        }
         messageItem.setOffline(offline);
         messageItem.setFromMUC(fromMUC);
         messageItem.setStanzaId(stanzaId);
@@ -478,10 +481,14 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
                 messageItem.setUser(user);
                 messageItem.setText("");
                 messageItem.setOmemoRequired(requireOmemo);
+                if (getType() == Message.Type.chat && !isPrivateMucChat && !isGroupchat) {
+                    var policy = SettingsManager.requiredChatEncryption(account);
+                    if (policy != SettingsManager.RequiredChatEncryption.chat) messageItem.setAccountEncryptionPolicy(policy.name());
+                }
                 messageItem.setAttachments(attachments);
                 messageItem.setTimestamp(System.currentTimeMillis());
                 messageItem.setRead(true);
-                messageItem.setSent(true);
+                messageItem.setSent(false);
                 messageItem.setError(false);
                 messageItem.setIncoming(false);
                 messageItem.setInProgress(true);
@@ -658,7 +665,7 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
     }
 
     public boolean canRetractMessage(MessageItem item) {
-        return isEditableText(item);
+        return isEditableText(item) && item.getReplyId() == null;
     }
 
     public void retractMessage(String id, java.util.function.Consumer<Boolean> done) {
@@ -692,7 +699,7 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
     private boolean isEditableText(MessageItem item) {
         return item != null && getType() == Message.Type.chat && !isPrivateMucChat && !isGroupchat
                 && !item.isIncoming() && item.isSent() && !item.isEncrypted() && !item.isOmemoRequired()
-                && !item.haveAttachments() && !item.haveForwardedMessages() && item.getReplyId() == null
+                && !item.haveAttachments() && !item.haveForwardedMessages() && !item.isRetracted()
                 && item.getOriginalStanza() != null
                 && !OmemoSessions.getInstance().isRequired(account, user)
                 && SettingsManager.securityOtrMode(account) != SettingsManager.SecurityOtrMode.required
@@ -819,6 +826,8 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
                         || !java.util.Objects.equals(current.getText(),snapshot.getText())
                         || !java.util.Objects.equals(current.getStanzaId(),snapshot.getStanzaId()))return;
                 current.setOmemoRequired(current.isOmemoRequired() || snapshot.isOmemoRequired());
+                if (current.getAccountEncryptionPolicy() == null)
+                    current.setAccountEncryptionPolicy(snapshot.getAccountEncryptionPolicy());
                 current.setSent(snapshot.isSent());
                 current.setEncrypted(snapshot.isEncrypted());
                 current.setError(snapshot.isError());
@@ -838,12 +847,42 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
         return true;
     }
 
+    private boolean rejectAccountEncryptionChange(MessageItem message) {
+        message.setError(true);
+        message.setErrorDescription(Application.getInstance().getString(
+                com.xabber.android.R.string.ng_account_encryption_changed));
+        return false;
+    }
+
     @SuppressWarnings("WeakerAccess")
     boolean sendMessage(MessageItem messageItem) {
+        var policyAtStart = SettingsManager.requiredChatEncryption(account);
+        boolean personalChat = getType() == Message.Type.chat && !isPrivateMucChat && !isGroupchat;
+        var effectivePolicy = personalChat ? policyAtStart : SettingsManager.RequiredChatEncryption.chat;
+        if (personalChat && messageItem.getAccountEncryptionPolicy() != null) {
+            SettingsManager.RequiredChatEncryption originalPolicy;
+            try {
+                originalPolicy = SettingsManager.RequiredChatEncryption.valueOf(messageItem.getAccountEncryptionPolicy());
+            } catch (IllegalArgumentException invalid) {
+                return rejectAccountEncryptionChange(messageItem);
+            }
+            if (effectivePolicy != SettingsManager.RequiredChatEncryption.chat && effectivePolicy != originalPolicy) {
+                return rejectAccountEncryptionChange(messageItem);
+            }
+            effectivePolicy = originalPolicy;
+        }
+        if (effectivePolicy != SettingsManager.RequiredChatEncryption.chat) {
+            messageItem.setAccountEncryptionPolicy(effectivePolicy.name());
+        }
+        boolean requireOtr = effectivePolicy == SettingsManager.RequiredChatEncryption.otr;
+        if (requireOtr && (messageItem.isOmemoRequired() || messageItem.haveAttachments()
+                || messageItem.haveForwardedMessages() || messageItem.getReplyId() != null)) {
+            return rejectAccountEncryptionChange(messageItem);
+        }
         boolean hasProtectedAttachment = messageItem.haveAttachments() && messageItem.getAttachments().stream()
                 .anyMatch(attachment -> attachment.getProtectedSource() != null);
         boolean requireOmemo = com.xabber.android.data.extension.omemo.OmemoEnvelope.requiresEncryption(
-                messageItem.isOmemoRequired() || hasProtectedAttachment, getType() == Message.Type.chat && !isPrivateMucChat && !isGroupchat
+                messageItem.isOmemoRequired() || hasProtectedAttachment || effectivePolicy.requiresOmemo(), getType() == Message.Type.chat && !isPrivateMucChat && !isGroupchat
                 && OmemoSessions.getInstance().isRequired(account,user));
         messageItem.setOmemoRequired(requireOmemo);
         boolean unsupportedFiles = messageItem.haveAttachments()
@@ -855,6 +894,7 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
         }
         String text = requireOmemo ? messageItem.getText() : prepareText(messageItem.getText());
         messageItem.setEncrypted(!requireOmemo && OTRManager.getInstance().isEncrypted(text));
+        if (requireOtr && !messageItem.isEncrypted()) return rejectAccountEncryptionChange(messageItem);
         if (messageItem.getReplyId() != null && (requireOmemo || messageItem.isEncrypted())) {
             messageItem.setError(true);
             messageItem.setErrorDescription(Application.getInstance().getString(com.xabber.android.R.string.ng_reply_encrypted));
@@ -939,7 +979,7 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
         if (message != null) {
             if (requireOmemo) {
                 try {
-                    message = OmemoSessions.getInstance().encrypt(account,user,message);
+                    message = OmemoSessions.getInstance().encrypt(account, user, message, effectivePolicy);
                     messageItem.setEncrypted(true);
                     messageItem.setError(false);
                     messageItem.setErrorDescription(null);
@@ -957,6 +997,8 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
                 message.addExtension(new DelayInformation(delayTimestamp));
             }
 
+            if (personalChat && policyAtStart != SettingsManager.requiredChatEncryption(account))
+                return rejectAccountEncryptionChange(messageItem);
             if (!mayTransmit(messageItem,requireOmemo)) return false;
             final String messageId = messageItem.getUniqueId();
             try {

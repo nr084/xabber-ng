@@ -40,7 +40,7 @@ import io.realm.annotations.RealmModule;
 
 public class MessageDatabaseManager {
     private static final String REALM_MESSAGE_DATABASE_NAME = "xabber.realm";
-    static final int REALM_MESSAGE_DATABASE_VERSION = 31;
+    static final int REALM_MESSAGE_DATABASE_VERSION = 32;
     private volatile RealmConfiguration realmConfiguration;
 
     private static MessageDatabaseManager instance;
@@ -61,6 +61,28 @@ public class MessageDatabaseManager {
 
     /** Called by DatabaseManager on its initialization worker before data is exposed to the UI. */
     void prepareEncryptedStorage() { configuration(); }
+
+    void recoverInterruptedUploads() {
+        try (Realm realm = getNewBackgroundRealm()) {
+            var pending = realm.where(MessageItem.class)
+                    .equalTo(MessageItem.Fields.INCOMING, false)
+                    .equalTo(MessageItem.Fields.IS_IN_PROGRESS, true).findAll();
+            if (pending.isEmpty()) return;
+            String error = Application.getInstance().getString(com.xabber.android.R.string.ng_upload_interrupted);
+            realm.executeTransaction(db -> {
+                for (MessageItem message : new java.util.ArrayList<>(pending)) {
+                    message.setInProgress(false);
+                    boolean sent = message.getOriginalStanza() != null || message.isDelivered()
+                            || message.isDisplayed() || message.isReceivedFromMessageArchive();
+                    message.setSent(sent);
+                    if (!sent) {
+                        message.setError(true);
+                        message.setErrorDescription(error);
+                    }
+                }
+            });
+        }
+    }
 
     private synchronized RealmConfiguration configuration() {
         if (realmConfiguration == null) {
@@ -427,6 +449,10 @@ public class MessageDatabaseManager {
                         if (oldVersion == 30) {
                             schema.get(Attachment.class.getSimpleName())
                                     .addField(Attachment.Fields.PROTECTED_SOURCE, byte[].class);
+                            oldVersion++;
+                        }
+                        if (oldVersion == 31) {
+                            schema.get(MessageItem.class.getSimpleName()).addField("accountEncryptionPolicy", String.class);
                             oldVersion++;
                         }
 

@@ -89,7 +89,7 @@
     <string name="chat_was_archived">Чат перемещен в архив</string>
     <string name="chat_was_unarchived">Извлечён из архива</string>
     <string name="undo">ОТМЕНИТЬ</string>
-    <string name="recent_chats">Недавние чаты</string>
+    <string name="recent_chats">Все чаты</string>
     <string name="unread_chats">Непрочитанные</string>
     <string name="archived_chats">Архив чатов</string>
     <string name="all_chats">Все чаты</string>

@@ -101,6 +101,8 @@ public class ChannelSettingsFragment extends BaseSoundPrefFragment<ChannelRingto
         loadSound(R.string.events_sound_key, NotificationChannelUtils.ChannelType.privateChat);
         loadSound(R.string.events_sound_muc_key, NotificationChannelUtils.ChannelType.groupChat);
         loadSound(R.string.chats_attention_sound_key, NotificationChannelUtils.ChannelType.attention);
+        ((com.xabber.android.ui.widget.NotificationRingtonePreference) findPreference(
+                getString(R.string.ng_send_sound_key))).refreshSendSummary();
 
         loadVibro(R.string.events_vibro_chat_key, NotificationChannelUtils.ChannelType.privateChat);
         loadVibro(R.string.events_vibro_muc_key, NotificationChannelUtils.ChannelType.groupChat);
@@ -135,14 +137,29 @@ public class ChannelSettingsFragment extends BaseSoundPrefFragment<ChannelRingto
     private String getSoundTitle(NotificationChannel channel) {
         if (channel == null) return null;
         Uri uri = channel.getSound();
+        if (uri == null) return getString(R.string.ng_sound_silent);
+        if (android.provider.Settings.System.DEFAULT_NOTIFICATION_URI.equals(uri)) return getString(R.string.ng_sound_default);
+        if (uri.equals(com.xabber.android.ui.widget.NotificationRingtonePreference.bundledSound(getActivity(), R.raw.message_alert)))
+            return getString(R.string.ng_sound_xabber);
+        if (uri.equals(com.xabber.android.ui.widget.NotificationRingtonePreference.bundledSound(getActivity(), R.raw.notification_oh_oh)))
+            return getString(R.string.ng_sound_oh_oh);
+        if (uri.equals(com.xabber.android.ui.widget.NotificationRingtonePreference.bundledSound(getActivity(), R.raw.notification_bubbles)))
+            return getString(R.string.ng_sound_bubbles);
         Ringtone ringtone = RingtoneManager.getRingtone(getActivity(), uri);
         if (ringtone != null) return ringtone.getTitle(getActivity());
-        else return "Unknown ringtone";
+        else return getString(R.string.ng_sound_unknown);
     }
 
     @Override
     protected void setNewRingtone(ChannelRingtoneHolder ringtoneHolder) {
         Uri sound = ringtoneHolder.uri.isEmpty() ? null : Uri.parse(ringtoneHolder.uri);
         NotificationChannelUtils.applyMessageSound(notificationManager, ringtoneHolder.type, sound);
+        int key = switch (ringtoneHolder.type) {
+            case privateChat -> R.string.events_sound_key;
+            case groupChat -> R.string.events_sound_muc_key;
+            case attention -> R.string.chats_attention_sound_key;
+            default -> 0;
+        };
+        if (key != 0) loadSound(key, ringtoneHolder.type);
     }
 }

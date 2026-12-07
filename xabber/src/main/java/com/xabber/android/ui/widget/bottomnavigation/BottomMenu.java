@@ -81,8 +81,8 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
     @Override
     public View onCreateView(LayoutInflater inflater, @Nullable ViewGroup container, Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.ng_bottom_navigation, container, false);
-        recentButton = view.findViewById(R.id.btnRecent);
-        recentButton.setOnClickListener(this);
+        recentButton = view.findViewById(R.id.recentButtonView);
+        view.findViewById(R.id.btnRecent).setOnClickListener(this);
         view.findViewById(R.id.btnMenu).setOnClickListener(this);
         view.findViewById(R.id.btnAddContact).setOnClickListener(v -> startActivity(
                 com.xabber.android.ui.activity.ContactAddActivity.createIntent(requireContext(),

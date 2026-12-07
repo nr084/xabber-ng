@@ -30,30 +30,49 @@ class ConnectionBuilder {
         XMPPTCPConnectionConfiguration.Builder builder = XMPPTCPConnectionConfiguration.builder();
 
         builder.setXmppDomain(connectionSettings.getServerName());
+        boolean direct = connectionSettings.getTlsMode() == TLSMode.direct;
 
         if (connectionSettings.isCustomHostAndPort()) {
             setCustomHost(connectionSettings, builder);
 
             builder.setPort(connectionSettings.getPort());
+        } else {
+            InetAddress literal = getIpAddressOrNull(connectionSettings.getServerName().toString());
+            if (literal != null) {
+                builder.setHostAddress(literal);
+                builder.setPort(direct ? 5223 : 5222);
+            } else if (direct) {
+                builder.setHost(connectionSettings.getServerName().toString());
+                builder.setPort(5223);
+            }
         }
 
         // Raw stanza debugging exposes message bodies and authentication material.
         builder.setDebuggerFactory(null);
-        builder.setSecurityMode(ConnectionConfiguration.SecurityMode.required);
+        // The socket factory enforces TLS itself in Direct TLS mode.
+        builder.setSecurityMode(direct ? ConnectionConfiguration.SecurityMode.disabled
+                : ConnectionConfiguration.SecurityMode.required);
         // Compression mixes secrets and user-controlled data; keep it disabled.
         builder.setCompressionEnabled(false);
         builder.setSendPresence(false);
         builder.setUsernameAndPassword(connectionSettings.getUserName(), connectionSettings.getPassword());
         builder.setResource(connectionSettings.getResource());
 
-        builder.setProxyInfo(getProxyInfo(connectionSettings));
+        ProxyInfo proxy = getProxyInfo(connectionSettings);
+        if (!direct) builder.setProxyInfo(proxy);
 
         // Use the platform certificate-chain trust and verify the XMPP service
         // identity, never the unauthenticated SRV target or an arbitrary host.
         ServerCertificateTrust trust = new ServerCertificateTrust(account, connectionSettings);
         builder.setCustomX509TrustManager(trust);
         builder.setHostnameVerifier(trust);
-        builder.setEnabledSSLProtocols(supportedTlsProtocols());
+        String[] protocols = supportedTlsProtocols();
+        DirectTlsSocketFactory directTls = direct
+                ? new DirectTlsSocketFactory(connectionSettings.getServerName().toString(), protocols, trust) : null;
+        if (directTls != null) {
+            builder.setSocketFactory(directTls);
+        }
+        builder.setEnabledSSLProtocols(protocols);
         builder.setConnectTimeout(20_000);
 
         // if account have token
@@ -76,7 +95,7 @@ class ConnectionBuilder {
         }
 
         LogManager.i(LOG_TAG, "new XMPPTCPConnection " + connectionSettings.getServerName());
-        return new XMPPTCPConnection(builder.build(), connectionSettings.getTlsMode() == TLSMode.legacy);
+        return new XMPPTCPConnection(builder.build(), directTls, direct && proxy != null);
     }
 
     private static String[] supportedTlsProtocols() {

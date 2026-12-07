@@ -76,6 +76,7 @@ public class MessagesAdapter extends RealmRecyclerViewAdapter<MessageItem, Basic
         void onChangeCheckedItems(int checkedItems);
         int getLastVisiblePosition();
         void scrollTo(int position);
+        void scrollToQuotedMessage(int position);
     }
 
     public interface AnchorHolder {
@@ -273,7 +274,7 @@ public class MessagesAdapter extends RealmRecyclerViewAdapter<MessageItem, Basic
             preview.setVisibility(hasQuote ? View.VISIBLE : View.GONE);
             preview.setOnClickListener(original == null ? null : view -> {
                 int current = findReplyTarget(messageItem);
-                if (current >= 0) listener.scrollTo(current);
+                if (current >= 0) listener.scrollToQuotedMessage(current);
             });
         }
         switch (viewType) {
@@ -331,10 +332,19 @@ public class MessagesAdapter extends RealmRecyclerViewAdapter<MessageItem, Basic
             String to = reference.getAttributeValue("to");
             if (id == null || id.isEmpty()) return -1;
             int match = -1;
+            String escapedId = org.jivesoftware.smack.util.StringUtils.escapeForXmlAttribute(id).toString();
             for (int i = 0; i < getItemCount(); i++) {
                 MessageItem item = getMessageItem(i);
-                if (item == null || !id.equals(item.getStanzaId()) || item.getOriginalStanza() == null) continue;
-                org.jivesoftware.smack.packet.Message original = org.jivesoftware.smack.util.PacketParserUtils.parseStanza(item.getOriginalStanza());
+                if (item == null || item == reply) continue;
+                String originalXml = item.getOriginalStanza();
+                if (originalXml == null) continue;
+                if (!id.equals(item.getStanzaId()) && !originalXml.contains(id) && !originalXml.contains(escapedId)) continue;
+                org.jivesoftware.smack.packet.Message original;
+                try {
+                    original = org.jivesoftware.smack.util.PacketParserUtils.parseStanza(originalXml);
+                } catch (Exception unreadable) {
+                    continue;
+                }
                 boolean room = original.getType() == org.jivesoftware.smack.packet.Message.Type.groupchat;
                 String originalId = room ? com.xabber.xmpp.sid.UniqStanzaHelper.getStanzaId(original)
                         : com.xabber.xmpp.sid.UniqStanzaHelper.getOriginId(original);

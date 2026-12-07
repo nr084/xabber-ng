@@ -171,4 +171,34 @@
     <string name="ng_unknown_message_author">Неизвестный автор</string>
     <string name="ng_disable_all_accounts">Отключить все</string>
     <string name="ng_direct_transfer_size">Размер файла превышает лимит прямой передачи.</string>
+    <string name="ng_photo_retry">Повторить</string>
+    <string name="ng_photo_local_error">Не удалось прочитать сохранённое фото.</string>
+    <string name="ng_photo_remote_error">Не удалось загрузить фото. Возможно, файл или ссылка недоступны.</string>
+    <string name="ng_sound_default">Системный звук Android</string>
+    <string name="ng_sound_xabber">Xabber</string>
+    <string name="ng_sound_oh_oh">О-оу</string>
+    <string name="ng_sound_bubbles">Пузырьки</string>
+    <string name="ng_sound_glide">Взлёт</string>
+    <string name="ng_sound_soft_click">Мягкий щелчок</string>
+    <string name="ng_send_sound_title">Звук отправки сообщения</string>
+    <string name="ng_incoming_sound_in_chat">Звук входящих в открытом чате</string>
+    <string name="ng_incoming_sound_in_chat_summary">Проигрывать выбранный звук уведомления, пока чат открыт</string>
+    <string name="ng_sound_external">Выбрать другой звук…</string>
+    <string name="ng_sound_silent">Без звука</string>
+    <string name="ng_sound_unknown">Неизвестный звук</string>
+    <string name="ng_attach_voice">Голос</string>
+    <string name="ng_error_xmpp_stream">Не удалось открыть соединение XMPP. Проверьте адрес сервера, порт и режим TLS.</string>
+    <string name="ng_account_encryption_policy">Обязательное шифрование для аккаунта</string>
+    <string name="ng_account_encryption_changed">Сообщение нельзя отправить с выбранной политикой шифрования аккаунта. Проверьте настройки шифрования чата.</string>
+    <string-array name="ng_account_encryption_labels">
+        <item>По настройкам каждого чата</item>
+        <item>Требовать OMEMO</item>
+        <item>Требовать OMEMO 2</item>
+        <item>Требовать OTR</item>
+    </string-array>
+    <string name="ng_account_tls_direct">Прямой TLS</string>
+    <string name="ng_account_tls_direct_summary">Установить TLS до начала обмена XMPP (обычно порт 5223 у Kerio Connect)</string>
+    <string name="ng_upload_interrupted">Загрузка прервалась. Попробуйте отправить вложение снова.</string>
+    <string name="ng_app_language">Язык приложения</string>
+    <string name="ng_app_language_system">Язык системы</string>
 </resources>

@@ -35,7 +35,10 @@ public class AccountErrorEvent implements Serializable {
         AccountErrorEvent event = new AccountErrorEvent(account, Type.CONNECTION, safeTrace(reason));
         for (Throwable cause = reason; cause != null; cause = cause.getCause()) {
             if (cause instanceof java.net.SocketTimeoutException) event.summary = com.xabber.android.R.string.ng_error_timeout;
-            if (cause instanceof java.net.UnknownHostException) event.summary = com.xabber.android.R.string.ng_error_dns;
+            if (cause instanceof java.net.UnknownHostException || failedSrvLookup(cause))
+                event.summary = com.xabber.android.R.string.ng_error_dns;
+            if (cause instanceof org.jivesoftware.smack.SmackException.SmackMessageException
+                    && event.summary == 0) event.summary = com.xabber.android.R.string.ng_error_xmpp_stream;
             if (cause instanceof java.net.ConnectException) event.summary = com.xabber.android.R.string.ng_error_connect;
             if (cause instanceof java.security.cert.CertificateException) event.summary = com.xabber.android.R.string.ng_error_cert;
             if (cause instanceof java.security.cert.CertificateExpiredException) {
@@ -44,6 +47,14 @@ public class AccountErrorEvent implements Serializable {
             }
         }
         return event;
+    }
+
+    private static boolean failedSrvLookup(Throwable cause) {
+        for (StackTraceElement frame : cause.getStackTrace()) {
+            if (frame.getClassName().equals("org.jivesoftware.smack.util.dns.minidns.MiniDnsResolver")
+                    && frame.getMethodName().startsWith("lookupSrvRecords")) return true;
+        }
+        return false;
     }
 
     private int summary;

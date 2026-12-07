@@ -96,7 +96,7 @@
         android:id="@+id/button_emoji"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:layout_gravity="bottom"
+        android:layout_gravity="center_vertical"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/ng_composer_emoji"
         android:padding="12dp"

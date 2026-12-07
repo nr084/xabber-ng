@@ -54,7 +54,9 @@ public final class MessageCorrection {
         for (ExtensionElement extension : original.getExtensions()) {
             // These payloads still describe the message after replacing plain text.
             if (extension instanceof org.jivesoftware.smackx.receipts.DeliveryReceiptRequest
-                    || extension instanceof com.xabber.android.data.extension.chat_markers.ChatMarkersElements.MarkableExtension) {
+                    || extension instanceof com.xabber.android.data.extension.chat_markers.ChatMarkersElements.MarkableExtension
+                    || ("reply".equals(extension.getElementName())
+                        && MessageManager.REPLY_NAMESPACE.equals(extension.getNamespace()))) {
                 correction.addExtension(extension);
             }
         }

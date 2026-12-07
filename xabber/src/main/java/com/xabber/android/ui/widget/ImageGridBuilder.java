@@ -9,6 +9,7 @@ import android.widget.TextView;
 
 
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.xabber.android.data.SettingsManager;
 import com.xabber.android.R;
 import com.xabber.android.data.database.messagerealm.Attachment;
@@ -24,12 +25,16 @@ public class ImageGridBuilder {
         return LayoutInflater.from(parent.getContext()).inflate(getLayoutResource(imageCount), parent, false);
     }
 
-    public void bindView(View view, RealmList<Attachment> attachments, View.OnClickListener clickListener) {
+    public void bindView(View view, RealmList<Attachment> attachments, View.OnClickListener clickListener,
+                         View.OnLongClickListener longClickListener) {
 
         if (attachments.size() == 1) {
             ImageView imageView = getImageView(view, 0);
+            imageView.setBackgroundResource(R.drawable.ng_chat_photo_outline);
+            imageView.setClipToOutline(true);
             bindOneImage(attachments.get(0), view, imageView);
             imageView.setOnClickListener(clickListener);
+            imageView.setOnLongClickListener(longClickListener);
         } else {
             TextView tvCounter = view.findViewById(R.id.tvCounter);
             int index = 0;
@@ -42,6 +47,7 @@ public class ImageGridBuilder {
                 if (imageView != null) {
                     bindImage(attachment, view, imageView);
                     imageView.setOnClickListener(clickListener);
+                    imageView.setOnLongClickListener(longClickListener);
                 }
                 index++;
             }
@@ -65,7 +71,8 @@ public class ImageGridBuilder {
 
     private void bindOneImage(Attachment attachment, View parent, ImageView imageView) {
         imageView.setAdjustViewBounds(true);
-        if (attachment.getProtectedSource() != null && attachment.getFilePath() == null) {
+        if (attachment.getProtectedSource() != null && android.text.TextUtils.isEmpty(attachment.getFilePath())) {
+            Glide.with(imageView).clear(imageView);
             int side = Math.round(88 * imageView.getResources().getDisplayMetrics().density);
             imageView.getLayoutParams().width = side;
             imageView.getLayoutParams().height = side;
@@ -74,8 +81,13 @@ public class ImageGridBuilder {
             imageView.setContentDescription(parent.getContext().getString(R.string.ng_download_photo));
             return;
         }
+        bindSinglePreview(imageView, attachment.getFilePath(), attachment.getFileUrl(),
+                attachment.getProtectedSource() != null);
+    }
+
+    public static void bindSinglePreview(ImageView imageView, String path, String url, boolean protectedPhoto) {
         int maxSize = imageView.getResources().getDimensionPixelSize(R.dimen.max_chat_image_size);
-        imageRequest(Glide.with(parent).asDrawable(), attachment)
+        imageRequest(Glide.with(imageView).asDrawable(), path, url, protectedPhoto)
                 .override(maxSize, maxSize)
                 .fitCenter()
                 .placeholder(R.drawable.ic_recent_image_placeholder)
@@ -83,15 +95,22 @@ public class ImageGridBuilder {
                 .into(imageView);
     }
 
-    private RequestBuilder<Drawable> imageRequest(RequestBuilder<Drawable> request, Attachment attachment) {
-        String path = attachment.getFilePath();
-        String url = attachment.getProtectedSource() == null && SettingsManager.connectionLoadImages()
-                ? attachment.getFileUrl() : null;
-        if (path == null || path.isEmpty()) return request.load(url);
-        RequestBuilder<Drawable> local = request.clone().load(path);
-        if (url != null && !url.isEmpty()) local.error(request.load(url)
-                .error(R.drawable.ic_recent_image_placeholder));
-        return local;
+    private static RequestBuilder<Drawable> imageRequest(RequestBuilder<Drawable> request, Attachment attachment) {
+        return imageRequest(request, attachment.getFilePath(), attachment.getFileUrl(),
+                attachment.getProtectedSource() != null);
+    }
+
+    private static RequestBuilder<Drawable> imageRequest(RequestBuilder<Drawable> request, String path,
+                                                         String url, boolean protectedPhoto) {
+        if (protectedPhoto) {
+            return request.diskCacheStrategy(DiskCacheStrategy.NONE).load(path);
+        }
+        boolean allowDownload = SettingsManager.connectionLoadImages();
+        RequestBuilder<Drawable> remote = request.clone().load(url)
+                .diskCacheStrategy(DiskCacheStrategy.DATA).onlyRetrieveFromCache(!allowDownload);
+        if (android.text.TextUtils.isEmpty(path)) return remote;
+        RequestBuilder<Drawable> local = request.load(path);
+        return android.text.TextUtils.isEmpty(url) ? local : local.error(remote);
     }
 
     private int getLayoutResource(int imageCount) {

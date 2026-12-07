@@ -18,6 +18,34 @@ public final class MessageReactions {
 
     private MessageReactions() {}
 
+    public static String targetId(MessageItem item, boolean room) {
+        Message original = originalMessage(item);
+        if (room) {
+            return original == null ? null : com.xabber.xmpp.sid.UniqStanzaHelper.getStanzaId(original);
+        }
+        if (original != null) {
+            String origin = com.xabber.xmpp.sid.UniqStanzaHelper.getOriginId(original);
+            if (origin != null && !origin.isEmpty()) return origin;
+            if (original.getStanzaId() != null && !original.getStanzaId().isEmpty()) return original.getStanzaId();
+        }
+        String packetId = item.getPacketId();
+        return packetId == null || packetId.isEmpty() ? null : packetId;
+    }
+
+    public static boolean allowsStorage(MessageItem item) {
+        Message original = originalMessage(item);
+        return original != null && !original.hasExtension("no-store", "urn:xmpp:hints");
+    }
+
+    private static Message originalMessage(MessageItem item) {
+        if (item.getOriginalStanza() == null) return null;
+        try {
+            return org.jivesoftware.smack.util.PacketParserUtils.parseStanza(item.getOriginalStanza());
+        } catch (Exception unreadable) {
+            return null;
+        }
+    }
+
     public static Message create(org.jxmpp.jid.Jid recipient, Message.Type type, String targetId,
                                  java.util.Set<String> values) {
         return create(recipient, type, targetId, values, true);
@@ -93,16 +121,17 @@ public final class MessageReactions {
                     .equalTo(MessageItem.Fields.ACCOUNT, account.toString())
                     .equalTo(MessageItem.Fields.USER, chat.toString())
                     .isNull(MessageItem.Fields.PARENT_MESSAGE_ID)
-                    .equalTo(MessageItem.Fields.STANZA_ID, id).findAll();
-            if (candidates.size() != 1) return;
-            MessageItem target = candidates.first();
-            if (target == null || target.getOriginalStanza() == null) return;
-            if (room) {
-                try {
-                    Message original = org.jivesoftware.smack.util.PacketParserUtils.parseStanza(target.getOriginalStanza());
-                    if (!id.equals(com.xabber.xmpp.sid.UniqStanzaHelper.getStanzaId(original))) return;
-                } catch (Exception ignored) { return; }
+                    .beginGroup().equalTo(MessageItem.Fields.STANZA_ID, id)
+                    .or().equalTo(MessageItem.Fields.PACKET_ID, id)
+                    .or().contains(MessageItem.Fields.ORIGINAL_STANZA, android.text.TextUtils.htmlEncode(id))
+                    .endGroup().findAll();
+            MessageItem target = null;
+            for (MessageItem candidate : candidates) {
+                if (!id.equals(targetId(candidate, room))) continue;
+                if (target != null) return;
+                target = candidate;
             }
+            if (target == null) return;
             try {
                 JSONObject authors = target.getReactions() == null ? new JSONObject() : new JSONObject(target.getReactions());
                 if (values.isEmpty()) authors.remove(author);

@@ -1,5 +1,6 @@
 package com.xabber.xmpp.smack;
 
+import com.xabber.android.data.connection.DirectTlsSocketFactory;
 import org.jivesoftware.smack.SmackException;
 import org.jivesoftware.smack.XMPPException;
 import org.jivesoftware.smack.tcp.XMPPTCPConnectionConfiguration;
@@ -13,21 +14,28 @@ import java.io.IOException;
  * proprietary token request is deliberately not inserted into the TLS/SASL flow.
  */
 public final class XMPPTCPConnection extends org.jivesoftware.smack.tcp.XMPPTCPConnection {
-    private final boolean unsupportedLegacyTls;
+    private final DirectTlsSocketFactory directTls;
+    private final boolean unsupportedProxy;
 
     public XMPPTCPConnection(XMPPTCPConnectionConfiguration configuration,
-                            boolean unsupportedLegacyTls) {
+                            DirectTlsSocketFactory directTls, boolean unsupportedProxy) {
         super(configuration);
-        this.unsupportedLegacyTls = unsupportedLegacyTls;
+        this.directTls = directTls;
+        this.unsupportedProxy = unsupportedProxy;
     }
 
     @Override
     protected void connectInternal()
             throws SmackException, IOException, XMPPException, InterruptedException {
-        if (unsupportedLegacyTls) {
-            throw new IOException("Direct TLS from legacy Xabber is not supported by this build. "
-                    + "Select required STARTTLS and the server's STARTTLS port (normally 5222).");
-        }
+        if (unsupportedProxy) throw new IOException("Select STARTTLS when using a proxy");
         super.connectInternal();
+        if (directTls != null && !directTls.isVerified()) {
+            instantShutdown();
+            throw new IOException("Direct TLS is not verified");
+        }
+    }
+
+    @Override public boolean isSecureConnection() {
+        return directTls == null ? super.isSecureConnection() : directTls.isVerified();
     }
 }

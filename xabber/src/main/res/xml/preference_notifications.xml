@@ -44,7 +44,7 @@
             android:dependency="@string/events_on_chat_key"
             />
 
-        <RingtonePreference
+        <com.xabber.android.ui.widget.NotificationRingtonePreference
             android:title="@string/events_sound"
             android:summary="@string/events_sound_summary"
             android:key="@string/events_sound_key"
@@ -92,7 +92,7 @@
             android:dependency="@string/events_on_muc_key"
             />
 
-        <RingtonePreference
+        <com.xabber.android.ui.widget.NotificationRingtonePreference
             android:title="@string/events_sound"
             android:summary="@string/events_sound_summary"
             android:key="@string/events_sound_muc_key"
@@ -113,7 +113,7 @@
             android:title="@string/chats_attention"
             android:summary="@string/chats_attention_summary"
             />
-        <RingtonePreference
+        <com.xabber.android.ui.widget.NotificationRingtonePreference
             android:defaultValue="@string/chats_attention_sound_default"
             android:dependency="@string/chats_attention_key"
             android:key="@string/chats_attention_sound_key"
@@ -141,11 +141,18 @@
     <PreferenceCategory
         android:title="@string/category_other">
 
+        <com.xabber.android.ui.widget.NotificationRingtonePreference
+            android:key="@string/ng_send_sound_key"
+            android:title="@string/ng_send_sound_title"
+            android:ringtoneType="notification"
+            android:showDefault="false"
+            android:showSilent="true" />
+
         <CheckBoxPreference
             android:defaultValue="@bool/events_in_chat_sounds_default"
             android:key="@string/events_in_chat_sounds_key"
-            android:title="@string/events_in_chat_sounds_title"
-            android:summary="@string/events_in_chat_sounds_summary"
+            android:title="@string/ng_incoming_sound_in_chat"
+            android:summary="@string/ng_incoming_sound_in_chat_summary"
             />
 
     </PreferenceCategory>

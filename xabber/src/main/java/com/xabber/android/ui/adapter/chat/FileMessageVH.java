@@ -1,10 +1,6 @@
 package com.xabber.android.ui.adapter.chat;
 
 import android.content.Context;
-import android.graphics.Bitmap;
-import android.graphics.drawable.Drawable;
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import android.view.View;
@@ -15,25 +11,14 @@ import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-import com.bumptech.glide.Glide;
-import com.bumptech.glide.load.DataSource;
-import com.bumptech.glide.load.engine.GlideException;
-import com.bumptech.glide.request.RequestListener;
-import com.bumptech.glide.request.target.CustomTarget;
-import com.bumptech.glide.request.target.Target;
-import com.bumptech.glide.request.transition.Transition;
 import com.xabber.android.R;
-import com.xabber.android.data.SettingsManager;
-import com.xabber.android.data.database.MessageDatabaseManager;
 import com.xabber.android.data.database.messagerealm.Attachment;
 import com.xabber.android.data.database.messagerealm.MessageItem;
-import com.xabber.android.data.extension.file.FileManager;
 import com.xabber.android.data.extension.httpfileupload.HttpFileUploadManager;
 import com.xabber.android.data.log.LogManager;
 import com.xabber.android.ui.adapter.FilesAdapter;
 import com.xabber.android.ui.widget.ImageGridBuilder;
 
-import io.realm.Realm;
 import io.realm.RealmList;
 import rx.functions.Action1;
 import rx.subscriptions.CompositeSubscription;
@@ -80,7 +65,10 @@ public class FileMessageVH extends MessageVH
         messageFileInfo = itemView.findViewById(R.id.message_file_info);
 
         if (ivCancelUpload != null) ivCancelUpload.setOnClickListener(this);
-        if (messageImage != null) messageImage.setOnClickListener(this);
+        if (messageImage != null) {
+            messageImage.setOnClickListener(this);
+            messageImage.setOnLongClickListener(view -> onLongClick(itemView));
+        }
     }
 
     public void bind(MessageItem messageItem, MessagesAdapter.MessageExtraData extraData) {
@@ -98,17 +86,13 @@ public class FileMessageVH extends MessageVH
             setUpImage(messageItem.getAttachments());
             setUpFile(messageItem.getAttachments(), context);
         } else if (messageItem.isImage()) {
-            prepareImage(messageItem, context);
+            prepareImage(messageItem);
         }
     }
 
-    private void prepareImage(MessageItem messageItem, Context context) {
-        String filePath = messageItem.getFilePath();
-        Integer imageWidth = messageItem.getImageWidth();
-        Integer imageHeight = messageItem.getImageHeight();
-        String imageUrl = messageItem.getText();
-        final String uniqueId = messageItem.getUniqueId();
-        setUpImage(filePath, imageUrl, uniqueId, imageWidth, imageHeight, context);
+    private void prepareImage(MessageItem messageItem) {
+        ImageGridBuilder.bindSinglePreview(messageImage, messageItem.getFilePath(), messageItem.getText(), false);
+        messageImage.setVisibility(View.VISIBLE);
     }
 
     private void setUpImage(RealmList<Attachment> attachments) {
@@ -123,7 +107,7 @@ public class FileMessageVH extends MessageVH
 
         if (imageAttachments.size() > 0) {
             View imageGridView = gridBuilder.inflateView(imageGridContainer, imageAttachments.size());
-            gridBuilder.bindView(imageGridView, imageAttachments, this);
+            gridBuilder.bindView(imageGridView, imageAttachments, this, view -> onLongClick(itemView));
 
             imageGridContainer.addView(imageGridView);
             imageGridContainer.setVisibility(View.VISIBLE);
@@ -142,117 +126,6 @@ public class FileMessageVH extends MessageVH
             FilesAdapter adapter = new FilesAdapter(fileAttachments, this);
             rvFileList.setAdapter(adapter);
             fileLayout.setVisibility(View.VISIBLE);
-        }
-    }
-
-    private void setUpImage(String imagePath, String imageUrl, final String uniqueId, Integer imageWidth,
-                            Integer imageHeight, Context context) {
-
-        if (!SettingsManager.connectionLoadImages() && imagePath == null) {
-            Glide.with(context).clear(messageImage);
-            messageImage.setImageResource(R.drawable.ic_recent_image_placeholder);
-            messageImage.setVisibility(View.VISIBLE);
-            return;
-        }
-
-        if (imagePath != null) {
-            boolean result = FileManager.loadImageFromFile(context, imagePath, messageImage);
-
-            if (result) {
-                messageImage.setVisibility(View.VISIBLE);
-            } else {
-                final Realm realm = MessageDatabaseManager.getInstance().getRealmUiThread();
-                realm.executeTransactionAsync(new Realm.Transaction() {
-                    @Override
-                    public void execute(Realm realm) {
-                        MessageItem first = realm.where(MessageItem.class)
-                                .equalTo(MessageItem.Fields.UNIQUE_ID, uniqueId)
-                                .findFirst();
-                        if (first != null) {
-                            first.setFilePath(null);
-                        }
-                    }
-                });
-            }
-        } else {
-            final ViewGroup.LayoutParams layoutParams = messageImage.getLayoutParams();
-
-            if (imageWidth != null && imageHeight != null) {
-                FileManager.scaleImage(layoutParams, imageHeight, imageWidth);
-                Glide.with(context)
-                        .load(imageUrl)
-                        .listener(new RequestListener<Drawable>() {
-                            @Override
-                            public boolean onLoadFailed(@Nullable GlideException e, Object model,
-                                    Target<Drawable> target, boolean isFirstResource) {
-                                messageImage.setImageResource(R.drawable.ic_recent_image_placeholder);
-                                return true;
-                            }
-
-                            @Override
-                            public boolean onResourceReady(Drawable resource, Object model,
-                                   Target<Drawable> target, DataSource dataSource, boolean isFirstResource) {
-                                return false;
-                            }
-                        })
-                        .into(messageImage);
-
-                messageImage.setVisibility(View.VISIBLE);
-            } else {
-
-                Glide.with(context)
-                        .asBitmap()
-                        .load(imageUrl)
-                        .placeholder(R.drawable.ic_recent_image_placeholder)
-                        .error(R.drawable.ic_recent_image_placeholder)
-                        .into(new CustomTarget<Bitmap>() {
-                            @Override
-                            public void onLoadStarted(@Nullable Drawable placeholder) {
-                                super.onLoadStarted(placeholder);
-                                messageImage.setImageDrawable(placeholder);
-                                messageImage.setVisibility(View.VISIBLE);
-                            }
-
-                            @Override
-                            public void onLoadFailed(@Nullable Drawable errorDrawable) {
-                                super.onLoadFailed(errorDrawable);
-                                messageImage.setImageDrawable(errorDrawable);
-                                messageImage.setVisibility(View.VISIBLE);
-                            }
-
-                            @Override
-                            public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
-                                final int width = resource.getWidth();
-                                final int height = resource.getHeight();
-
-                                if (width <= 0 || height <= 0) {
-                                    messageImage.setVisibility(View.GONE);
-                                    return;
-                                }
-
-                                final Realm realm = MessageDatabaseManager.getInstance().getRealmUiThread();
-                                realm.executeTransactionAsync(new Realm.Transaction() {
-                                    @Override
-                                    public void execute(Realm realm) {
-                                        MessageItem first = realm.where(MessageItem.class)
-                                                .equalTo(MessageItem.Fields.UNIQUE_ID, uniqueId)
-                                                .findFirst();
-                                        if (first != null) {
-                                            first.setImageWidth(width);
-                                            first.setImageHeight(height);
-                                        }
-                                    }
-                                });
-
-                                FileManager.scaleImage(layoutParams, height, width);
-                                messageImage.setImageBitmap(resource);
-                                messageImage.setVisibility(View.VISIBLE);
-                            }
-
-                            @Override
-                            public void onLoadCleared(@Nullable Drawable placeholder) { }
-                        });
-            }
         }
     }
 
@@ -336,6 +209,10 @@ public class FileMessageVH extends MessageVH
         subscriptions.clear();
     }
 
+    protected void resetUploadProgress() {
+        showProgress(false);
+    }
+
     private void setUpProgress(Context context, HttpFileUploadManager.ProgressData progressData) {
         if (progressData != null && messageId.equals(progressData.getMessageId())) {
             if (progressData.isCompleted()) {
@@ -350,7 +227,7 @@ public class FileMessageVH extends MessageVH
                             progressData.getProgress() + "/" + progressData.getFileCount()));
                 showProgress(true);
             }
-        } else showProgress(false);
+        }
     }
 
     private void showProgress(boolean show) {

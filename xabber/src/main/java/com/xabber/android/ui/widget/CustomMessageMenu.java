@@ -1,12 +1,16 @@
 package com.xabber.android.ui.widget;
 
 import android.content.Context;
+import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.FrameLayout;
 import android.widget.ListPopupWindow;
 import android.widget.PopupWindow;
+
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.xabber.android.R;
 import com.xabber.android.ui.adapter.CustomMessageMenuAdapter;
@@ -35,6 +39,7 @@ public class CustomMessageMenu {
         popup.setAdapter(adapter);
         popup.setAnchorView(anchor);
         popup.setModal(true);
+        popup.setInputMethodMode(PopupWindow.INPUT_METHOD_NOT_NEEDED);
         popup.setSoftInputMode(SOFT_INPUT_ADJUST_NOTHING);
         popup.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
@@ -80,6 +85,25 @@ public class CustomMessageMenu {
 
         // set dimens and show
         popup.setWidth(maxWidth);
+        WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(anchor);
+        if (insets != null && insets.isVisible(WindowInsetsCompat.Type.ime())) {
+            Rect visible = new Rect();
+            anchor.getWindowVisibleDisplayFrame(visible);
+            int[] location = new int[2];
+            View root = anchor.getRootView();
+            root.getLocationOnScreen(location);
+            int keyboardTop = location[1] + root.getHeight() - insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            int bottom = Math.min(visible.bottom, keyboardTop);
+            int available = bottom - visible.top;
+            if (available > 0) {
+                height = Math.min(height, available);
+                anchor.getLocationOnScreen(location);
+                int anchorBottom = location[1] + anchor.getHeight();
+                int top = anchorBottom + height <= bottom ? anchorBottom
+                        : Math.max(visible.top, Math.min(location[1], bottom) - height);
+                popup.setVerticalOffset(top - anchorBottom);
+            }
+        }
         popup.setHeight(height);
         popup.show();
     }

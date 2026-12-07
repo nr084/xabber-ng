@@ -25,6 +25,15 @@ public class SecuritySettingsFragment extends PreferenceFragment {
             var omemo = new PreferenceCategory(getActivity());
             omemo.setTitle(R.string.ng_settings_e2ee);
             screen.addPreference(omemo);
+            var policy = new ListPreference(getActivity());
+            policy.setPersistent(false);
+            policy.setTitle(R.string.ng_account_encryption_policy);
+            policy.setDialogTitle(R.string.ng_account_encryption_policy);
+            policy.setEntries(R.array.ng_account_encryption_labels);
+            policy.setEntryValues(new CharSequence[]{"chat", "omemo", "omemo2", "otr"});
+            policy.setValue(SettingsManager.requiredChatEncryption(account).name());
+            policy.setSummary("%s");
+            omemo.addPreference(policy);
             omemo.addPreference(devices);
 
             var otr = new PreferenceCategory(getActivity());
@@ -39,6 +48,16 @@ public class SecuritySettingsFragment extends PreferenceFragment {
             mode.setSummary("%s");
             mode.setOnPreferenceChangeListener((preference, value) -> {
                 SettingsManager.setSecurityOtrMode(account, (String) value);
+                return true;
+            });
+            mode.setEnabled(SettingsManager.requiredChatEncryption(account) == SettingsManager.RequiredChatEncryption.chat);
+            policy.setOnPreferenceChangeListener((preference, value) -> {
+                var selected = SettingsManager.RequiredChatEncryption.valueOf((String) value);
+                if (!SettingsManager.setRequiredChatEncryption(account, selected)) {
+                    com.xabber.android.data.Application.getInstance().onError(R.string.omemo_storage_error);
+                    return false;
+                }
+                mode.setEnabled(selected == SettingsManager.RequiredChatEncryption.chat);
                 return true;
             });
             otr.addPreference(mode);

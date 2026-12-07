@@ -427,9 +427,11 @@
 
     <string-array name="account_tls_entries">
         <item>@string/account_tls_require</item>
+        <item>@string/ng_account_tls_direct</item>
     </string-array>
     <string-array name="account_tls_entryvalues">
         <item>@string/account_tls_require_summary</item>
+        <item>@string/ng_account_tls_direct_summary</item>
     </string-array>
 
     <string-array name="account_proxy_type_entries">

@@ -38,7 +38,7 @@
     <string name="account_tls_legacy">Legacy SSL</string>
     <string name="account_tls_legacy_summary">Use legacy SSL encryption when connect to server</string>
     <string name="account_tls_mode">TLS/SSL usage</string>
-    <string name="account_tls_require">Require TLS</string>
+    <string name="account_tls_require">STARTTLS</string>
     <string name="account_tls_require_summary">Require TLS encryption when connect to server</string>
     <string name="account_enable_tls">Require TLS cryptographic protocol</string>
     <string name="account_use_tor">Use TOR anonymity network (requires Orbot proxy)</string>

@@ -280,6 +280,20 @@ public class UploadService extends ForegroundTransferService {
         } else fileMessageId = existMessageId; // use existing fileMessage
         activeUpload.messageId = fileMessageId;
         checkUploadPolicy(fileMessageId, true);
+        if (existMessageId != null) {
+            try (Realm realm = MessageDatabaseManager.getInstance().getNewBackgroundRealm()) {
+                realm.executeTransaction(db -> {
+                    MessageItem message = db.where(MessageItem.class)
+                            .equalTo(MessageItem.Fields.UNIQUE_ID, fileMessageId).findFirst();
+                    if (message != null && message.isError()) {
+                        message.setSent(false);
+                        message.setError(false);
+                        message.setErrorDescription(null);
+                        message.setInProgress(true);
+                    }
+                });
+            }
+        }
         if (activeUpload.protectedUpload) {
             File file = new File(filePaths.get(0));
             checkLocalSize(file.length());

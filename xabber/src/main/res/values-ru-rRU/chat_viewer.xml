@@ -75,7 +75,7 @@
     <string name="otr_not_decrypted_message">Сообщение не может быть расшифровано</string>
     <string name="forwarded_messages_count">%d пересланных сообщений</string>
     <string name="otr_verification">Проверка личности OTR</string>
-    <string name="otr_verify_fingerprint">Проверка отпечатком пальца</string>
+    <string name="otr_verify_fingerprint">Проверка по отпечатку устройства</string>
     <string name="otr_verify_question">Проверка вопросом</string>
     <string name="otr_verify_secret">Проверка секретным ключом</string>
     <string name="otr_select_resource">Выберите устройство для установки сеанса OTR:</string>

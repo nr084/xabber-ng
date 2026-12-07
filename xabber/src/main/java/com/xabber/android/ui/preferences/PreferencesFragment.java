@@ -8,20 +8,29 @@ import android.preference.Preference;
 import android.preference.PreferenceManager;
 import android.widget.BaseAdapter;
 
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.os.LocaleListCompat;
+
 import com.xabber.android.R;
 import com.xabber.android.ui.activity.PreferenceSummaryHelperActivity;
-import com.xabber.android.ui.widget.XMPPListPreference;
+import java.util.Locale;
 
 public class PreferencesFragment extends android.preference.PreferenceFragment implements SharedPreferences.OnSharedPreferenceChangeListener {
 
     private OnPreferencesFragmentInteractionListener mListener;
-    private XMPPListPreference xmppAccountsPref;
+    private Preference languagePreference;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         addPreferencesFromResource(R.xml.preference_editor);
+        languagePreference = findPreference(getString(R.string.ng_app_language_key));
+        languagePreference.setOnPreferenceClickListener(preference -> {
+            showLanguagePicker();
+            return true;
+        });
 
         Preference about = getPreferenceScreen().findPreference(getString(R.string.preference_about_key));
         about.setSummary(getString(R.string.application_title_full) + "\n" + mListener.getVersionName());
@@ -32,10 +41,29 @@ public class PreferencesFragment extends android.preference.PreferenceFragment i
     @Override
     public void onResume() {
         super.onResume();
+        Locale current = AppCompatDelegate.getApplicationLocales().get(0);
+        languagePreference.setSummary(current == null ? getString(R.string.ng_app_language_system)
+                : current.getDisplayName(current));
         BaseAdapter adapter = (BaseAdapter) getPreferenceScreen().getRootAdapter();
         adapter.notifyDataSetChanged();
         PreferenceManager.getDefaultSharedPreferences(getActivity())
                 .registerOnSharedPreferenceChangeListener(this);
+    }
+
+    private void showLanguagePicker() {
+        String[] tags = {"", "en", "ru"};
+        CharSequence[] names = {getString(R.string.ng_app_language_system), "English", "Русский"};
+        Locale current = AppCompatDelegate.getApplicationLocales().get(0);
+        String language = current == null ? "" : current.getLanguage();
+        int selected = java.util.Arrays.asList(tags).indexOf(language);
+        new AlertDialog.Builder(getActivity())
+                .setTitle(R.string.ng_app_language)
+                .setSingleChoiceItems(names, selected, (dialog, index) -> {
+                    dialog.dismiss();
+                    AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tags[index]));
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     @Override

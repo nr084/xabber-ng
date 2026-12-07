@@ -70,6 +70,13 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
     private boolean holdPermissionRequest;
     private AlertDialog playbackDialog;
 
+    private final androidx.activity.result.ActivityResultLauncher<Intent> imageViewer = registerForActivityResult(
+            new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() != Activity.RESULT_OK) return;
+                String id = ImageViewerActivity.loadedMessageId(result.getData());
+                if (id != null && this instanceof ChatFragment chat) chat.refreshPhotoPreview(id);
+            });
+
     private int clickedAttachmentPos;
     private String clickedMessageUID;
     private String currentPicturePath;
@@ -231,22 +238,13 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
             return;
         }
 
-        if (messageItem.haveAttachments()) {
-            try {
-                startActivity(ImageViewerActivity.createIntent(getActivity(),
-                        messageItem.getUniqueId(), attachmentPosition));
-                // possible if image was not sent and don't have URL yet.
-            } catch (ActivityNotFoundException e) {
-                LogManager.exception(LOG_TAG, e);
-            }
-        } else {
-            try {
-                startActivity(ImageViewerActivity.createIntent(getActivity(),
-                        messageItem.getUniqueId(), messageItem.getText()));
-                // possible if image was not sent and don't have URL yet.
-            } catch (ActivityNotFoundException e) {
-                LogManager.exception(LOG_TAG, e);
-            }
+        Intent intent = messageItem.haveAttachments()
+                ? ImageViewerActivity.createIntent(requireContext(), messageUID, attachmentPosition)
+                : ImageViewerActivity.createIntent(requireContext(), messageUID, messageItem.getText());
+        try {
+            imageViewer.launch(intent);
+        } catch (ActivityNotFoundException e) {
+            LogManager.exception(LOG_TAG, e);
         }
     }
 

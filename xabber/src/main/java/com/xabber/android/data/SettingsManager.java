@@ -372,6 +372,15 @@ public class SettingsManager implements OnInitializedListener,
                 R.bool.events_in_chat_sounds_default);
     }
 
+    public static Uri messageSendSound() {
+        String selection = getNotifString(R.string.ng_send_sound_key, (String) null);
+        if (selection == null) {
+            return com.xabber.android.ui.widget.NotificationRingtonePreference.bundledSound(
+                    Application.getInstance(), R.raw.message_alert);
+        }
+        return selection.isEmpty() ? null : Uri.parse(selection);
+    }
+
     @Deprecated
     public static boolean eventsVisibleChat() {
         return getBoolean(R.string.events_visible_chat_key,
@@ -668,7 +677,44 @@ public class SettingsManager implements OnInitializedListener,
         OTRManager.getInstance().onAccountSecuritySettingsChanged(account);
     }
 
+    public enum RequiredChatEncryption {
+        chat, omemo, omemo2, otr;
+
+        public boolean requiresOmemo() {
+            return this == omemo || this == omemo2;
+        }
+    }
+
+    private static String accountEncryptionKey(AccountJid account) {
+        return "required_chat_encryption/" + account.getFullJid().asBareJid();
+    }
+
+    public static RequiredChatEncryption requiredChatEncryption(AccountJid account) {
+        String stored = getSharedPreferences().getString(accountEncryptionKey(account), "chat");
+        try {
+            return RequiredChatEncryption.valueOf(stored);
+        } catch (IllegalArgumentException invalid) {
+            return RequiredChatEncryption.omemo2;
+        }
+    }
+
+    public static boolean setRequiredChatEncryption(AccountJid account, RequiredChatEncryption policy) {
+        if (!getSharedPreferences().edit().putString(accountEncryptionKey(account), policy.name()).commit()) return false;
+        OTRManager.getInstance().onAccountSecuritySettingsChanged(account);
+        for (var chat : com.xabber.android.data.message.MessageManager.getInstance().getChats(account)) {
+            if (chat.isGroupchat() || chat.isPrivateMucChat()) continue;
+            var user = chat.getUser();
+            com.xabber.android.service.UploadService.cancelForChat(account, user);
+            org.greenrobot.eventbus.EventBus.getDefault().post(
+                    new com.xabber.android.data.extension.omemo.OmemoPolicyChangedEvent(account, user));
+        }
+        return true;
+    }
+
     public static SecurityOtrMode securityOtrMode(AccountJid account) {
+        var required = requiredChatEncryption(account);
+        if (required == RequiredChatEncryption.otr) return SecurityOtrMode.required;
+        if (required.requiresOmemo()) return SecurityOtrMode.disabled;
         try {
             return SecurityOtrMode.valueOf(securityOtrModeValue(account));
         } catch (IllegalArgumentException invalid) {

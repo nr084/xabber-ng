@@ -93,7 +93,7 @@ public class ChatVO extends ExtContactVO {
 
         /** set up BACKGROUND for ARCHIVED CHAT*/
         viewHolder.foregroundView.setBackgroundColor(archived ? ColorManager.getInstance().getArchivedContactBackgroundColor()
-                : ColorManager.getInstance().getContactBackground());
+                : withAccountTint(ColorManager.getInstance().getContactBackground()));
 
         /** set up BACKGROUND for CURRENT CHAT */
         if (currentChatListener != null && currentChatListener.isCurrentChat(getAccountJid().toString(),

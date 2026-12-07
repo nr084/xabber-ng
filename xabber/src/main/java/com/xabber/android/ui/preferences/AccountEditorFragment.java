@@ -153,7 +153,7 @@ public class AccountEditorFragment extends BaseSettingsFragment {
         putValue(source, R.string.account_password_key, connectionSettings.getPassword());
         putValue(source, R.string.account_resource_key, connectionSettings.getResource().toString());
         putValue(source, R.string.account_sasl_key, connectionSettings.isSaslEnabled());
-        putValue(source, R.string.account_tls_mode_key, 0);
+        putValue(source, R.string.account_tls_mode_key, connectionSettings.getTlsMode() == TLSMode.direct ? 1 : 0);
         putValue(source, R.string.account_compression_key, connectionSettings.useCompression());
         putValue(source, R.string.account_proxy_type_key, connectionSettings.getProxyType().ordinal());
         putValue(source, R.string.account_proxy_host_key, connectionSettings.getProxyHost());
@@ -207,7 +207,7 @@ public class AccountEditorFragment extends BaseSettingsFragment {
                 getInt(result, R.string.account_priority_key),
                 getBoolean(result, R.string.account_enabled_key),
                 getBoolean(result, R.string.account_sasl_key),
-                TLSMode.required,
+                getInt(result, R.string.account_tls_mode_key) == 1 ? TLSMode.direct : TLSMode.required,
                 getBoolean(result, R.string.account_compression_key),
                 proxyType,
                 getString(result, R.string.account_proxy_host_key),

@@ -23,8 +23,8 @@ android {
         buildConfigField 'boolean', 'DETECT_APK_ABI', allApkAbis.toString()
         minSdk 26
         targetSdk 37
-        versionCode 70600
-        versionName '0.7.6'
+        versionCode 70700
+        versionName '0.7.7'
         resValue 'string', 'application_package', 'org.xabber.ng'
         buildConfigField 'String', 'BUILD_DATE', '"' + buildDate + '"'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
@@ -123,7 +123,7 @@ dependencies {
     implementation 'androidx.legacy:legacy-support-v13:1.0.0'
     implementation 'androidx.browser:browser:1.9.0'
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
-    implementation 'com.google.zxing:android-integration:3.3.0'
+    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
     implementation 'com.squareup.retrofit2:retrofit:3.0.0'
     implementation 'com.squareup.retrofit2:adapter-rxjava:3.0.0'
     implementation 'com.squareup.retrofit2:converter-gson:3.0.0'

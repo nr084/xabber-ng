@@ -21,6 +21,8 @@ import org.jivesoftware.smackx.delay.packet.DelayInformation;
 import org.jivesoftware.smackx.eme.element.ExplicitMessageEncryptionElement;
 import org.jivesoftware.smackx.hints.element.StoreHint;
 import com.xabber.android.data.extension.otr.OTRManager;
+import com.xabber.android.data.SettingsManager;
+import com.xabber.android.data.extension.muc.MUCManager;
 import org.jivesoftware.smackx.omemo.OmemoConfiguration;
 import org.jivesoftware.smackx.omemo.OmemoManager;
 import org.jivesoftware.smackx.omemo.OmemoMessage;
@@ -81,6 +83,10 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
     /** Persistent policy is read even when the account is offline after a restart. */
     public synchronized boolean isRequired(AccountJid account, UserJid user) {
         if (terminal || Application.getInstance().isClosing()) return true;
+        var policy = SettingsManager.requiredChatEncryption(account);
+        if (policy != SettingsManager.RequiredChatEncryption.chat && !MUCManager.getInstance().hasRoom(account, user)) {
+            return policy.requiresOmemo();
+        }
         String key = setting(account,user);
         if (required.containsKey(key)) return required.get(key);
         try {
@@ -95,6 +101,9 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         }
     }
     public void setRequired(AccountJid account, UserJid user, boolean enabled) throws IOException {
+        if (SettingsManager.requiredChatEncryption(account) != SettingsManager.RequiredChatEncryption.chat) {
+            throw new IOException("Encryption policy is set by the account");
+        }
         if (enabled && OTRManager.getInstance().blocksOmemo(account, user)) {
             throw new IOException("OTR is active or required");
         }
@@ -117,7 +126,8 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         if (!Boolean.TRUE.equals(decrypted.get(plain))) return;
         try {
             UserJid peer=UserJid.from(direction==CarbonExtension.Direction.sent?original.getTo():original.getFrom()).getBareUserJid();
-            if (OTRManager.getInstance().blocksOmemo(session.item.getAccount(), peer)) return;
+            if (SettingsManager.requiredChatEncryption(session.item.getAccount()) != SettingsManager.RequiredChatEncryption.chat
+                    || OTRManager.getInstance().blocksOmemo(session.item.getAccount(), peer)) return;
             String key=setting(session.item.getAccount(),peer);
             synchronized(this) { if(Boolean.TRUE.equals(required.get(key))&&!pendingRequired.contains(key))return; }
             beginRequire(session.item.getAccount(),peer);
@@ -224,15 +234,21 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         if (terminal || Application.getInstance().isClosing() || result == null || result.stopped || !result.connection.isAuthenticated()) throw new IOException(Application.getInstance().getString(com.xabber.android.R.string.omemo_send_connect));
         return result;
     }
-    public Message encrypt(AccountJid account, UserJid user, Message plain) throws IOException {
+    public Message encrypt(AccountJid account, UserJid user, Message plain,
+                           SettingsManager.RequiredChatEncryption policy) throws IOException {
         try {
+            if (policy == SettingsManager.RequiredChatEncryption.otr) {
+                throw new IOException(Application.getInstance().getString(com.xabber.android.R.string.ng_account_encryption_changed));
+            }
             Session session = session(account);
             BareJid peer = user.getJid().asBareJid();
             BareJid own = account.getFullJid().asBareJid();
             var fileSharing = plain.getExtensions("file-sharing",
                     EncryptedFileSource.SHARING);
             try (Omemo2StateBackend backend = new Omemo2StateBackend(Application.getInstance(), own)) {
-                if (omemo2.Omemo2.usesModernProtocol(backend, own.toString(), peer.toString())) {
+                if (policy == SettingsManager.RequiredChatEncryption.omemo2
+                        || (policy == SettingsManager.RequiredChatEncryption.chat
+                        && omemo2.Omemo2.usesModernProtocol(backend, own.toString(), peer.toString()))) {
                     var directory = new Omemo2PeerDirectory(session.connection);
                     String xml;
                     if (fileSharing.isEmpty()) {
@@ -387,6 +403,8 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
     }
 
     public boolean usesModernProtocol(AccountJid account, UserJid peer) throws Exception {
+        var policy = SettingsManager.requiredChatEncryption(account);
+        if (policy != SettingsManager.RequiredChatEncryption.chat) return policy == SettingsManager.RequiredChatEncryption.omemo2;
         BareJid own = account.getFullJid().asBareJid();
         try (Omemo2StateBackend backend = new Omemo2StateBackend(Application.getInstance(), own)) {
             return omemo2.Omemo2.usesModernProtocol(backend, own.toString(), peer.getJid().asBareJid().toString());

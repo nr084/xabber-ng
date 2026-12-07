@@ -335,7 +335,7 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
 
         showcaseView = findViewById(R.id.showcaseView);
 
-        statusBarPainter = new StatusBarPainter(this);
+        if (android.os.Build.VERSION.SDK_INT < 35) statusBarPainter = new StatusBarPainter(this);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
 
         getInitialChatFromIntent();
@@ -689,7 +689,20 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
         statusModeView.setVisibility(View.GONE);
     }
 
+    @Override
+    public void onContentChanged() {
+        super.onContentChanged();
+        if (android.os.Build.VERSION.SDK_INT < 35) return;
+        View content = findViewById(android.R.id.content);
+        if (content == null) return;
+        boolean light = SettingsManager.interfaceTheme() == SettingsManager.InterfaceTheme.light;
+        // Android leaves the status bar transparent; the inset padding exposes this surface.
+        content.setBackgroundColor(getColor(light ? R.color.ng_light_background : R.color.ng_dark_background));
+        getWindow().setStatusBarContrastEnforced(false);
+    }
+
     private void updateStatusBar() {
+        if (statusBarPainter == null) return;
         if (CrowdfundingChat.USER.equals(user.getBareJid().toString()))
             statusBarPainter.updateWithDefaultColor();
         else statusBarPainter.updateWithAccountName(account);

@@ -740,7 +740,8 @@ public class AccountManager implements OnLoadListener, OnUnloadListener, OnWipeL
         ConnectionSettings connectionSettings = result.getConnectionSettings();
         if (connectionSettings.isCustomHostAndPort()
                 || connectionSettings.getProxyType() != ProxyType.none
-                || connectionSettings.getTlsMode() == TLSMode.legacy) {
+                || connectionSettings.getTlsMode() == TLSMode.legacy
+                || connectionSettings.getTlsMode() == TLSMode.direct) {
 
             result.setSyncNotAllowed(true);
         } else result.setSyncNotAllowed(false);

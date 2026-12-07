@@ -64,6 +64,14 @@ public class ImageViewerActivity extends ManagedActivity implements Toolbar.OnMe
     private boolean isDownloading;
     private boolean openProtectedPhoto;
 
+    public void reportPhotoLoaded() {
+        setResult(RESULT_OK, new Intent().putExtra(MESSAGE_ID, getIntent().getStringExtra(MESSAGE_ID)));
+    }
+
+    public static String loadedMessageId(Intent result) {
+        return result == null ? null : result.getStringExtra(MESSAGE_ID);
+    }
+
     @NonNull
     public static Intent createIntent(Context context, String id, int position) {
         Intent intent = new Intent(context, ImageViewerActivity.class);
@@ -127,6 +135,7 @@ public class ImageViewerActivity extends ManagedActivity implements Toolbar.OnMe
 
         if (imageUrl != null) {
             Attachment attachment = new Attachment();
+            attachment.setFilePath(messageItem.getFilePath());
             attachment.setFileUrl(imageUrl);
             imageAttachments.add(attachment);
         } else {
