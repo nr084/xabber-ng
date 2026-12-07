@@ -49,6 +49,7 @@ main:has(#en:target, #en :target) #ru { display: none; }
 
 .comparison-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .comparison-card {
+  display: flex; flex-direction: column;
   min-width: 0; scroll-margin-top: 1rem; padding: clamp(1rem, 2.5vw, 1.5rem);
   border: 1px solid var(--line); border-radius: 1rem;
   background: linear-gradient(155deg, #293243 0%, var(--panel) 64%);
@@ -74,14 +75,20 @@ main:has(#en:target, #en :target) #ru { display: none; }
 .legacy { --mode: #f5d264; }
 .otr { --mode: #ff9ca8; }
 
-.examples { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1rem; }
-.examples figure { margin: 0; width: min(7.5rem, calc((100% - .8rem) / 2)); }
-.examples a { display: block; border-radius: .55rem; }
-.examples img {
-  display: block; width: 100%; aspect-ratio: 9 / 20; object-fit: contain;
-  border: 1px solid var(--line); border-radius: .55rem; background: var(--surface);
+.examples {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 7.5rem)); gap: .75rem;
+  margin-top: auto; padding-top: 1rem;
 }
-.examples figcaption { margin-top: .35rem; color: var(--muted); font-size: .8rem; line-height: 1.35; }
+.examples figure { min-width: 0; margin: 0; }
+.examples a {
+  display: block; padding: .25rem; border: 1px solid var(--line); border-radius: .65rem;
+  background: var(--surface);
+}
+.examples img { display: block; width: 100%; height: auto; border-radius: .35rem; }
+.examples figcaption {
+  min-block-size: 2lh; margin: .4rem 0 0; color: var(--muted);
+  font-size: .8rem; line-height: 1.35;
+}
 
 @media (max-width: 46rem) {
   .comparison-grid { grid-template-columns: 1fr; }
