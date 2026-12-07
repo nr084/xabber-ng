@@ -6,7 +6,7 @@
   <meta name="description" content="Xabber NG — свободный XMPP-клиент для Android. Free and open-source XMPP client for Android.">
   <title>Xabber NG · XMPP для Android</title>
   <link rel="icon" href="assets/xabber-ng.svg">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header>
@@ -68,13 +68,7 @@
           <div class="classic"><dt>Классический Xabber</dt><dd>Основным сквозным режимом классического Xabber был OTR для совместимого собеседника в сети.</dd></div>
           <div class="current"><dt>Xabber NG</dt><dd>OMEMO 2 и ранний OMEMO позволяют доставлять личный текст на несколько доверенных устройств, в том числе если собеседник сейчас офлайн. В меню строки с замком в чате выберите «Настройки OMEMO», или откройте «Шифрование сообщений → Настройки OMEMO» в карточке аккаунта для своих устройств.</dd></div>
         </dl>
-        <ul class="encryption-modes">
-          <li><strong class="pq">OMEMO 2-PQ</strong> Постквантовое шифрование личного текста с совместимыми клиентами.</li>
-          <li><strong class="modern">OMEMO 2</strong> Личный текст и зашифрованные вложения.</li>
-          <li><strong class="legacy">OMEMO</strong> Личный текст с клиентами, поддерживающими раннюю версию.</li>
-          <li><strong class="otr">OTR</strong> Личный текст, пока оба устройства в сети.</li>
-        </ul>
-        <p class="requirements">Чтобы требовать один режим во всех личных чатах, откройте карточку аккаунта → «Шифрование сообщений». Для комнат OMEMO пока недоступен.</p>
+        <p class="requirements">Чтобы требовать один режим во всех личных чатах, откройте карточку аккаунта → «Шифрование сообщений». Для комнат OMEMO пока недоступен. <a href="#ru-encryption">Какой режим выбрать</a></p>
         <div class="examples">
           <figure><a href="assets/message-encryption-0.8.3-ru.png"><img src="assets/message-encryption-0.8.3-ru.png" loading="lazy" width="1080" height="2400" alt="Режимы шифрования"></a><figcaption>Режимы шифрования</figcaption></figure>
         </div>
@@ -121,6 +115,28 @@
     </div>
     <p class="comparison-links"><a href="https://github.com/nr084/xabber-ng/blob/main/docs/PROTOCOL.md">Матрица XMPP</a> <a href="https://github.com/nr084/xabber-ng/blob/main/docs/QA_REPORT.md">Проверки совместимости</a></p>
   </div>
+  <section class="encryption-guide" id="ru-encryption" aria-labelledby="ru-encryption-title">
+    <h2 id="ru-encryption-title"><span aria-hidden="true">🔐</span> Сравнение режимов шифрования</h2>
+    <dl class="encryption-modes">
+        <div>
+          <dt class="pq">OMEMO 2-PQ</dt>
+          <dd><strong>Постквантовая защита личного текста.</strong> Оба клиента должны поддерживать этот режим.</dd>
+        </div>
+        <div>
+          <dt class="modern">OMEMO 2</dt>
+          <dd><strong>Защищает личный текст и файлы.</strong> Для файлов нужна поддержка зашифрованных вложений у обоих клиентов и HTTP Upload на сервере.</dd>
+        </div>
+        <div>
+          <dt class="legacy">Ранний OMEMO</dt>
+          <dd><strong>Защищает личный текст на нескольких доверенных устройствах.</strong> Подходит для клиентов с поддержкой раннего OMEMO.</dd>
+        </div>
+        <div>
+          <dt class="otr">OTR</dt>
+          <dd><strong>Защищает личный текст в текущем сеансе.</strong> Оба устройства должны быть в сети одновременно.</dd>
+        </div>
+    </dl>
+    <p>В личном чате откройте меню под значком замка. Для OMEMO сверьте отпечатки устройств через доверенный канал.</p>
+  </section>
 </section>
 <section id="en" lang="en" aria-labelledby="en-title">
   <div class="comparison" id="en-comparison">
@@ -176,13 +192,7 @@
           <div class="classic"><dt>Classic Xabber</dt><dd>Classic Xabber used OTR for end-to-end sessions with compatible peers who were online.</dd></div>
           <div class="current"><dt>Xabber NG</dt><dd>OMEMO 2 and legacy OMEMO can deliver direct messages to multiple trusted devices, including when a contact is offline. Open the lock row menu to find OMEMO settings and compare fingerprints, or open Message encryption → OMEMO settings in your account to manage your own device lists.</dd></div>
         </dl>
-        <ul class="encryption-modes">
-          <li><strong class="pq">OMEMO 2-PQ</strong> Post-quantum encryption for direct text with compatible clients.</li>
-          <li><strong class="modern">OMEMO 2</strong> Direct text and encrypted attachments.</li>
-          <li><strong class="legacy">OMEMO</strong> Direct text with clients that support the earlier version.</li>
-          <li><strong class="otr">OTR</strong> Direct text while both devices are online.</li>
-        </ul>
-        <p class="requirements">To require one mode for every direct chat, open the account card → Message encryption. OMEMO is currently unavailable in rooms.</p>
+        <p class="requirements">To require one mode for every direct chat, open the account card → Message encryption. OMEMO is currently unavailable in rooms. <a href="#en-encryption">Compare encryption modes</a></p>
         <div class="examples">
           <figure><a href="assets/message-encryption-0.8.3-en.png"><img src="assets/message-encryption-0.8.3-en.png" loading="lazy" width="1080" height="2400" alt="Encryption modes"></a><figcaption>Encryption modes</figcaption></figure>
         </div>
@@ -229,6 +239,28 @@
     </div>
     <p class="comparison-links"><a href="https://github.com/nr084/xabber-ng/blob/main/docs/PROTOCOL.md">XMPP capability matrix</a> <a href="https://github.com/nr084/xabber-ng/blob/main/docs/QA_REPORT.md">Compatibility test results</a></p>
   </div>
+  <section class="encryption-guide" id="en-encryption" aria-labelledby="en-encryption-title">
+    <h2 id="en-encryption-title"><span aria-hidden="true">🔐</span> Encryption modes compared</h2>
+    <dl class="encryption-modes">
+        <div>
+          <dt class="pq">OMEMO 2-PQ</dt>
+          <dd><strong>Post-quantum protection for direct text.</strong> Both clients must support this mode.</dd>
+        </div>
+        <div>
+          <dt class="modern">OMEMO 2</dt>
+          <dd><strong>Protects direct text and files.</strong> Files require encrypted attachment support on both clients and HTTP Upload on the server.</dd>
+        </div>
+        <div>
+          <dt class="legacy">Legacy OMEMO</dt>
+          <dd><strong>Protects direct text across several trusted devices.</strong> Use it with clients that support legacy OMEMO.</dd>
+        </div>
+        <div>
+          <dt class="otr">OTR</dt>
+          <dd><strong>Protects direct text in the current session.</strong> Both devices must be online at the same time.</dd>
+        </div>
+    </dl>
+    <p>Open the lock menu in a direct chat. For OMEMO, compare device fingerprints over a trusted channel.</p>
+  </section>
 </section>
 </main>
 <footer><span>© 2026 nr084</span><a href="https://github.com/nr084/xabber-ng/blob/main/LICENSE">GPLv3</a></footer>
