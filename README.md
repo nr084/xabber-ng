@@ -32,10 +32,11 @@ Xabber NG продолжает классический Android-клиент Red
 
 <p align="center">
 <a href="docs/assets/chat-0.7.4-ru.png"><img width="176" src="docs/assets/chat-0.7.4-ru.png" alt="Личный чат"></a>
-<a href="docs/assets/contacts-0.7.4-ru.png"><img width="176" src="docs/assets/contacts-0.7.4-ru.png" alt="Контакты"></a>
+<a href="docs/assets/contact-navigation-0.8.3-ru.png"><img width="176" src="docs/assets/contact-navigation-0.8.3-ru.png" alt="Нижняя панель контактов"></a>
 <a href="docs/assets/call-0.7.2-audio-ru.png"><img width="176" src="docs/assets/call-0.7.2-audio-ru.png" alt="Аудиовызов"></a>
 <a href="docs/assets/video-call-quality-0.8.0-ru.png"><img width="176" src="docs/assets/video-call-quality-0.8.0-ru.png" alt="Видеовызов"></a>
-<a href="docs/assets/message-encryption-0.8.2-ru.png"><img width="176" src="docs/assets/message-encryption-0.8.2-ru.png" alt="Шифрование учётной записи"></a>
+<a href="docs/assets/status-editor-0.8.3-ru.png"><img width="176" src="docs/assets/status-editor-0.8.3-ru.png" alt="Редактор статуса"></a>
+<a href="docs/assets/message-encryption-0.8.3-ru.png"><img width="176" src="docs/assets/message-encryption-0.8.3-ru.png" alt="Шифрование учётной записи"></a>
 </p>
 
 ## Установка и обновления

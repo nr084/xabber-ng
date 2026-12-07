@@ -34,10 +34,11 @@ Rename contacts directly from the list. Use the bottom bar to add a contact or c
 
 <p align="center">
 <a href="docs/assets/chat-0.7.4-en.png"><img width="176" src="docs/assets/chat-0.7.4-en.png" alt="Direct chat"></a>
-<a href="docs/assets/contacts-0.7.4-en.png"><img width="176" src="docs/assets/contacts-0.7.4-en.png" alt="Contacts"></a>
+<a href="docs/assets/contact-navigation-0.8.3-en.png"><img width="176" src="docs/assets/contact-navigation-0.8.3-en.png" alt="Bottom contact navigation"></a>
 <a href="docs/assets/call-0.7.2-audio-en.png"><img width="176" src="docs/assets/call-0.7.2-audio-en.png" alt="Audio call"></a>
 <a href="docs/assets/video-call-quality-0.8.0-en.png"><img width="176" src="docs/assets/video-call-quality-0.8.0-en.png" alt="Video call"></a>
-<a href="docs/assets/message-encryption-0.8.2-en.png"><img width="176" src="docs/assets/message-encryption-0.8.2-en.png" alt="Account encryption"></a>
+<a href="docs/assets/status-editor-0.8.3-en.png"><img width="176" src="docs/assets/status-editor-0.8.3-en.png" alt="Status editor"></a>
+<a href="docs/assets/message-encryption-0.8.3-en.png"><img width="176" src="docs/assets/message-encryption-0.8.3-en.png" alt="Account encryption"></a>
 </p>
 
 For end-to-end file transfers, select standard OMEMO 2. OMEMO 2-PQ, legacy OMEMO and OTR protect private text in Xabber NG.
