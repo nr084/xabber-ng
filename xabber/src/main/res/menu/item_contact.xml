@@ -2,6 +2,8 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@+id/action_manage_contact_groups"
         android:title="@string/ng_contact_group_menu" />
+    <item android:id="@+id/action_rename_contact"
+        android:title="@string/ng_rename_contact" />
 
     <!--<item android:id="@+id/action_chat"-->
         <!--android:title="@string/chat_viewer" />-->

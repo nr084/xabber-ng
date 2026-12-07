@@ -17,10 +17,6 @@ public class SecuritySettingsFragment extends PreferenceFragment {
         var account = AccountIntentBuilder.getAccount(getActivity().getIntent());
         if (account != null) {
             var screen = getPreferenceManager().createPreferenceScreen(getActivity());
-            var devices = new Preference(getActivity());
-            devices.setTitle(R.string.omemo_my_devices);
-            devices.setSummary(R.string.omemo_my_devices_summary);
-            devices.setIntent(OmemoDevicesActivity.createOwnIntent(getActivity(), account));
             var pq = new Preference(getActivity());
             pq.setTitle(R.string.omemo_my_devices);
             pq.setSummary(R.string.ng_monocles_account_summary);
@@ -44,7 +40,6 @@ public class SecuritySettingsFragment extends PreferenceFragment {
             });
             screen.addPreference(pq);
             screen.addPreference(policy);
-            screen.addPreference(devices);
             setPreferenceScreen(screen);
             return;
         }

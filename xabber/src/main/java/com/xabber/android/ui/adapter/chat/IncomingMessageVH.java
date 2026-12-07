@@ -82,8 +82,10 @@ public class IncomingMessageVH  extends FileMessageVH {
         messageShadow.setBackgroundDrawable(haveForwarded ? shadowDrawable : null);
 
         // setup BALLOON margins
+        boolean compactMedia = !haveForwarded && (messageItem.isImage() || messageItem.haveAttachments());
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                compactMedia ? ViewGroup.LayoutParams.WRAP_CONTENT : ViewGroup.LayoutParams.MATCH_PARENT);
 
         layoutParams.setMargins(
                 Utils.dipToPx(haveForwarded ? (needTail ? 2f : 11f) : 6f, context),
@@ -93,7 +95,6 @@ public class IncomingMessageVH  extends FileMessageVH {
         messageShadow.setLayoutParams(layoutParams);
 
         // setup MESSAGE padding
-        boolean compactMedia = !haveForwarded && (messageItem.isImage() || messageItem.haveAttachments());
         messageBalloon.setPadding(
                 Utils.dipToPx(haveForwarded && needTail ? 20f : (compactMedia ? 3f : 12f), context),
                 Utils.dipToPx(compactMedia ? 2f : 6f, context),

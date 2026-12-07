@@ -19,6 +19,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 
 import com.xabber.android.data.Application;
+import com.xabber.android.data.account.AccountItem;
 import com.xabber.android.data.account.AccountManager;
 import com.xabber.android.data.connection.listeners.OnPacketListener;
 import com.xabber.android.data.entity.AccountJid;
@@ -144,9 +145,8 @@ public abstract class ConnectionItem {
 
     public boolean connect() {
         if (retired || Application.getInstance().isClosing()) return false;
+        if (connection.isConnected() && connection.isAuthenticated()) return false;
         LogManager.i(logTag, "connect");
-
-        updateState(ConnectionState.connecting);
         if (connectionThread != null && connectionThread.needsFreshConnection()) {
             createNewConnection();
         } else if (connectionThread == null) {
@@ -207,15 +207,18 @@ public abstract class ConnectionItem {
     }
 
     public void disconnect() {
-        Thread thread = new Thread("Disconnection thread for " + connection) {
+        XMPPTCPConnection disconnecting = connection;
+        Thread thread = new Thread("Disconnection thread for " + disconnecting) {
             @Override
             public void run() {
                 LogManager.i(logTag, "disconnect");
 
-                if (connection.isConnected()) {
-                    updateState(ConnectionState.disconnecting);
+                if (disconnecting.isConnected()) {
+                    if (!(ConnectionItem.this instanceof AccountItem item) || item.isEnabled()) {
+                        updateState(ConnectionState.disconnecting);
+                    }
                     LogManager.i(logTag, "connected now, disconnecting...");
-                    connection.disconnect();
+                    disconnecting.disconnect();
                 } else {
                     LogManager.i(logTag, "already disconnected");
                 }

@@ -9,11 +9,7 @@ import android.widget.TextView;
 
 
 import com.bumptech.glide.Glide;
-import com.bumptech.glide.load.DataSource;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
-import com.bumptech.glide.load.engine.GlideException;
-import com.bumptech.glide.request.RequestListener;
-import com.bumptech.glide.request.target.Target;
 import com.xabber.android.data.SettingsManager;
 import com.xabber.android.R;
 import com.xabber.android.data.database.messagerealm.Attachment;
@@ -74,7 +70,6 @@ public class ImageGridBuilder {
     }
 
     private void bindOneImage(Attachment attachment, View parent, ImageView imageView) {
-        imageView.setAdjustViewBounds(true);
         if (attachment.getProtectedSource() != null && android.text.TextUtils.isEmpty(attachment.getFilePath())) {
             Glide.with(imageView).clear(imageView);
             int side = Math.round(88 * imageView.getResources().getDisplayMetrics().density);
@@ -91,32 +86,11 @@ public class ImageGridBuilder {
 
     public static void bindSinglePreview(ImageView imageView, String path, String url, boolean protectedPhoto) {
         int maxSize = imageView.getResources().getDimensionPixelSize(R.dimen.max_chat_image_size);
-        imageView.setMaxWidth(maxSize);
-        imageView.setMaxHeight(maxSize);
-        imageView.setAdjustViewBounds(true);
         imageRequest(Glide.with(imageView).asDrawable(), path, url, protectedPhoto)
                 .override(maxSize, maxSize)
                 .fitCenter()
                 .placeholder(R.drawable.ic_recent_image_placeholder)
                 .error(R.drawable.ic_recent_image_placeholder)
-                .addListener(new RequestListener<Drawable>() {
-                    @Override
-                    public boolean onLoadFailed(GlideException failure, Object model, Target<Drawable> target,
-                                                boolean firstResource) {
-                        return false;
-                    }
-
-                    @Override
-                    public boolean onResourceReady(Drawable resource, Object model, Target<Drawable> target,
-                                                   DataSource source, boolean firstResource) {
-                        // The placeholder and decoded photo can have different aspect ratios.
-                        // Remeasure after Glide installs the drawable, outside the current layout pass.
-                        imageView.post(() -> {
-                            if (imageView.getDrawable() == resource) imageView.requestLayout();
-                        });
-                        return false;
-                    }
-                })
                 .into(imageView);
     }
 

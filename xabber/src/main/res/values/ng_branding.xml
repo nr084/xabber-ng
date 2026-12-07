@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- New Xabber-NG resources. SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
+    <string name="ng_rename_contact">Rename contact</string>
     <string name="ng_homepage_url" translatable="false">https://nr084.github.io/xabber-ng/</string>
     <string name="ng_launcher_label" translatable="false">Xabber NG</string>
     <string name="ng_about_build_date">Build date: %1$s</string>

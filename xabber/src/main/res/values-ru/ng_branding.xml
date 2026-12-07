@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- New Xabber-NG resources. SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
+    <string name="ng_rename_contact">Переименовать контакт</string>
     <string name="ng_about_build_date">Дата сборки: %1$s</string>
     <string name="ng_welcome_title">Ваши разговоры.\nВаш выбор.</string>
     <string name="ng_welcome_description">Подключите Jabber / XMPP-аккаунт и общайтесь в открытой сети.</string>

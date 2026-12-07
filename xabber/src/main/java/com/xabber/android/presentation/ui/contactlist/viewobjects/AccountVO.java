@@ -16,6 +16,7 @@ import com.xabber.android.R;
 import com.xabber.android.data.SettingsManager;
 import com.xabber.android.data.account.AccountItem;
 import com.xabber.android.data.account.AccountManager;
+import com.xabber.android.data.connection.ConnectionState;
 import com.xabber.android.data.entity.AccountJid;
 import com.xabber.android.data.extension.avatar.AvatarManager;
 import com.xabber.android.data.notification.custom_notification.CustomNotifyPrefsManager;
@@ -129,7 +130,7 @@ public class AccountVO extends AbstractHeaderItem<AccountVO.ViewHolder> {
         /** bind STATUS TEXT */
         String statusText = getStatus();
         if (statusText.isEmpty()) statusText = context.getString(getStatusId());
-        viewHolder.tvStatus.setText(statusText);
+        viewHolder.bindStatus(getAccountJid(), statusText, getStatusId() == R.string.ng_account_reconnecting);
 
         /** bind AVATAR */
         if (SettingsManager.contactsShowAvatars()) {
@@ -185,20 +186,23 @@ public class AccountVO extends AbstractHeaderItem<AccountVO.ViewHolder> {
 
         AccountItem accountItem = AccountManager.getInstance().getAccount(account);
 
-        var state = accountItem.getState();
+        boolean authenticated = accountItem.getConnection().isConnected()
+                && accountItem.getConnection().isAuthenticated();
+        var state = authenticated ? ConnectionState.connected : accountItem.getState();
         status = accountItem.isEnabled() && state.isConnected() ? accountItem.getStatusText().trim() : "";
         statusId = !accountItem.isEnabled() ? R.string.account_state_offline : switch (state) {
             case waiting -> R.string.ng_account_retry_wait;
             case connecting, authentication -> accountItem.isSuccessfulConnectionHappened()
                     ? R.string.ng_account_reconnecting : state.getStringId();
             case registration, disconnecting -> state.getStringId();
-            default -> accountItem.getDisplayStatusMode().getStringID();
+            default -> (authenticated ? accountItem.getRawStatusMode() : accountItem.getDisplayStatusMode()).getStringID();
         };
 
         avatar = AvatarManager.getInstance().getAccountAvatar(account);
 
 
-        statusLevel = accountItem.getDisplayStatusMode().getStatusLevel();
+        statusLevel = (authenticated ? accountItem.getRawStatusMode() : accountItem.getDisplayStatusMode())
+                .getStatusLevel();
 
         ShowOfflineMode showOfflineMode = configuration.getShowOfflineMode();
         if (showOfflineMode == ShowOfflineMode.normal) {
@@ -293,6 +297,10 @@ public class AccountVO extends AbstractHeaderItem<AccountVO.ViewHolder> {
         final View bottomView;
 
         final AccountClickListener listener;
+        private AccountJid statusAccount;
+        private boolean reconnecting;
+        private int dots;
+        private final Runnable reconnectingFrame = this::showReconnectingFrame;
 
         public ViewHolder(View view, FlexibleAdapter adapter, AccountClickListener listener) {
             super(view, adapter, true);
@@ -315,6 +323,44 @@ public class AccountVO extends AbstractHeaderItem<AccountVO.ViewHolder> {
             ivMenu.setOnClickListener(this);
             backgroundView = view.findViewById(R.id.backgroundView);
             bottomView = view.findViewById(R.id.bottomView);
+            itemView.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View view) {
+                    if (reconnecting) showReconnectingFrame();
+                }
+
+                @Override public void onViewDetachedFromWindow(View view) {
+                    tvStatus.removeCallbacks(reconnectingFrame);
+                }
+            });
+        }
+
+        void bindStatus(AccountJid account, String text, boolean reconnecting) {
+            tvStatus.removeCallbacks(reconnectingFrame);
+            statusAccount = account;
+            this.reconnecting = reconnecting;
+            dots = 0;
+            if (reconnecting) showReconnectingFrame();
+            else tvStatus.setText(text);
+        }
+
+        private void showReconnectingFrame() {
+            AccountItem account = AccountManager.getInstance().getAccount(statusAccount);
+            if (account == null || !account.isEnabled()) {
+                reconnecting = false;
+                tvStatus.setText(R.string.account_state_offline);
+                return;
+            }
+            if (account.getConnection().isConnected() && account.getConnection().isAuthenticated()) {
+                reconnecting = false;
+                String status = account.getStatusText().trim();
+                tvStatus.setText(status.isEmpty()
+                        ? tvStatus.getResources().getString(account.getRawStatusMode().getStringID()) : status);
+                return;
+            }
+            dots = dots % 3 + 1;
+            tvStatus.setText(tvStatus.getResources().getString(R.string.ng_account_reconnecting)
+                    + "...".substring(0, dots));
+            if (itemView.isAttachedToWindow()) tvStatus.postDelayed(reconnectingFrame, 450);
         }
 
         @Override

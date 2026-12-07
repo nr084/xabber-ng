@@ -424,7 +424,16 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
                 if (!peer.equals(session.manager.getOwnJid())) active.addAll(session.manager.getDevicesOf(session.manager.getOwnJid()));
                 active.remove(session.manager.getOwnDevice());
                 for (OmemoDevice device : active) {
-                    OmemoFingerprint published=OmemoIdentityResolver.fetch(session.connection,device);
+                    OmemoFingerprint published;
+                    try {
+                        published = OmemoIdentityResolver.fetch(session.connection, device);
+                    } catch (InterruptedException interrupted) {
+                        throw interrupted;
+                    } catch (Exception unavailable) {
+                        throw new IOException(Application.getInstance().getString(
+                                com.xabber.android.R.string.omemo_send_bundle_unavailable, device.getDeviceId()),
+                                unavailable);
+                    }
                     OmemoFingerprint stored=cachedFingerprint(session,device);
                     if(stored!=null && !stored.equals(published)) {
                         session.trust.setTrust(device,stored,TrustState.untrusted);

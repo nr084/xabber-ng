@@ -53,6 +53,10 @@ public class AccountChooseAdapter extends BaseAdapter {
         return accounts.size();
     }
 
+    public int getPosition(AccountJid account) {
+        return accounts.indexOf(account);
+    }
+
     @Override
     public Object getItem(int position) {
         return accounts.get(position);

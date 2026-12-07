@@ -92,11 +92,13 @@ public class ConferenceSelectFragment extends ListFragment implements AdapterVie
 
         view.findViewById(R.id.muc_get_hosted_rooms).setOnClickListener(this);
 
-        accountView.setAdapter(new AccountChooseAdapter(getActivity()));
+        var adapter = new AccountChooseAdapter(getActivity());
+        accountView.setAdapter(adapter);
         accountView.setOnItemSelectedListener(this);
 
-        if (AccountManager.getInstance().getEnabledAccounts().size() == 1) {
-            accountView.setSelection(0);
+        if (savedInstanceState == null) {
+            int position = adapter.getPosition(AccountManager.getInstance().getSelectedAccount());
+            if (position >= 0) accountView.setSelection(position);
         }
 
         nextButton = (Button) view.findViewById(R.id.muc_next);

@@ -89,6 +89,28 @@ public class ContextMenuHelper {
             showContactGroupActions(activity, account, user);
             return true;
         });
+        menu.findItem(R.id.action_rename_contact).setOnMenuItemClickListener(item -> {
+            var roster = RosterManager.getInstance();
+            var contact = roster.getRosterContact(account, user);
+            if (contact == null) return true;
+            var input = new androidx.appcompat.widget.AppCompatEditText(activity);
+            input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                    | android.text.InputType.TYPE_TEXT_VARIATION_PERSON_NAME);
+            input.setSingleLine(true);
+            input.setText(contact.getName());
+            input.setSelectAllOnFocus(true);
+            new androidx.appcompat.app.AlertDialog.Builder(activity)
+                    .setTitle(R.string.ng_rename_contact)
+                    .setView(input)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(android.R.string.ok, (dialog, button) -> {
+                        String name = input.getText().toString();
+                        com.xabber.android.data.Application.getInstance().runInBackgroundUserRequest(
+                                () -> roster.setName(account, user, name));
+                    })
+                    .show();
+            return true;
+        });
 
         menu.findItem(R.id.action_edit_conference).setOnMenuItemClickListener(item -> {
             activity.startActivity(ConferenceAddActivity.createIntent(activity, account, user.getBareUserJid()));
@@ -246,9 +268,10 @@ public class ContextMenuHelper {
     private static void setContactContextMenuItemsVisibilty(AbstractContact abstractContact,
                                                             ContextMenu menu,
                                                             AccountJid account, UserJid user) {
-        menu.findItem(R.id.action_manage_contact_groups).setVisible(
-                !MUCManager.getInstance().hasRoom(account, user)
-                        && RosterManager.getInstance().getRosterContact(account, user) != null);
+        boolean rosterContact = !MUCManager.getInstance().hasRoom(account, user)
+                && RosterManager.getInstance().getRosterContact(account, user) != null;
+        menu.findItem(R.id.action_manage_contact_groups).setVisible(rosterContact);
+        menu.findItem(R.id.action_rename_contact).setVisible(rosterContact);
 
         // all menu items are visible by default
         // it allows to hide items in xml file without touching code

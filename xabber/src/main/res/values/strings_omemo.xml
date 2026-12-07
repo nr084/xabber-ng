@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="omemo_send_bundle_unavailable">Sending paused. Could not check the published keys for legacy OMEMO device %1$d.</string>
     <string name="omemo_title">OMEMO devices</string>
     <string name="omemo_close">Close</string>
     <string name="omemo_explanation">Compare device fingerprints over a trusted channel before verifying them.</string>

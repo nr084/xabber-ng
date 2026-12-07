@@ -387,6 +387,7 @@ public class AccountItem extends ConnectionItem implements Comparable<AccountIte
         this.enabled = enabled;
         if (enabled) connect();
         else disconnect();
+        AccountManager.getInstance().onAccountChanged(getAccount());
     }
 
     /**

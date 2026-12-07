@@ -101,21 +101,12 @@ public class ContactAddFragment extends GroupEditorFragment
 
     private void setUpAccountView(Spinner view) {
         accountView = view;
-        accountView.setAdapter(new AccountChooseAdapter(getActivity()));
+        var adapter = new AccountChooseAdapter(getActivity());
+        accountView.setAdapter(adapter);
         accountView.setOnItemSelectedListener(this);
 
-        AccountJid account = getAccount();
-
-        if (account != null) {
-            for (int position = 0; position < accountView.getCount(); position++) {
-                AccountJid itemAtPosition = (AccountJid) accountView.getItemAtPosition(position);
-                LogManager.i(this, "itemAtPosition " + itemAtPosition + " account " + account);
-                if (account.equals(accountView.getItemAtPosition(position))) {
-                    accountView.setSelection(position);
-                    break;
-                }
-            }
-        }
+        int position = adapter.getPosition(getAccount());
+        if (position >= 0) accountView.setSelection(position);
     }
 
     @Override

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="omemo_send_bundle_unavailable">Отправка приостановлена. Не удалось проверить опубликованные ключи устройства раннего OMEMO %1$d.</string>
     <string name="omemo_title">Устройства OMEMO</string>
     <string name="omemo_close">Закрыть</string>
     <string name="omemo_explanation">Перед подтверждением сверьте отпечатки устройств по доверенному каналу связи.</string>

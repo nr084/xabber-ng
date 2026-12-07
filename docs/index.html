@@ -21,8 +21,8 @@
       <h1 id="ru-title">Xabber вернулся<span>.</span></h1>
       <p>Личные чаты и комнаты на выбранном вами XMPP-сервере. Свободный клиент с открытым исходным кодом.</p>
       <div class="actions">
-        <a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.8.1/xabber-ng-0.8.1-apk.apk">Скачать APK 0.8.1</a>
-        <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.1">Все варианты APK</a>
+        <a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.8.2/xabber-ng-0.8.2-apk.apk">Скачать APK 0.8.2</a>
+        <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.2">Все варианты APK</a>
         <a href="#ru-comparison">Сравнение с классическим Xabber</a>
       </div>
       <small>Android 8.0 и новее</small>
@@ -31,7 +31,7 @@
   </div>
 <div class="section comparison" id="ru-comparison">
     <h2>💡 Что изменилось со времён классического Xabber</h2>
-    <p class="comparison-intro">Ваш XMPP-адрес, сервер и контакты остаются основой общения. Сравнение показывает, что добавилось в Xabber NG 0.8.0 относительно классического Android-клиента Redsolution 2.6.6. <a href="https://github.com/redsolution/xabber-android/tree/e6a435084f1afa7eb2080f8bc0ce378bbf5e5660">Исходники классического Xabber</a>.</p>
+    <p class="comparison-intro">Ваш XMPP-адрес, сервер и контакты остаются основой общения. Сравнение показывает, что добавилось в Xabber NG относительно классического Android-клиента Redsolution 2.6.6. <a href="https://github.com/redsolution/xabber-android/tree/e6a435084f1afa7eb2080f8bc0ce378bbf5e5660">Исходники классического Xabber</a>.</p>
     <nav class="feature-nav" aria-label="Разделы сравнения">
       <a href="#ru-calls"><span aria-hidden="true">📞</span> От переписки к звонку</a>
       <a href="#ru-messages"><span aria-hidden="true">💬</span> Управление перепиской</a>
@@ -46,7 +46,7 @@
         <h3><span aria-hidden="true">📞</span> От переписки к звонку</h3>
         <dl>
           <div class="classic"><dt>Классический Xabber</dt><dd>В классическом клиенте основными способами общения были личные сообщения и комнаты XMPP.</dd></div>
-          <div class="current"><dt>Xabber NG</dt><dd>Коснитесь телефона в личном чате для аудиозвонка или удерживайте кнопку для выбора видео. На полноэкранной панели доступны громкая связь, выбор аудиоустройства, отключение видео и смена камеры.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>Коснитесь телефона в личном чате для аудиозвонка или удерживайте кнопку для выбора видео. На полноэкранной панели доступны громкая связь, выбор аудиоустройства, отключение видео и смена камеры. В правом верхнем углу видно качество связи. Режимы видео — «Авто», «Экономия трафика» и «Высокое» (до 720p при подходящей камере и сети).</dd></div>
         </dl>
         <p class="requirements">Личный вызов требует совместимого клиента Jingle. Групповое приглашение открывает настроенный сервис конференций.</p>
       </article>
@@ -65,7 +65,7 @@
           <div class="current"><dt>Xabber NG</dt><dd>OMEMO 2 и ранний OMEMO позволяют доставлять личный текст на несколько доверенных устройств, в том числе если собеседник сейчас офлайн. В меню строки с замком в чате выберите «Настройки OMEMO», или откройте «Устройства OMEMO» в карточке аккаунта для своих устройств.</dd></div>
         </dl>
         <ul>
-          <li><strong>OMEMO 2</strong> подходит для личного текста и защищённых вложений, если обе стороны поддерживают этот режим. Для личного текста с Monocles Chat 2.3.1 доступен OMEMO2-PQ. Legacy OMEMO подходит для собеседников, которые поддерживают только раннюю версию.</li>
+          <li><strong>OMEMO 2</strong> подходит для личного текста и защищённых вложений, если обе стороны поддерживают этот режим. Для личного текста с совместимыми клиентами, включая Monocles Chat 2.3.1, доступен постквантовый режим OMEMO2-PQ.</li>
           <li><strong>OMEMO</strong> подходит для личного текста с клиентами, которые поддерживают раннюю версию.</li>
           <li><strong>OTR</strong> сохраняет совместимость со старыми клиентами и требует, чтобы собеседник был онлайн.</li>
         </ul>
@@ -99,66 +99,32 @@
         <h3><span aria-hidden="true">👤</span> Аккаунты и контакты</h3>
         <dl>
           <div class="classic"><dt>Классический Xabber</dt><dd>Уже поддерживал несколько аккаунтов, группы контактов и визитные карточки.</dd></div>
-          <div class="current"><dt>Xabber NG</dt><dd>Покажите контакты всех аккаунтов вместе или коснитесь аватара внизу, чтобы оставить один аккаунт. Сменить или убрать свой аватар можно нажатием на него в карточке аккаунта.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>Покажите контакты всех аккаунтов вместе или коснитесь аватара внизу, чтобы оставить один аккаунт. Сменить или убрать свой аватар можно нажатием на него в карточке аккаунта. Контакт можно переименовать из списка. Формы добавления контакта и конференции подставляют выбранный аккаунт.</dd></div>
         </dl>
         <p class="requirements">Для сервера с ручными настройками подключения можно выбрать STARTTLS или прямой TLS. Используйте режим и порт, указанные провайдером.</p>
       </article>
     </div>
-    <p class="comparison-links"><a href="https://github.com/nr084/xabber-ng/blob/main/docs/PROTOCOL.md">Матрица XMPP</a> <a href="https://github.com/nr084/xabber-ng/blob/main/docs/QA_REPORT.md">Проверенные клиенты и ограничения</a> <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.1">Примечания к выпуску</a></p>
-  </div>
-  <div class="section">
-    <h2>✨ Что нового в 0.8.1</h2>
-    <p>🔐 Три вкладки настроек OMEMO объясняют режимы шифрования и сохраняют выбор после обновления. Если список раннего OMEMO недоступен, приложение уточняет причину. Шторка Android показывает текущее состояние подключения.</p>
-    <h3>Что появилось в 0.7.8</h3>
-    <p>🔐 В карточке аккаунта один список «Шифрование личных чатов». Можно сохранить настройки отдельных бесед или потребовать OMEMO 2, OMEMO либо OTR для всего аккаунта.</p>
-    <p>👥 Лёгкий оттенок строки показывает, к какому аккаунту относится контакт. При выборе отдельного аккаунта контакты в группах больше не повторяются среди недавних чатов, а форма добавления подставляет этот аккаунт.</p>
-    <p>📎 Ошибка отправки объясняет, что произошло с вложением, и предлагает повторить отправку. В конференциях автоматический возврат больше не выглядит в истории как ручной вход.</p>
+    <p class="comparison-links"><a href="https://github.com/nr084/xabber-ng/blob/main/docs/PROTOCOL.md">Матрица XMPP</a> <a href="https://github.com/nr084/xabber-ng/blob/main/docs/QA_REPORT.md">Проверенные клиенты и ограничения</a> <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.2">Примечания к выпуску</a></p>
+    <h3>📱 Скриншоты</h3>
     <div class="gallery">
       <figure><a href="assets/account-encryption-0.8.1-ru.png"><img src="assets/account-encryption-0.8.1-ru.png" loading="lazy" alt="Режимы шифрования учётной записи"></a><figcaption>Шифрование учётной записи</figcaption></figure>
     </div>
     <div class="gallery call-gallery">
+      <figure><a href="assets/video-call-quality-0.8.0-ru.png"><img src="assets/video-call-quality-0.8.0-ru.png" loading="lazy" width="1080" height="2400" alt="Видеозвонок с зелёной оценкой связи и кнопкой качества видео"></a></figure>
       <figure><a href="assets/call-0.7.2-audio-ru.png"><img src="assets/call-0.7.2-audio-ru.png" loading="lazy" width="1080" height="2400" alt="Активный аудиозвонок с выбором устройства звука, громкой связью и красной кнопкой завершения"></a><figcaption>Аудиозвонок</figcaption></figure>
       <figure><a href="assets/call-menu-0.7.2-ru.png"><img src="assets/call-menu-0.7.2-ru.png" loading="lazy" alt="Выбор аудио- или видеозвонка долгим нажатием"></a><figcaption>Выбор аудио- или видеозвонка долгим нажатием</figcaption></figure>
     </div>
-    <a href="https://github.com/nr084/xabber-ng/blob/main/docs/ROADMAP.md">Дорожная карта проекта</a>
-  </div>
-  <div class="section" id="ru-next">
-    <!-- Camera input in both call captures: View of lake in forest, mirobo, CC0 1.0.
-         https://commons.wikimedia.org/wiki/File:View_of_lake_in_forest.jpg -->
-    <h2>✨ Что нового в 0.8.0</h2>
-    <div class="release-preview">
-      <div>
-        <h3>🎥 HD-видеозвонки и качество связи</h3>
-        <p>Справа вверху видна оценка связи. Зелёная плашка означает хорошую связь, жёлтая предупреждает о нестабильности, красная показывает слабую связь. В видеозвонке режим своего видео можно сменить прямо на экране разговора.</p>
-        <dl>
-          <dt>Авто</dt><dd>Обычный режим с адаптацией к сети.</dd>
-          <dt>Экономия трафика</dt><dd>Меньше разрешение и частота кадров для медленной сети.</dd>
-          <dt>Высокое</dt><dd>До 720p при подходящей камере и достаточной пропускной способности.</dd>
-        </dl>
-        <p>В разделе «Оповещения → Звонки» можно оставить системную мелодию или выбрать другую для каждого вида входящего звонка. Например, мелодия видеозвонка может отличаться от мелодии аудиозвонка.</p>
-        <h3>🔐 OMEMO2-PQ · Постквантовое шифрование</h3>
-        <p><strong>OMEMO2-PQ</strong> добавляет постквантовую защиту личных текстовых сообщений между совместимыми устройствами. Такой режим помогает защитить переписку, даже если зашифрованные сообщения сохранят сейчас и попытаются расшифровать на квантовом компьютере в будущем. Нажмите на замок в чате, выберите «Проверить поддержку OMEMO2-PQ» и сверьте отпечатки с собеседником по доверенному каналу. После подтверждения в чате появится ярко-зелёный замок OMEMO2-PQ. Синий замок обозначает стандартный OMEMO 2. Свой отпечаток и публикация открытых ключей доступны в карточке аккаунта через «Шифрование сообщений → Настройки OMEMO» на вкладке OMEMO2-PQ. PQ означает Post-Quantum. ML-KEM-1024 участвует в согласовании ключа, а ML-DSA-87 вместе с классической подписью подтверждает подлинность ключей устройства. Двусторонний обмен текстом с Monocles Chat 2.3.1 проверен на подписанном APK 0.8.0.</p>
-        <p>Общий список показывает контакты и конференции по группам или единой лентой. «Все чаты» открывает переписку отдельно. В личном чате можно выбрать обязательный OMEMO или OMEMO 2. В «Настройках OMEMO» видно, какие отпечатки уже проверены и у каких устройств не удалось проверить ключи. Если у собеседника есть только ранний OMEMO, приложение предложит выбрать его для этого чата.</p>
-      </div>
-      <figure><a href="assets/video-call-quality-0.8.0-ru.png"><img src="assets/video-call-quality-0.8.0-ru.png" loading="lazy" width="1080" height="2400" alt="Видеозвонок с зелёной оценкой связи и кнопкой качества видео"></a></figure>
-    </div>
-  </div>
-  <div class="section">
-    <h2>💬 Чаты и контакты</h2>
-    <p>Компактная лента личных чатов, выбор имени отправителя в уведомлениях и отдельные сборки для ARM64, ARMv7, x86 и x86_64. Экран «О программе» показывает установленный вариант APK. При обновлении приложение выбирает тот же вариант.</p>
     <div class="gallery">
       <figure><a href="assets/welcome-0.6-ru.png"><img src="assets/welcome-0.6-ru.png" loading="lazy" alt="Приветствие Xabber NG"></a><figcaption>Первый запуск</figcaption></figure>
       <figure><a href="assets/chat-0.7.6-ru.png"><img src="assets/chat-0.7.6-ru.png" loading="lazy" alt="Личный чат с общим выравниванием сообщений и кнопкой звонка"></a><figcaption>Личный чат</figcaption></figure>
       <figure><a href="assets/transfer-0.7.6-ru.png"><img src="assets/transfer-0.7.6-ru.png" loading="lazy" alt="Выбор способа отправки файлов"></a><figcaption>Выбор способа отправки файлов</figcaption></figure>
-      <figure><a href="assets/omemo-0.7.5-ru.png"><img src="assets/omemo-0.7.5-ru.png" loading="lazy" alt="Устройства OMEMO 2 и OMEMO"></a><figcaption>Устройства OMEMO 2 и OMEMO</figcaption></figure>
-      <figure><a href="assets/contacts-0.7.4-ru.png"><img src="assets/contacts-0.7.4-ru.png" loading="lazy" alt="Контакты по группам"></a><figcaption>Список контактов</figcaption></figure>
       <figure><a href="assets/emoji-0.7.3-ru.png"><img src="assets/emoji-0.7.3-ru.png" loading="lazy" alt="Панель эмодзи"></a><figcaption>Панель эмодзи</figcaption></figure>
     </div>
   </div>
   <div class="crypto"><h2>🔐 Как защитить личную переписку</h2>
 <dl>
 <dt class="pq">OMEMO2-PQ</dt><dd>Выбирайте для постквантовой защиты личных текстовых сообщений, если оба клиента поддерживают этот режим. Перед отправкой сверьте отпечатки устройств.</dd>
-<dt class="modern">OMEMO 2</dt><dd>Выбирайте для нового чата, если оба клиента поддерживают OMEMO 2. Можно написать собеседнику, пока он офлайн, и доставить сообщение на несколько доверенных устройств.</dd>
+<dt class="modern">OMEMO 2</dt><dd>Выбирайте для нового чата, если оба клиента поддерживают OMEMO 2. Этот режим защищает текст и вложения. Можно писать собеседнику, пока он офлайн, и доставлять сообщения на несколько доверенных устройств.</dd>
 <dt class="legacy">OMEMO (ранняя версия)</dt><dd>Подходит для переписки с клиентом, который поддерживает только ранний OMEMO. Доставка офлайн и на несколько устройств доступна. Для обмена оба клиента должны поддерживать этот формат.</dd>
 <dt class="otr">OTR</dt><dd>Подходит для разговора со старым клиентом с поддержкой OTR. Оба устройства должны быть в сети одновременно. При переходе на другое устройство понадобится отдельный сеанс.</dd>
 </dl>
@@ -171,8 +137,8 @@
       <h1 id="en-title">Xabber is back<span>.</span></h1>
       <p>Direct messages and rooms on the XMPP server you choose. Free and open source.</p>
       <div class="actions">
-        <a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.8.1/xabber-ng-0.8.1-apk.apk">Download APK 0.8.1</a>
-        <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.1">All APK variants</a>
+        <a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.8.2/xabber-ng-0.8.2-apk.apk">Download APK 0.8.2</a>
+        <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.2">All APK variants</a>
         <a href="#en-comparison">Compare with classic Xabber</a>
       </div>
       <small>Android 8.0 or later</small>
@@ -181,7 +147,7 @@
   </div>
   <div class="section comparison" id="en-comparison">
     <h2>💡 What changed since classic Xabber</h2>
-    <p class="comparison-intro">Your XMPP address, server and contacts remain at the heart of the app. Here is what Xabber NG 0.8.0 adds to the classic Redsolution 2.6.6 Android client. <a href="https://github.com/redsolution/xabber-android/tree/e6a435084f1afa7eb2080f8bc0ce378bbf5e5660">Classic Xabber source</a>.</p>
+    <p class="comparison-intro">Your XMPP address, server and contacts remain at the heart of the app. Here is what Xabber NG adds to the classic Redsolution 2.6.6 Android client. <a href="https://github.com/redsolution/xabber-android/tree/e6a435084f1afa7eb2080f8bc0ce378bbf5e5660">Classic Xabber source</a>.</p>
     <nav class="feature-nav" aria-label="Comparison topics">
       <a href="#en-calls"><span aria-hidden="true">📞</span> From messaging to a call</a>
       <a href="#en-messages"><span aria-hidden="true">💬</span> More control over messages</a>
@@ -215,7 +181,7 @@
           <div class="current"><dt>Xabber NG</dt><dd>OMEMO 2 and legacy OMEMO can deliver direct messages to multiple trusted devices, including when a contact is offline. Open the lock row menu to find OMEMO settings and compare fingerprints, or open OMEMO devices in your account to manage your own device lists.</dd></div>
         </dl>
         <ul>
-          <li><strong>OMEMO 2</strong> works for direct text and encrypted attachments when both sides support it. Use OMEMO2-PQ for direct text chats with Monocles Chat 2.3.1. Legacy OMEMO is available for contacts that support only the older mode.</li>
+          <li><strong>OMEMO 2</strong> works for direct text and encrypted attachments when both sides support it. Use post-quantum OMEMO2-PQ for direct text with compatible clients such as Monocles Chat 2.3.1.</li>
           <li><strong>OMEMO</strong> works for direct text with clients that support the earlier version.</li>
           <li><strong>OTR</strong> works with older compatible clients when your contact is online.</li>
         </ul>
@@ -254,59 +220,28 @@
         <p class="requirements">When configuring a server manually, you can select STARTTLS or Direct TLS. Use the mode and port specified by your provider.</p>
       </article>
     </div>
-    <p class="comparison-links"><a href="https://github.com/nr084/xabber-ng/blob/main/docs/PROTOCOL.md">XMPP capability matrix</a> <a href="https://github.com/nr084/xabber-ng/blob/main/docs/QA_REPORT.md">Tested clients and limitations</a> <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.1">Release notes</a></p>
-  </div>
-  <div class="section">
-    <h2>✨ New in 0.8.1</h2>
-    <p>🔐 OMEMO settings explain all three modes and keep your tab open when refreshing. The app gives more specific messages for legacy OMEMO device lists. The Android notification shows the current connection status.</p>
-    <h3>Introduced in 0.7.8</h3>
-    <p>🔐 An account’s Private chat encryption menu lets you keep per-chat settings or require OMEMO 2, OMEMO, or OTR across the account.</p>
-    <p>👥 A subtle row tint shows which account a contact belongs to. In the single-account view, contacts already in groups no longer appear again in recent chats, and the add-contact form preselects that account.</p>
-    <p>📎 The upload error explains what went wrong and offers a retry. Automatic room re-entry no longer appears in the chat history as a manual join.</p>
+    <p>Rename a contact from the list. The Add Contact and Join Conference forms preselect the active XMPP account. Video calls show connection quality and offer Auto, Data Saver, or High quality up to 720p.</p>
+    <p class="comparison-links"><a href="https://github.com/nr084/xabber-ng/blob/main/docs/PROTOCOL.md">XMPP capability matrix</a> <a href="https://github.com/nr084/xabber-ng/blob/main/docs/QA_REPORT.md">Tested clients and limitations</a> <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.2">Release notes</a></p>
+    <h3>📱 Screenshots</h3>
     <div class="gallery">
       <figure><a href="assets/account-encryption-0.8.1-en.png"><img src="assets/account-encryption-0.8.1-en.png" loading="lazy" alt="Account encryption options"></a><figcaption>Account encryption</figcaption></figure>
     </div>
     <div class="gallery call-gallery">
+      <figure><a href="assets/video-call-quality-0.8.0-en.png"><img src="assets/video-call-quality-0.8.0-en.png" loading="lazy" width="1080" height="2400" alt="Video call with a green connection indicator and video quality control"></a></figure>
       <figure><a href="assets/call-0.7.2-audio-en.png"><img src="assets/call-0.7.2-audio-en.png" loading="lazy" width="1080" height="2400" alt="Active audio call with audio device selection, speakerphone, and a red hang-up button"></a><figcaption>Audio call</figcaption></figure>
       <figure><a href="assets/call-menu-0.7.2-en.png"><img src="assets/call-menu-0.7.2-en.png" loading="lazy" alt="Long-press menu for audio and video calls"></a><figcaption>Long-press menu for audio and video calls</figcaption></figure>
     </div>
-    <a href="https://github.com/nr084/xabber-ng/blob/main/docs/ROADMAP.md">Project roadmap</a>
-  </div>
-  <div class="section" id="en-next">
-    <h2>✨ New in 0.8.0</h2>
-    <div class="release-preview">
-      <div>
-        <h3>🎥 HD video calls and connection quality</h3>
-        <p>The indicator at the top right shows how the call is doing. Green means a good connection, yellow indicates an unstable connection, and red means a weak connection. During a video call, you can change your outgoing video quality from the call screen.</p>
-        <dl>
-          <dt>Auto</dt><dd>The default mode adapts to the network.</dd>
-          <dt>Data saver</dt><dd>Lower resolution and frame rate for a slow connection.</dd>
-          <dt>High</dt><dd>Up to 720p with a capable camera and sufficient bandwidth.</dd>
-        </dl>
-        <p>Under Notifications → Calls, keep the system ringtone or pick a different one for each type of incoming call. For example, video calls can ring differently from audio calls.</p>
-        <h3>🔐 OMEMO2-PQ · Post-quantum encryption</h3>
-        <p><strong>OMEMO2-PQ</strong> adds post-quantum protection to direct text chats between compatible devices. It helps protect messages that could be recorded today and targeted by a future quantum computer. Tap the lock in a chat, choose “Check OMEMO2-PQ support”, and compare fingerprints with your contact over a trusted channel. Once confirmed, the chat shows a bright green OMEMO2-PQ lock. The blue lock indicates standard OMEMO 2. To view your fingerprint or publish your public keys, open Message encryption → OMEMO settings in the account card and choose the OMEMO2-PQ tab. PQ stands for Post-Quantum. ML-KEM-1024 helps establish the shared key, while ML-DSA-87 works alongside a classical signature to authenticate device keys. Two-way text messaging with Monocles Chat 2.3.1 passed on the signed 0.8.0 APK.</p>
-        <p>The combined list shows contacts and rooms in groups or in one flat list. All chats opens message history separately. A direct chat can require OMEMO or OMEMO 2. OMEMO settings show which fingerprints are verified and which devices have keys that could not be checked. If the contact only supports legacy OMEMO, the app offers to select it for that chat.</p>
-      </div>
-      <figure><a href="assets/video-call-quality-0.8.0-en.png"><img src="assets/video-call-quality-0.8.0-en.png" loading="lazy" width="1080" height="2400" alt="Video call with a green connection indicator and video quality control"></a></figure>
-    </div>
-  </div>
-  <div class="section">
-    <h2>💬 Chats and contacts</h2>
-    <p>A compact layout for direct chats, a choice of sender name format in notifications, and separate builds for ARM64, ARMv7, x86 and x86_64. About shows the installed APK variant. Updates keep the same variant.</p>
     <div class="gallery">
       <figure><a href="assets/welcome-0.6-en.png"><img src="assets/welcome-0.6-en.png" loading="lazy" alt="Xabber NG welcome screen"></a><figcaption>First launch</figcaption></figure>
       <figure><a href="assets/chat-0.7.6-en.png"><img src="assets/chat-0.7.6-en.png" loading="lazy" alt="Direct chat with left-aligned messages and a call button"></a><figcaption>Direct chat</figcaption></figure>
       <figure><a href="assets/transfer-0.7.6-en.png"><img src="assets/transfer-0.7.6-en.png" loading="lazy" alt="File transfer settings"></a><figcaption>File transfer settings</figcaption></figure>
-      <figure><a href="assets/omemo-0.7.5-en.png"><img src="assets/omemo-0.7.5-en.png" loading="lazy" alt="OMEMO 2 and OMEMO devices"></a><figcaption>OMEMO 2 and OMEMO devices</figcaption></figure>
-      <figure><a href="assets/contacts-0.7.4-en.png"><img src="assets/contacts-0.7.4-en.png" loading="lazy" alt="Contacts arranged in groups"></a><figcaption>Contact list</figcaption></figure>
       <figure><a href="assets/emoji-0.7.3-en.png"><img src="assets/emoji-0.7.3-en.png" loading="lazy" alt="Emoji picker"></a><figcaption>Emoji picker</figcaption></figure>
     </div>
   </div>
   <div class="crypto"><h2>🔐 Choosing encryption for a private chat</h2>
 <dl>
 <dt class="pq">OMEMO2-PQ</dt><dd>Choose this for post-quantum protection of direct text messages when both clients support it. Compare device fingerprints before sending messages.</dd>
-<dt class="modern">OMEMO 2</dt><dd>Choose this for a new conversation when both clients support OMEMO 2. You can message someone while they are offline and reach several trusted devices.</dd>
+<dt class="modern">OMEMO 2</dt><dd>Choose this for a new conversation when both clients support OMEMO 2. It protects both text and attachments. You can message someone while they are offline and reach several trusted devices.</dd>
 <dt class="legacy">OMEMO (legacy)</dt><dd>Use this with a client that supports only the earlier OMEMO format. It supports offline delivery and multiple devices. Both clients need to support this format.</dd>
 <dt class="otr">OTR</dt><dd>Use this for a live conversation with an older OTR client. Both devices must be online at the same time. Switching devices requires a separate session.</dd>
 </dl>
