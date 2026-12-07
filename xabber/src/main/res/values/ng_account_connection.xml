@@ -1,0 +1,6 @@
+<resources>
+    <string name="ng_account_connect_now">Connect</string>
+    <string name="ng_account_disconnect_now">Disconnect</string>
+    <string name="ng_account_retry_wait">Waiting to retry</string>
+    <string name="ng_account_reconnecting">Reconnecting…</string>
+</resources>

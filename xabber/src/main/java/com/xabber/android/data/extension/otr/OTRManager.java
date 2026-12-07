@@ -192,7 +192,8 @@ public class OTRManager implements OtrEngineHost, OtrEngineListener,
     }
 
     public void startSession(AccountJid account, UserJid user) throws NetworkException {
-        if (OmemoSessions.getInstance().isRequired(account, user)) return;
+        if (SettingsManager.securityOtrMode(account) == SecurityOtrMode.disabled
+                || OmemoSessions.getInstance().isRequired(account, user)) return;
         LogManager.i(this, "Starting session for " + user);
         try {
             getLocalKeyPair(account.toString());
@@ -203,19 +204,38 @@ public class OTRManager implements OtrEngineHost, OtrEngineListener,
         LogManager.i(this, "Started session for " + user);
     }
 
-    public void refreshSession(AccountJid account, UserJid user) throws NetworkException {
-        if (OmemoSessions.getInstance().isRequired(account, user)) return;
-        refreshSession(account.toString(), user.toString());
+    public void startSessionOnResource(AccountJid account, UserJid user,
+                                       org.jxmpp.jid.parts.Resourcepart resource, boolean restart)
+            throws NetworkException {
+        if (SettingsManager.securityOtrMode(account) == SecurityOtrMode.disabled
+                || OmemoSessions.getInstance().isRequired(account, user)) return;
+        if (!(getChat(account.toString(), user.toString()) instanceof RegularChat chat)) return;
+        if (restart || !java.util.Objects.equals(resource, chat.getOTRresource())
+                || finished.get(account.toString(), user.toString()) != null) {
+            resetSession(account.toString(), user.toString(), chat, resource);
+        }
+        startSession(account, user);
     }
 
     private void refreshSession(String account, String user) throws NetworkException {
-        LogManager.i(this, "Refreshing session for " + user);
+        if (!(getChat(account, user) instanceof RegularChat chat)) return;
+        resetSession(account, user, chat, chat.getOTRresource());
         try {
-            getOrCreateSession(account, user).refreshSession();
+            getOrCreateSession(account, user).startSession();
         } catch (OtrException e) {
             throw new NetworkException(R.string.OTR_ERROR, e);
         }
-        LogManager.i(this, "Refreshed session for " + user);
+    }
+
+    private void resetSession(String account, String user, RegularChat chat,
+                              org.jxmpp.jid.parts.Resourcepart nextResource) throws NetworkException {
+        // The disconnect belongs to the old resource. Ending the session also clears its routing pin.
+        if (getSession(account, user) != null || finished.get(account, user) != null) {
+            endSession(account, user);
+        }
+        // A pending plaintext handshake can end without a status callback.
+        sessions.remove(account, user);
+        chat.setOTRresource(nextResource);
     }
 
     private void endSession(String account, String user) throws NetworkException {
@@ -224,6 +244,11 @@ public class OTRManager implements OtrEngineHost, OtrEngineListener,
             getOrCreateSession(account, user).endSession();
         } catch (OtrException e) {
             throw new NetworkException(R.string.OTR_ERROR, e);
+        }
+        if (finished.get(account, user) != null) {
+            finished.remove(account, user);
+            if (getChat(account, user) instanceof RegularChat chat) chat.setOTRresource(null);
+            newAction(account, user, null, ChatAction.otr_plain);
         }
         AbstractChat abstractChat = getChat(account, user);
         if (abstractChat != null) {

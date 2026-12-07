@@ -626,10 +626,10 @@ public class NextMamManager implements OnRosterReceivedListener, OnPacketListene
             return null;
         }
 
-        Message message = OmemoSessions.getInstance().decryptArchived(account, (Message) forwarded.getForwardedStanza());
-        if (message == null) return null;
-
         DelayInformation delayInformation = forwarded.getDelayInformation();
+        Message message = OmemoSessions.getInstance().decryptArchived(account, (Message) forwarded.getForwardedStanza(),
+                delayInformation == null ? null : delayInformation.getStamp().toInstant());
+        if (message == null) return null;
 
         DelayInformation messageDelay = DelayInformation.from(message);
 

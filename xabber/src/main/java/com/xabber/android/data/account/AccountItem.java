@@ -383,13 +383,10 @@ public class AccountItem extends ConnectionItem implements Comparable<AccountIte
     }
 
     void setEnabled(boolean enabled) {
-        if (!this.enabled && enabled) {
-            connect();
-        } else if (this.enabled && !enabled) {
-            disconnect();
-        }
-
+        if (this.enabled == enabled) return;
         this.enabled = enabled;
+        if (enabled) connect();
+        else disconnect();
     }
 
     /**

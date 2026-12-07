@@ -210,14 +210,50 @@ public class HttpFileUploadManager implements OnLoadListener, OnAccountRemovedLi
                 .show();
     }
 
+    public void uploadReply(AccountJid account, UserJid user, List<String> paths, List<Uri> uris,
+                            Context context, com.xabber.android.data.message.AttachmentReply reply, Runnable started) {
+        int count = paths != null ? paths.size() : uris == null ? 0 : uris.size();
+        if (count != 1) {
+            android.widget.Toast.makeText(context, R.string.ng_reply_attach_one, android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (!isFileUploadSupported(account)) {
+            android.widget.Toast.makeText(context, R.string.ng_upload_no_service, android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        String mode = android.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                .getString("file_transfer_method", "provider");
+        Runnable upload = () -> {
+            if (startProviderUpload(account, user, paths, uris, null, context, false, reply)) started.run();
+        };
+        if ("provider".equals(mode)) {
+            upload.run();
+        } else if ("ask".equals(mode) || "direct".equals(mode)) {
+            new androidx.appcompat.app.AlertDialog.Builder(context)
+                    .setTitle(R.string.ng_transfer_method)
+                    .setMessage(R.string.ng_reply_attach_provider)
+                    .setPositiveButton(R.string.ng_transfer_provider, (dialog, button) -> upload.run())
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+        } else {
+            android.widget.Toast.makeText(context, R.string.ng_transfer_disabled, android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void startProviderUpload(AccountJid account, UserJid user, List<String> filePaths,
                                      List<Uri> fileUris, String existMessageId, Context context, boolean protectedUpload) {
+        startProviderUpload(account, user, filePaths, fileUris, existMessageId, context, protectedUpload, null);
+    }
+
+    private boolean startProviderUpload(AccountJid account, UserJid user, List<String> filePaths,
+                                        List<Uri> fileUris, String existMessageId, Context context,
+                                        boolean protectedUpload, com.xabber.android.data.message.AttachmentReply reply) {
         final long policyEpoch = UploadService.policyEpoch(account,user);
         protectedUpload |= OmemoSessions.getInstance().isRequired(account,user);
         if (isUploading) {
             progressSubscribe.onNext(new ProgressData(0, 0, context.getString(com.xabber.android.R.string.ng_upload_busy),
                     false, null));
-            return;
+            return false;
         }
 
         isUploading = true;
@@ -227,7 +263,7 @@ public class HttpFileUploadManager implements OnLoadListener, OnAccountRemovedLi
             progressSubscribe.onNext(new ProgressData(0, 0,
                     context.getString(com.xabber.android.R.string.ng_upload_no_service), false, null));
             isUploading = false;
-            return;
+            return false;
         }
 
         Intent intent = new Intent(context, UploadService.class);
@@ -240,12 +276,19 @@ public class HttpFileUploadManager implements OnLoadListener, OnAccountRemovedLi
         intent.putExtra(UploadService.KEY_UPLOAD_SERVER_URL, (CharSequence) uploadServerUrl);
         intent.putExtra(UploadService.KEY_MESSAGE_ID, existMessageId);
         intent.putExtra(UploadService.KEY_POLICY_EPOCH, policyEpoch);
+        if (reply != null) {
+            intent.putExtra(UploadService.KEY_REPLY_ID, reply.id());
+            intent.putExtra(UploadService.KEY_REPLY_TO, reply.to());
+            intent.putExtra(UploadService.KEY_REPLY_CAPTION, reply.caption());
+        }
 
         if (!com.xabber.android.utils.Utils.startForegroundServiceSafely(context, intent)) {
             isUploading = false;
             progressSubscribe.onNext(new ProgressData(0, 0,
                     context.getString(com.xabber.android.R.string.ng_upload_foreground), false, existMessageId));
+            return false;
         }
+        return true;
     }
 
     public void cancelUpload(Context context) {

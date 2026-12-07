@@ -3,7 +3,12 @@
 
     <item android:id="@+id/action_recent_chats"
         android:orderInCategory="10"
-        android:title="@string/recent_chats"
+        android:title="@string/category_title_contacts"
+        />
+
+    <item android:id="@+id/action_all_chats"
+        android:orderInCategory="15"
+        android:title="@string/all_chats"
         />
 
     <item android:id="@+id/action_unread_chats"

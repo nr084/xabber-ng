@@ -32,6 +32,7 @@ import com.xabber.android.data.entity.UserJid;
 import com.xabber.android.data.extension.httpfileupload.HttpFileUploadManager;
 import com.xabber.android.data.extension.references.ReferencesManager;
 import com.xabber.android.data.message.AbstractChat;
+import com.xabber.android.data.message.NotificationState;
 import com.xabber.android.data.message.ChatAction;
 import com.xabber.android.data.message.ForwardManager;
 import com.xabber.android.data.message.NewIncomingMessageEvent;
@@ -191,6 +192,11 @@ public class RoomChat extends AbstractChat {
         return createMessageItem(nickname, text, null, null, null, false,
                 false, false, false, UUID.randomUUID().toString(), null,
         null, null, account.getFullJid().toString(), null, true);
+    }
+
+    public void setRoomNotificationsEnabled(boolean enabled) {
+        setNotificationState(new NotificationState(enabled ? NotificationState.NotificationMode.enabled
+                : NotificationState.NotificationMode.disabled, 0), true);
     }
 
     @Override

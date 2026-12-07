@@ -53,4 +53,11 @@
     <string name="omemo_legacy_current_device">OMEMO · Это устройство · %1$d</string>
     <string name="omemo_device_id">Устройство %1$d</string>
     <string name="omemo_device_section_count">%1$s (%2$d)</string>
+    <string name="omemo_no_modern_peer">Собеседник не опубликовал устройства OMEMO 2.</string>
+    <string name="omemo_device_summary">Проверено: %1$d · Нужно проверить: %2$d · Заблокировано: %3$d</string>
+    <string name="omemo_last_check">Последняя проверка в %1$s</string>
+    <string name="omemo_legacy_account_hint">Для этой учётной записи требуется OMEMO 2. Изменить требование можно в настройках её шифрования.</string>
+    <string name="omemo_choose_legacy">Использовать OMEMO в этом чате</string>
+    <string name="omemo_choose_legacy_confirm">Для этого чата будет требоваться ранний OMEMO. Сверьте отпечатки устройств на вкладке OMEMO.</string>
+    <string name="omemo_bundle_unavailable">Не удалось проверить опубликованные ключи этого устройства. Обновите список, чтобы повторить проверку.</string>
 </resources>

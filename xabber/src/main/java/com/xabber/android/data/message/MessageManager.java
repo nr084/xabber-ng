@@ -313,9 +313,7 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
     }
 
     public String createFileMessage(AccountJid account, UserJid user, List<File> files, boolean protectedUpload) {
-        AbstractChat chat = getOrCreateChat(account, user);
-        chat.openChat();
-        return chat.newFileMessage(files, null, protectedUpload);
+        return createFileMessage(account, user, files, null, protectedUpload, null);
     }
 
     public String createFileMessageFromUris(AccountJid account, UserJid user, List<Uri> uris) {
@@ -323,9 +321,14 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
     }
 
     public String createFileMessageFromUris(AccountJid account, UserJid user, List<Uri> uris, boolean protectedUpload) {
+        return createFileMessage(account, user, null, uris, protectedUpload, null);
+    }
+
+    public String createFileMessage(AccountJid account, UserJid user, List<File> files, List<Uri> uris,
+                                    boolean protectedUpload, AttachmentReply reply) {
         AbstractChat chat = getOrCreateChat(account, user);
         chat.openChat();
-        return chat.newFileMessage(null, uris, protectedUpload);
+        return chat.newFileMessage(files, uris, protectedUpload, reply);
     }
 
     public void updateFileMessage(AccountJid account, UserJid user, final String messageId,
@@ -361,7 +364,7 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
                         attachment.setFileUrl(urls.get(attachment.getFilePath()));
                     }
 
-                    messageItem.setText("");
+                    if (messageItem.getReplyId() == null) messageItem.setText("");
                     messageItem.setSent(false);
                     messageItem.setInProgress(false);
                     messageItem.setError(false);

@@ -70,4 +70,36 @@ public class Omemo2StateTest {
             first.getWritableDatabase().delete("state", "account=?", new String[]{account.toString()});
         }
     }
+    @Test public void monoclesPinSurvivesReopeningAndIsAccountScoped() throws Exception {
+        Context target = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        com.xabber.android.data.database.RealmManager.getInstance().getNewBackgroundRealm().close();
+        java.io.File dir = new java.io.File(target.getCacheDir(), UUID.randomUUID().toString());
+        assertTrue(dir.mkdir());
+        Context isolated = new android.content.ContextWrapper(target) {
+            @Override public java.io.File getNoBackupFilesDir() { return dir; }
+        };
+        BareJid account = JidCreate.bareFrom("first@example.test");
+        BareJid other = JidCreate.bareFrom("second@example.test");
+        BareJid peer = JidCreate.bareFrom("peer@example.test");
+        byte[] replacement = new byte[2592];
+        replacement[0] = 1;
+        var original = new MonoclesPqBundle.VerifiedIdentity(new byte[32], new byte[2592]);
+        var changed = new MonoclesPqBundle.VerifiedIdentity(new byte[32], replacement);
+        try {
+            new EncryptedOmemoStore(isolated).pinMonoclesDevice(account, peer, 42, original);
+            var reopened = new EncryptedOmemoStore(isolated);
+            assertTrue(reopened.hasMonoclesDevicePin(account, peer, 42, original));
+            assertFalse(reopened.hasMonoclesDevicePin(account, peer, 42, changed));
+            assertFalse(reopened.hasMonoclesDevicePin(account, peer, 43, original));
+            reopened.pinMonoclesDevice(other, peer, 42, changed);
+            assertTrue(reopened.hasMonoclesDevicePin(other, peer, 42, changed));
+            assertTrue(reopened.hasMonoclesDevicePin(account, peer, 42, original));
+            reopened.pinMonoclesDevice(account, peer, 42, changed);
+            assertFalse(reopened.hasMonoclesDevicePin(account, peer, 42, original));
+            assertTrue(reopened.hasMonoclesDevicePin(account, peer, 42, changed));
+        } finally {
+            new EncryptedOmemoStore(isolated).wipe();
+            assertTrue(dir.delete());
+        }
+    }
 }

@@ -128,6 +128,8 @@
     <string name="ng_reply_original">Go to original message</string>
     <string name="ng_reply_action">Reply</string>
     <string name="ng_reply_encrypted">Encrypted replies are not available yet.</string>
+    <string name="ng_reply_attach_one">Choose one attachment for this reply.</string>
+    <string name="ng_reply_attach_provider">Upload the attachment through your XMPP provider to send it with the linked reply?</string>
     <string name="ng_reactions">Reactions</string>
     <string name="ng_reaction_failed">Could not send reactions</string>
     <string name="ng_peer_audio">Device supports audio calls</string>
@@ -137,6 +139,9 @@
     <string name="ng_retry_launch">Open Xabber</string>
     <string name="ng_auto_theme">Auto (system theme)</string>
     <string name="ng_call_channel">Calls</string>
+    <string name="ng_audio_call_ringtone">Audio call ringtone</string>
+    <string name="ng_video_call_ringtone">Video call ringtone</string>
+    <string name="ng_system_call_ringtone">System ringtone</string>
     <string name="ng_incoming_video">Incoming video call</string>
     <string name="ng_incoming_audio">Incoming audio call</string>
     <string name="ng_call_decline">Decline</string>
@@ -260,10 +265,12 @@
     <string-array name="ng_account_encryption_labels">
         <item>Use each chat’s settings</item>
         <item>Use each chat’s settings, with OTR disabled</item>
+        <item>Require OMEMO2-PQ</item>
         <item>Require OMEMO 2</item>
         <item>Require OMEMO</item>
         <item>Require OTR</item>
         <item>Use each chat’s settings, with automatic OTR (compatibility)</item>
+        <item>Disabled</item>
     </string-array>
     <string name="ng_account_tls_direct">Direct TLS</string>
     <string name="ng_account_tls_direct_summary">Start TLS before opening the XMPP stream (usually port 5223 on Kerio Connect)</string>

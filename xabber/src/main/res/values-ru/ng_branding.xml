@@ -67,6 +67,8 @@
     <string name="ng_reply_original">Перейти к исходному сообщению</string>
     <string name="ng_reply_action">Ответить</string>
     <string name="ng_reply_encrypted">Ответы с шифрованием пока недоступны.</string>
+    <string name="ng_reply_attach_one">Выберите одно вложение для ответа.</string>
+    <string name="ng_reply_attach_provider">Загрузить вложение через XMPP-провайдера и отправить его вместе со связанным ответом?</string>
     <string name="ng_reactions">Реакции</string>
     <string name="ng_reaction_failed">Не удалось отправить реакции</string>
     <string name="ng_peer_audio">Устройство поддерживает аудиозвонки</string>
@@ -76,6 +78,9 @@
     <string name="ng_retry_launch">Открыть Xabber</string>
     <string name="ng_auto_theme">Авто (как в системе)</string>
     <string name="ng_call_channel">Звонки</string>
+    <string name="ng_audio_call_ringtone">Мелодия аудиозвонка</string>
+    <string name="ng_video_call_ringtone">Мелодия видеозвонка</string>
+    <string name="ng_system_call_ringtone">Системная мелодия</string>
     <string name="ng_incoming_video">Входящий видеозвонок</string>
     <string name="ng_incoming_audio">Входящий аудиозвонок</string>
     <string name="ng_call_decline">Отклонить</string>
@@ -192,14 +197,19 @@
     <string name="ng_attach_voice">Голос</string>
     <string name="ng_error_xmpp_stream">Не удалось открыть соединение XMPP. Проверьте адрес сервера, порт и режим TLS.</string>
     <string name="ng_account_encryption_policy">Шифрование личных чатов</string>
+    <string name="ng_chat_omemo_policy">Требовать шифрование в этом чате</string>
+    <string name="ng_require_omemo">Требовать OMEMO</string>
+    <string name="ng_require_omemo2">Требовать OMEMO 2</string>
     <string name="ng_account_encryption_changed">Сообщение нельзя отправить с выбранной политикой шифрования аккаунта. Проверьте настройки шифрования чата.</string>
     <string-array name="ng_account_encryption_labels">
         <item>По настройкам каждого чата</item>
         <item>По настройкам чата, без OTR</item>
+        <item>Требовать OMEMO2-PQ</item>
         <item>Требовать OMEMO 2</item>
         <item>Требовать OMEMO</item>
         <item>Требовать OTR</item>
         <item>По настройкам чата, OTR автоматически (совместимость)</item>
+        <item>Отключено</item>
     </string-array>
     <string name="ng_account_tls_direct">Прямой TLS</string>
     <string name="ng_account_tls_direct_summary">Установить TLS до начала обмена XMPP (обычно порт 5223 у Kerio Connect)</string>

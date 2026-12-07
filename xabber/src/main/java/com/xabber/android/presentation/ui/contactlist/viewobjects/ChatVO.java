@@ -15,7 +15,6 @@ import com.xabber.android.data.entity.AccountJid;
 import com.xabber.android.data.entity.UserJid;
 import com.xabber.android.data.message.NotificationState;
 import com.xabber.android.data.roster.AbstractContact;
-import com.xabber.android.ui.color.ColorManager;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -92,8 +91,9 @@ public class ChatVO extends ExtContactVO {
         viewHolder.tvActionLeft.setCompoundDrawablesWithIntrinsicBounds(drawable, null, null, null);
 
         /** set up BACKGROUND for ARCHIVED CHAT*/
-        viewHolder.foregroundView.setBackgroundColor(archived ? ColorManager.getInstance().getArchivedContactBackgroundColor()
-                : withAccountTint(ColorManager.getInstance().getContactBackground()));
+        viewHolder.foregroundView.setBackgroundColor(archived
+                ? getRowBackground(context, R.attr.contact_list_contact_archived_background)
+                : withAccountTint(getRowBackground(context, R.attr.contact_list_contact_background)));
 
         /** set up BACKGROUND for CURRENT CHAT */
         if (currentChatListener != null && currentChatListener.isCurrentChat(getAccountJid().toString(),

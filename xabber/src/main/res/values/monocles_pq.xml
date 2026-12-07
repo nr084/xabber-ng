@@ -1,0 +1,19 @@
+<resources>
+    <color name="ng_security_pq">#008137</color>
+    <color name="ng_security_pq_dark">#55F66B</color>
+    <color name="ng_security_omemo2">#0064D8</color>
+    <color name="ng_security_omemo2_dark">#55ACFF</color>
+    <string name="ng_monocles_pq">OMEMO2-PQ</string>
+    <string name="ng_monocles_composer_detail">Post-quantum encryption for compatible devices in this chat.</string>
+    <string name="ng_monocles_check">Check OMEMO2-PQ support</string>
+    <string name="ng_monocles_verify">Compare these device fingerprints with your contact over a trusted channel. Confirm only if every fingerprint matches.</string>
+    <string name="ng_monocles_enable">Confirm and enable</string>
+    <string name="ng_monocles_unavailable">OMEMO2-PQ is unavailable or the device verification could not be completed.</string>
+    <string name="ng_monocles_own">This device (%1$d)</string>
+    <string name="ng_monocles_contact_devices">Contact devices</string>
+    <string name="ng_monocles_copy_own">Copy my fingerprint</string>
+    <string name="ng_monocles_publish_detail">This contact has not published compatible devices. You can publish this device’s public OMEMO2-PQ keys so the contact can find it. This does not change chat encryption.</string>
+    <string name="ng_monocles_publish">Publish my device</string>
+    <string name="ng_monocles_published">Device published. Ask the contact to publish their device, then check again.</string>
+    <string name="ng_monocles_account_summary">View and publish this device’s public keys. Enable post-quantum encryption in each compatible chat after comparing fingerprints.</string>
+</resources>

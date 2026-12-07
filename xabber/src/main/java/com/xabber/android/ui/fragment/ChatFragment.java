@@ -199,7 +199,6 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
     private List<HashMap<String, String>> menuItems = null;
 
-    private int checkedResource; // use only for alert dialog
 
     private Intent notifyIntent;
 
@@ -408,6 +407,10 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     private void openAttachmentPicker() {
+        if (pendingReplyId != null && !allowsPlainReactions()) {
+            Toast.makeText(requireContext(), R.string.ng_reply_encrypted, Toast.LENGTH_LONG).show();
+            return;
+        }
         if (!requiresOmemo()) {
             onAttachButtonPressed();
             return;
@@ -666,6 +669,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         setForwardIds(new ArrayList<>(java.util.Collections.singletonList(message.getUniqueId())));
         pendingReplyId = reference[0];
         pendingReplyTo = reference[1];
+        setUpInputViewButtons();
         inputView.requestFocus();
     }
 
@@ -680,7 +684,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     public void setChat(AccountJid accountJid, UserJid userJid) {
-        if (!java.util.Objects.equals(account, accountJid) || !java.util.Objects.equals(user, userJid)) {
+        boolean changed = !java.util.Objects.equals(account, accountJid) || !java.util.Objects.equals(user, userJid);
+        if (changed) {
             finishEditing();
             hideEmojiPanel();
         }
@@ -701,6 +706,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
         restoreInputState();
 
+        if (changed) refreshComposerProtocol();
         updateContact();
     }
 
@@ -716,9 +722,23 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         super.onResume();
 
         LogManager.i(this, "onResume");
+        refreshComposerProtocol();
+        updateContact();
+        restoreInputState();
+        restoreScrollState(((ChatActivity)getActivity()).needScrollToUnread());
+
+        showHideNotifyIfNeed();
+
+        showJoinButtonIfNeed();
+
+        Application.getInstance().addUIListener(OnAccountChangedListener.class, this);
+    }
+
+    private void refreshComposerProtocol() {
         modernComposerProtocol = null;
         final int request = ++protocolLookup;
-        if (requiresOmemo()) {
+        if (requiresOmemo() && OmemoSessions.getInstance().outgoingProtocol(account, user)
+                == SettingsManager.RequiredChatEncryption.chat) {
             AccountJid owner = account;
             UserJid peer = user;
             Application.getInstance().runInBackground(() -> {
@@ -737,15 +757,6 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             });
         }
 
-        updateContact();
-        restoreInputState();
-        restoreScrollState(((ChatActivity)getActivity()).needScrollToUnread());
-
-        showHideNotifyIfNeed();
-
-        showJoinButtonIfNeed();
-
-        Application.getInstance().addUIListener(OnAccountChangedListener.class, this);
     }
 
     @Override
@@ -917,7 +928,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onEvent(OmemoPolicyChangedEvent event) {
-        if (event.account.equals(account) && event.user.getBareJid().equals(user.getBareJid())) {
+        if (event.account.equals(account) && user != null && event.user.getBareJid().equals(user.getBareJid())) {
+            refreshComposerProtocol();
             updateContact();
         }
     }
@@ -953,21 +965,29 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         boolean activeOtr = securityLevel == SecurityLevel.encrypted || securityLevel == SecurityLevel.verified;
         if (supportsOmemo(getChat())) {
             boolean required = requiresOmemo();
-            MenuItem policy = menu.add(Menu.NONE, Menu.NONE, 0,
-                    required ? R.string.omemo_policy_on : R.string.omemo_policy_off);
-            policy.setVisible(!activeOtr && SettingsManager.requiredChatEncryption(account)
-                    == SettingsManager.RequiredChatEncryption.chat);
-            policy.setEnabled(required || !OTRManager.getInstance().blocksOmemo(account, user));
+            var requirement = OmemoSessions.getInstance().chatRequirement(account, user);
+            int policyLabel = switch (requirement) {
+                case OMEMO -> R.string.ng_require_omemo;
+                case OMEMO_2 -> R.string.ng_require_omemo2;
+                case MONOCLES_PQ -> R.string.ng_monocles_pq;
+                default -> required ? R.string.omemo_policy_on : R.string.omemo_policy_off;
+            };
+            boolean showPolicy = !activeOtr && SettingsManager.requiredChatEncryption(account)
+                    == SettingsManager.RequiredChatEncryption.chat;
+            boolean canChangePolicy = required || !OTRManager.getInstance().blocksOmemo(account, user);
+            if ((showPolicy && canChangePolicy) || SettingsManager.requiredChatEncryption(account)
+                    == SettingsManager.RequiredChatEncryption.monocles_pq) {
+                menu.add(Menu.NONE, Menu.NONE, 0, R.string.ng_monocles_check)
+                        .setOnMenuItemClickListener(item -> {
+                            checkMonoclesDevices();
+                            return true;
+                        });
+            }
+            MenuItem policy = menu.add(Menu.NONE, Menu.NONE, 0, policyLabel);
+            policy.setVisible(showPolicy);
+            policy.setEnabled(canChangePolicy);
             policy.setOnMenuItemClickListener(item -> {
-                if (requiresOmemo()) {
-                    new AlertDialog.Builder(requireContext())
-                            .setTitle(R.string.omemo_disable_title)
-                            .setMessage(R.string.omemo_disable_warning)
-                            .setPositiveButton(R.string.omemo_disable, (dialog, button) -> saveOmemoPolicy(false))
-                            .setNegativeButton(android.R.string.cancel, null).show();
-                } else {
-                    saveOmemoPolicy(true);
-                }
+                showOmemoModeDialog(requirement);
                 return true;
             });
             menu.add(Menu.NONE, R.id.action_omemo_devices, 0, R.string.ng_composer_open_devices);
@@ -977,7 +997,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 && SettingsManager.securityOtrMode(account) != SettingsManager.SecurityOtrMode.disabled;
         menu.findItem(R.id.action_start_encryption).setVisible(!activeOtr && canStartOtr);
         menu.findItem(R.id.action_restart_encryption).setVisible(activeOtr && canStartOtr);
-        menu.findItem(R.id.action_stop_encryption).setVisible(activeOtr);
+        menu.findItem(R.id.action_stop_encryption).setVisible(activeOtr
+                || securityLevel == SecurityLevel.finished);
         menu.findItem(R.id.action_verify_with_fingerprint).setVisible(activeOtr);
         menu.findItem(R.id.action_verify_with_question).setVisible(activeOtr);
         menu.findItem(R.id.action_verify_with_shared_secret).setVisible(activeOtr);
@@ -985,15 +1006,130 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         if (menu.hasVisibleItems()) popup.show();
     }
 
-    private void saveOmemoPolicy(boolean enabled) {
+    private void showOmemoModeDialog(OmemoSessions.ChatRequirement current) {
+        var options = new OmemoSessions.ChatRequirement[]{
+                OmemoSessions.ChatRequirement.MONOCLES_PQ, OmemoSessions.ChatRequirement.OMEMO_2,
+                OmemoSessions.ChatRequirement.OMEMO,
+                OmemoSessions.ChatRequirement.OFF};
+        CharSequence[] labels = {getText(R.string.ng_monocles_pq), getText(R.string.ng_require_omemo2),
+                getText(R.string.ng_require_omemo),
+                getText(R.string.omemo_disable)};
+        int selected = java.util.Arrays.asList(options).indexOf(
+                current == OmemoSessions.ChatRequirement.DEFAULT ? OmemoSessions.ChatRequirement.OFF : current);
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.ng_chat_omemo_policy)
+                .setSingleChoiceItems(labels, selected, (dialog, position) -> {
+                    dialog.dismiss();
+                    var choice = options[position];
+                    if (choice == OmemoSessions.ChatRequirement.MONOCLES_PQ) {
+                        checkMonoclesDevices();
+                        return;
+                    }
+                    if (choice == current) return;
+                    if (choice == OmemoSessions.ChatRequirement.OFF && requiresOmemo()) {
+                        new AlertDialog.Builder(requireContext())
+                                .setTitle(R.string.omemo_disable_title)
+                                .setMessage(R.string.omemo_disable_warning)
+                                .setPositiveButton(R.string.omemo_disable, (confirm, button) -> saveOmemoPolicy(choice))
+                                .setNegativeButton(android.R.string.cancel, null).show();
+                    } else {
+                        saveOmemoPolicy(choice);
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void checkMonoclesDevices() {
+        AccountJid selectedAccount = account;
+        UserJid selectedUser = user;
+        Application app = Application.getInstance();
+        app.runInBackgroundUserRequest(() -> {
+            try {
+                var sessions = OmemoSessions.getInstance();
+                var devices = sessions.monoclesFingerprints(selectedAccount, selectedUser);
+                if (devices.isEmpty()) {
+                    app.runOnUiThread(() -> showMonoclesPublication(selectedAccount, selectedUser));
+                    return;
+                }
+                var local = sessions.localMonoclesFingerprint(selectedAccount);
+                app.runOnUiThread(() -> {
+                    if (!isAdded() || !selectedAccount.equals(account) || !selectedUser.equals(user)) return;
+                    StringBuilder prompt = new StringBuilder(getString(R.string.ng_monocles_verify))
+                            .append("\n\n").append(getString(R.string.ng_monocles_own, local.device())).append('\n')
+                            .append(local.fingerprint().replaceAll("(.{8})(?!$)", "$1 "))
+                            .append("\n\n").append(getString(R.string.ng_monocles_contact_devices));
+                    for (var device : devices) {
+                        prompt.append("\n\n").append(device.device()).append('\n')
+                                .append(device.fingerprint().replaceAll("(.{8})(?!$)", "$1 "));
+                    }
+                    var verificationDialog = new AlertDialog.Builder(requireContext()).setTitle(R.string.ng_monocles_pq)
+                            .setMessage(prompt)
+                            .setNeutralButton(R.string.ng_monocles_copy_own, null)
+                            .setPositiveButton(R.string.ng_monocles_enable, (dialog, button) ->
+                                    app.runInBackgroundUserRequest(() -> {
+                                        try {
+                                            sessions.enableMonoclesPq(selectedAccount, selectedUser, devices);
+                                        } catch (Exception failure) {
+                                            logMonoclesFailure("enable", failure);
+                                            app.onError(R.string.ng_monocles_unavailable);
+                                        }
+                                    }))
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .create();
+                    verificationDialog.show();
+                    verificationDialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(button -> {
+                        var clipboard = requireContext().getSystemService(android.content.ClipboardManager.class);
+                        if (clipboard != null) clipboard.setPrimaryClip(android.content.ClipData.newPlainText(
+                                getString(R.string.ng_monocles_own, local.device()), local.fingerprint()));
+                    });
+                });
+            } catch (Exception failure) {
+                logMonoclesFailure("lookup", failure);
+                app.onError(R.string.ng_monocles_unavailable);
+            }
+        });
+    }
+
+    private void showMonoclesPublication(AccountJid selectedAccount, UserJid selectedUser) {
+        if (!isAdded() || !selectedAccount.equals(account) || !selectedUser.equals(user)) return;
+        Application app = Application.getInstance();
+        new AlertDialog.Builder(requireContext()).setTitle(R.string.ng_monocles_pq)
+                .setMessage(R.string.ng_monocles_publish_detail)
+                .setPositiveButton(R.string.ng_monocles_publish, (dialog, button) ->
+                        app.runInBackgroundUserRequest(() -> {
+                            try {
+                                OmemoSessions.getInstance().publishLocalMonoclesDevice(selectedAccount);
+                                app.runOnUiThread(() -> {
+                                    if (isAdded()) android.widget.Toast.makeText(requireContext(),
+                                            R.string.ng_monocles_published, android.widget.Toast.LENGTH_LONG).show();
+                                });
+                            } catch (Exception failure) {
+                                logMonoclesFailure("publish", failure);
+                                app.onError(R.string.ng_monocles_unavailable);
+                            }
+                        }))
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private static void logMonoclesFailure(String step, Exception failure) {
+        String condition = failure instanceof org.jivesoftware.smack.XMPPException.XMPPErrorException stanzaError
+                ? " (" + stanzaError.getStanzaError().getCondition() + ")" : "";
+        var frames = failure.getStackTrace();
+        String location = java.util.Arrays.stream(frames).limit(4)
+                .map(StackTraceElement::toString)
+                .collect(java.util.stream.Collectors.joining("\n    at ", "\n    at ", ""));
+        android.util.Log.w("MonoclesPQ", step + ": " + failure.getClass().getSimpleName() + condition + location);
+    }
+
+    private void saveOmemoPolicy(OmemoSessions.ChatRequirement requirement) {
         AccountJid selectedAccount = account;
         UserJid selectedUser = user;
         AbstractChat chat = getChat();
         Application app = Application.getInstance();
         app.runInBackgroundUserRequest(() -> {
             try {
-                OmemoSessions.getInstance().setRequired(selectedAccount, selectedUser, enabled);
-                if (enabled && chat != null) chat.sendMessages();
+                OmemoSessions.getInstance().setRequired(selectedAccount, selectedUser, requirement);
+                if (requirement != OmemoSessions.ChatRequirement.OFF && chat != null) chat.sendMessages();
             } catch (IOException | StorageSecurityException e) {
                 app.onError(R.string.omemo_storage_error);
             }
@@ -1010,13 +1146,32 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
         if (isInputEmpty) {
             sendButton.setColorFilter(ColorManager.getInstance().getAccountPainter().getGreyMain());
-            attachButton.setVisibility(editingMessageId == null ? View.VISIBLE : View.GONE);
         } else {
             sendButton.setColorFilter(ColorManager.getInstance().getAccountPainter().getAccountSendButtonColor(account));
-            attachButton.setVisibility(View.GONE);
         }
+        attachButton.setVisibility(editingMessageId == null && (isInputEmpty || pendingReplyId != null)
+                ? View.VISIBLE : View.GONE);
     }
 
+    @Override
+    protected void uploadSelectedAttachments(List<String> paths, List<android.net.Uri> uris) {
+        if (pendingReplyId == null) {
+            super.uploadSelectedAttachments(paths, uris);
+            return;
+        }
+        if (!allowsPlainReactions()) {
+            Toast.makeText(requireContext(), R.string.ng_reply_encrypted, Toast.LENGTH_LONG).show();
+            return;
+        }
+        var reply = new com.xabber.android.data.message.AttachmentReply(pendingReplyId, pendingReplyTo,
+                inputView.getText().toString().trim());
+        HttpFileUploadManager.getInstance().uploadReply(account, user, paths, uris, requireActivity(), reply, () -> {
+            if (!isAdded() || getView() == null || !reply.id().equals(pendingReplyId)) return;
+            if (reply.caption().equals(inputView.getText().toString().trim())) clearInputText();
+            hideForwardPanel();
+            scrollDown();
+        });
+    }
 
 
     public void restoreInputState() {
@@ -1113,6 +1268,13 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         }
 
         boolean required = requiresOmemo();
+        var protocol = OmemoSessions.getInstance().outgoingProtocol(account, user);
+        boolean pq = required && protocol == SettingsManager.RequiredChatEncryption.monocles_pq;
+        Boolean modern = required ? switch (protocol) {
+            case omemo2 -> Boolean.TRUE;
+            case omemo -> Boolean.FALSE;
+            default -> modernComposerProtocol;
+        } : null;
         SecurityLevel otr = OTRManager.getInstance().getSecurityLevel(account, user);
         boolean otrRequired = SettingsManager.securityOtrMode(account) == SettingsManager.SecurityOtrMode.required;
         int title;
@@ -1122,9 +1284,12 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         if (required) {
             title = R.string.ng_composer_omemo_required;
             detail = R.string.ng_composer_omemo_detail;
-            if (modernComposerProtocol != null) {
-                title = modernComposerProtocol ? R.string.ng_composer_modern : R.string.ng_composer_legacy;
-                detail = modernComposerProtocol ? R.string.ng_composer_modern_detail : R.string.ng_composer_legacy_detail;
+            if (pq) {
+                title = R.string.ng_monocles_pq;
+                detail = R.string.ng_monocles_composer_detail;
+            } else if (modern != null) {
+                title = modern ? R.string.ng_composer_modern : R.string.ng_composer_legacy;
+                detail = modern ? R.string.ng_composer_modern_detail : R.string.ng_composer_legacy_detail;
             }
             sendDescription = R.string.ng_composer_send_omemo;
             protectedMode = true;
@@ -1152,8 +1317,10 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
         boolean dark = SettingsManager.interfaceTheme() == SettingsManager.InterfaceTheme.dark;
         int color = dark ? R.color.ng_security_gray_dark : R.color.ng_security_gray;
-        if (required && modernComposerProtocol != null) {
-            if (modernComposerProtocol) color = dark ? R.color.ng_security_green_dark : R.color.ng_security_green;
+        if (pq) {
+            color = dark ? R.color.ng_security_pq_dark : R.color.ng_security_pq;
+        } else if (modern != null) {
+            if (modern) color = dark ? R.color.ng_security_omemo2_dark : R.color.ng_security_omemo2;
             else color = dark ? R.color.ng_security_yellow_dark : R.color.ng_security_yellow;
         } else if (!required && protectedMode) {
             color = dark ? R.color.ng_security_burgundy_dark : R.color.ng_security_burgundy;
@@ -1266,28 +1433,14 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         }
     }
 
-    private void restartEncryption(AccountJid account, UserJid user) {
-        try {
-            OTRManager.getInstance().refreshSession(account, user);
-        } catch (NetworkException e) {
-            Application.getInstance().onError(e);
-        }
-    }
-
-    private void startEncryption(AccountJid account, UserJid user) {
-        try {
-            OTRManager.getInstance().startSession(account, user);
-        } catch (NetworkException e) {
-            Application.getInstance().onError(e);
-        }
-    }
-
     public void showResourceChoiceAlert(final AccountJid account, final UserJid user, final boolean restartSession) {
         final List<Presence> allPresences = RosterManager.getInstance().getPresences(account, user.getJid());
 
         final List<Map<String, String>> items = new ArrayList<>();
         for (Presence presence : allPresences) {
             Jid fromJid = presence.getFrom();
+            Resourcepart resource = fromJid == null ? null : fromJid.getResourceOrNull();
+            if (resource == null) continue;
             ClientInfo clientInfo = CapabilitiesManager.getInstance().getCachedClientInfo(fromJid);
 
             String client = "";
@@ -1316,11 +1469,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 map.put(ResourceAdapter.KEY_CLIENT, client);
             }
 
-            Resourcepart resourceOrNull = fromJid.getResourceOrNull();
-            if (resourceOrNull != null) {
-                map.put(ResourceAdapter.KEY_RESOURCE, resourceOrNull.toString());
-                items.add(map);
-            }
+            map.put(ResourceAdapter.KEY_RESOURCE, resource.toString());
+            items.add(map);
         }
         AbstractChat chat = getChat();
         if (!(chat instanceof RegularChat regular)) {
@@ -1328,43 +1478,53 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             return;
         }
         if (items.isEmpty()) {
-            beginOtr(regular, regular.getResource(), account, user, restartSession);
+            beginOtr(regular.getOTRresource(), account, user, restartSession);
             return;
         }
         if (items.size() == 1) {
-            beginOtr(regular, items.get(0), account, user, restartSession);
+            beginOtr(items.get(0), account, user, restartSession);
             return;
         }
         final ResourceAdapter adapter = new ResourceAdapter(getActivity(), items);
-        int initial = Math.max(0, Math.min(checkedResource, items.size() - 1));
+        int initial = 0;
+        if (regular.getOTRresource() != null) {
+            for (int i = 0; i < items.size(); i++) {
+                if (regular.getOTRresource().toString().equals(items.get(i).get(ResourceAdapter.KEY_RESOURCE))) {
+                    initial = i;
+                    break;
+                }
+            }
+        }
         adapter.setCheckedItem(initial);
         new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.otr_select_resource)
                 .setSingleChoiceItems(adapter, initial, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (dialog, button) -> {
-                    checkedResource = adapter.getCheckedItem();
+                    int checkedResource = adapter.getCheckedItem();
                     if (checkedResource >= 0 && checkedResource < items.size()) {
-                        beginOtr(regular, items.get(checkedResource), account, user, restartSession);
+                        beginOtr(items.get(checkedResource), account, user, restartSession);
                     }
                 }).show();
     }
 
-    private void beginOtr(RegularChat chat, Map<String, String> item,
+    private void beginOtr(Map<String, String> item,
                           AccountJid account, UserJid user, boolean restartSession) {
         try {
-            beginOtr(chat, Resourcepart.from(item.get(ResourceAdapter.KEY_RESOURCE)), account, user, restartSession);
+            beginOtr(Resourcepart.from(item.get(ResourceAdapter.KEY_RESOURCE)), account, user, restartSession);
         } catch (XmppStringprepException invalidResource) {
             Toast.makeText(requireContext(), R.string.otr_select_toast_error, Toast.LENGTH_SHORT).show();
         }
     }
 
-    private void beginOtr(RegularChat chat, @Nullable Resourcepart resource,
+    private void beginOtr(@Nullable Resourcepart resource,
                           AccountJid account, UserJid user, boolean restartSession) {
         if (requiresOmemo()) return;
-        chat.setOTRresource(resource);
-        if (restartSession) restartEncryption(account, user);
-        else startEncryption(account, user);
+        try {
+            OTRManager.getInstance().startSessionOnResource(account, user, resource, restartSession);
+        } catch (NetworkException e) {
+            Application.getInstance().onError(e);
+        }
     }
 
     @Override
@@ -1453,29 +1613,39 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     private String[] replyReference(MessageItem item) {
-        if (item.getOriginalStanza() == null) return null;
-        try {
-            org.jivesoftware.smack.packet.Message original =
-                    org.jivesoftware.smack.util.PacketParserUtils.parseStanza(item.getOriginalStanza());
-            boolean room = original.getType() == org.jivesoftware.smack.packet.Message.Type.groupchat;
-            String id = room ? com.xabber.xmpp.sid.UniqStanzaHelper.getStanzaId(original)
-                    : com.xabber.xmpp.sid.UniqStanzaHelper.getOriginId(original);
-            if (id == null && !room) id = original.getStanzaId();
-            if (id == null || id.isEmpty()) return null;
-            org.jxmpp.jid.Jid author = original.getFrom();
-            if (author == null && !room && !item.isIncoming()) author = account.getFullJid().asBareJid();
-            return new String[]{id, author == null ? null : author.toString()};
-        } catch (Exception ignored) {
-            return null;
+        boolean room = getChat() instanceof RoomChat;
+        if (item.getOriginalStanza() != null) {
+            try {
+                org.jivesoftware.smack.packet.Message original =
+                        org.jivesoftware.smack.util.PacketParserUtils.parseStanza(item.getOriginalStanza());
+                String id = room ? com.xabber.xmpp.sid.UniqStanzaHelper.getStanzaId(original)
+                        : com.xabber.xmpp.sid.UniqStanzaHelper.getOriginId(original);
+                if (id == null && !room) id = original.getStanzaId();
+                if (id != null && !id.isEmpty()) {
+                    org.jxmpp.jid.Jid author = original.getFrom();
+                    if (author == null && !room && !item.isIncoming()) author = account.getFullJid().asBareJid();
+                    return new String[]{id, author == null ? null : author.toString()};
+                }
+            } catch (Exception ignored) {
+                // Older local history can still have the original packet ID.
+            }
         }
+        String packetId = item.getPacketId();
+        if (room || packetId == null || packetId.isEmpty()) return null;
+        var author = item.isIncoming() ? user.getBareJid() : account.getFullJid().asBareJid();
+        return new String[]{packetId, author.toString()};
     }
 
     private boolean allowsPlainReactions() {
         AbstractChat chat = getChat();
-        return chat != null && !chat.isPrivateMucChat() && !requiresOmemo()
+        if (chat == null) return false;
+        var mode = SettingsManager.securityOtrMode(account);
+        var level = OTRManager.getInstance().getSecurityLevel(account, user);
+        boolean plain = level == SecurityLevel.plain || (level == SecurityLevel.finished
+                && mode == SettingsManager.SecurityOtrMode.disabled);
+        return !chat.isPrivateMucChat() && !requiresOmemo()
                 && (chat instanceof RoomChat || !chat.isGroupchat())
-                && SettingsManager.securityOtrMode(account) != SettingsManager.SecurityOtrMode.required
-                && OTRManager.getInstance().getSecurityLevel(account, user) == SecurityLevel.plain;
+                && mode != SettingsManager.SecurityOtrMode.required && plain;
     }
 
     private boolean supportsReactions(MessageItem item) {

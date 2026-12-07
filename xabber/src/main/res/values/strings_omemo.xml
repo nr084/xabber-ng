@@ -53,4 +53,11 @@
     <string name="omemo_legacy_current_device">OMEMO · This device · %1$d</string>
     <string name="omemo_device_id">Device %1$d</string>
     <string name="omemo_device_section_count">%1$s (%2$d)</string>
+    <string name="omemo_no_modern_peer">The contact has no published OMEMO 2 devices.</string>
+    <string name="omemo_device_summary">Verified: %1$d · To verify: %2$d · Blocked: %3$d</string>
+    <string name="omemo_last_check">Last checked at %1$s</string>
+    <string name="omemo_legacy_account_hint">This account requires OMEMO 2. Open its encryption settings to change the requirement.</string>
+    <string name="omemo_choose_legacy">Use OMEMO in this chat</string>
+    <string name="omemo_choose_legacy_confirm">This changes the required mode for this chat to legacy OMEMO. Verify the device fingerprints on the OMEMO tab.</string>
+    <string name="omemo_bundle_unavailable">Could not verify the keys published by this device. Refresh the list to try again.</string>
 </resources>

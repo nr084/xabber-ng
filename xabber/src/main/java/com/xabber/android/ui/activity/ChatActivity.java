@@ -1152,11 +1152,18 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
             return true;
         }
         else if ((item.getItemId()) == R.id.action_mute_chat) {
-            showSnoozeDialog(abstractChat);
+            if (abstractChat instanceof RoomChat room) {
+                room.setRoomNotificationsEnabled(false);
+                onSnoozed();
+            } else if (abstractChat != null) {
+                showSnoozeDialog(abstractChat);
+            }
             return true;
         }
         else if ((item.getItemId()) == R.id.action_unmute_chat) {
-                if (abstractChat != null) abstractChat.setNotificationStateOrDefault(
+                if (abstractChat instanceof RoomChat room) {
+                    room.setRoomNotificationsEnabled(true);
+                } else if (abstractChat != null) abstractChat.setNotificationStateOrDefault(
                         new NotificationState(NotificationState.NotificationMode.enabled,
                                 0), true);
                 onSnoozed();

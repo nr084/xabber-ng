@@ -18,6 +18,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.xabber.android.R;
+import com.xabber.android.data.call.OutgoingMediaSession;
 
 /** Shared call surface for calls started from a chat and answered from a notification. */
 public final class CallScreen extends Dialog {
@@ -25,6 +26,10 @@ public final class CallScreen extends Dialog {
     private final LinearLayout controlsArea;
     private final TextView avatar;
     private final TextView status;
+    private final TextView connectionQuality;
+    private OutgoingMediaSession media;
+    private OutgoingMediaSession.LinkQuality currentQuality;
+    private final Runnable sampleConnection = this::sampleConnectionQuality;
 
     public CallScreen(Context context, int title, String contact, int initialStatus) {
         super(context, R.style.NgCallScreen);
@@ -42,10 +47,25 @@ public final class CallScreen extends Dialog {
             return insets;
         });
 
+        connectionQuality = label(12, Color.WHITE);
+        connectionQuality.setMaxLines(2);
+        connectionQuality.setPadding(dp(10), dp(4), dp(10), dp(4));
+        connectionQuality.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        var indicatorSize = new LinearLayout.LayoutParams(-2, -2);
+        indicatorSize.gravity = Gravity.RIGHT;
+        indicatorSize.bottomMargin = dp(4);
+        root.addView(connectionQuality, indicatorSize);
+        showConnectionQuality(OutgoingMediaSession.LinkQuality.CHECKING);
+
+        var body = new LinearLayout(getContext());
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
+
         var content = new LinearLayout(getContext());
         content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
+        body.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
 
         TextView kind = label(14, 0xFFA9B9D2);
         kind.setText(title);
@@ -85,19 +105,20 @@ public final class CallScreen extends Dialog {
         var controlsScroll = new ScrollView(getContext());
         controlsScroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
         controlsScroll.addView(controlsArea, new ScrollView.LayoutParams(-1, -2));
-        root.addView(controlsScroll, new LinearLayout.LayoutParams(-1, -2));
+        body.addView(controlsScroll, new LinearLayout.LayoutParams(-1, -2));
         root.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
             int width = right - left;
             int height = bottom - top;
             boolean wide = width >= dp(600) && width > height;
             int orientation = wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL;
-            if (root.getOrientation() != orientation) {
-                root.setOrientation(orientation);
-                root.setGravity(wide ? Gravity.CENTER_VERTICAL : Gravity.CENTER_HORIZONTAL);
+            if (body.getOrientation() != orientation) {
+                body.setOrientation(orientation);
+                body.setGravity(wide ? Gravity.CENTER_VERTICAL : Gravity.CENTER_HORIZONTAL);
                 content.setLayoutParams(wide ? new LinearLayout.LayoutParams(0, -1, 1)
                         : new LinearLayout.LayoutParams(-1, 0, 1));
             }
-            int availableHeight = height - root.getPaddingTop() - root.getPaddingBottom();
+            int availableHeight = height - root.getPaddingTop() - root.getPaddingBottom()
+                    - connectionQuality.getMeasuredHeight() - indicatorSize.bottomMargin;
             int panelHeight = !wide && availableHeight < dp(360)
                     ? Math.max(dp(48), availableHeight - dp(100)) : -2;
             int availableWidth = Math.max(0, width - root.getPaddingLeft() - root.getPaddingRight());
@@ -112,6 +133,39 @@ public final class CallScreen extends Dialog {
 
     public void setStatus(int text) {
         status.setText(text);
+    }
+
+    public void monitorConnection(OutgoingMediaSession session) {
+        media = session;
+    }
+
+    private void sampleConnectionQuality() {
+        if (!isShowing() || media == null) return;
+        media.readLinkQuality(level -> connectionQuality.post(() -> {
+            if (!isShowing()) return;
+            showConnectionQuality(level);
+            connectionQuality.postDelayed(sampleConnection, 2_000);
+        }));
+    }
+
+    private void showConnectionQuality(OutgoingMediaSession.LinkQuality quality) {
+        if (quality == currentQuality) return;
+        currentQuality = quality;
+        int text;
+        int color;
+        int background;
+        switch (quality) {
+            case GOOD -> { text = R.string.ng_call_link_good; color = 0xFF91E5B0; background = 0xFF13271D; }
+            case UNSTABLE -> { text = R.string.ng_call_link_unstable; color = 0xFFFFDA86; background = 0xFF302516; }
+            case WEAK -> { text = R.string.ng_call_link_weak; color = 0xFFFFA9AB; background = 0xFF351B20; }
+            default -> { text = R.string.ng_call_link_checking; color = 0xFFC0C9D8; background = 0xFF20252E; }
+        }
+        var badge = new GradientDrawable();
+        badge.setCornerRadius(dp(14));
+        badge.setColor(background);
+        connectionQuality.setBackground(badge);
+        connectionQuality.setTextColor(color);
+        connectionQuality.setText(text);
     }
 
     void setControls(View controls) {
@@ -133,6 +187,12 @@ public final class CallScreen extends Dialog {
         if (window != null) {
             window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
         }
+        connectionQuality.post(sampleConnection);
+    }
+
+    @Override protected void onStop() {
+        connectionQuality.removeCallbacks(sampleConnection);
+        super.onStop();
     }
 
     private TextView label(int size, int color) {

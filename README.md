@@ -3,17 +3,17 @@
 <h1 align="center">Xabber NG</h1>
 <p align="center">Свободный XMPP-клиент для Android. Xabber вернулся.</p>
 <p align="center">
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.7.8/xabber-ng-0.7.8-apk.apk"><strong>Скачать APK 0.7.8</strong></a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.7.8">Все варианты APK</a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.0/xabber-ng-0.8.0-apk.apk"><strong>Скачать APK 0.8.0</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.0">Все варианты APK</a> ·
   <a href="https://nr084.github.io/xabber-ng/">Сайт и скриншоты</a> ·
   <a href="README.en.md">English</a>
 </p>
 
 ## Что изменилось со времён классического Xabber
 
-Xabber NG продолжает классический Android-клиент Redsolution 2.6.6. В основе остались XMPP-аккаунты, контакты, визитные карточки с аватарами vCard, личные чаты, комнаты и совместимость с OTR. Ниже — изменения в опубликованной версии 0.7.8 относительно этой исходной базы. [Исходная база Redsolution](https://github.com/redsolution/xabber-android/tree/e6a435084f1afa7eb2080f8bc0ce378bbf5e5660).
+Xabber NG продолжает классический Android-клиент Redsolution 2.6.6. В основе остались XMPP-аккаунты, контакты, визитные карточки с аватарами vCard, личные чаты, комнаты и совместимость с OTR. Ниже — изменения в версии 0.8.0 относительно этой исходной базы. [Исходная база Redsolution](https://github.com/redsolution/xabber-android/tree/e6a435084f1afa7eb2080f8bc0ce378bbf5e5660).
 
-| Область | Классический Xabber | Xabber NG 0.7.8 |
+| Область | Классический Xabber | Xabber NG 0.8.0 |
 | --- | --- | --- |
 | 📞 Звонки | Личные чаты и комнаты XMPP | Личные аудио- и видеозвонки Jingle с полноэкранными кнопками, громкой связью, выбором аудиоустройства и управлением камерой. Удерживайте кнопку звонка, чтобы выбрать аудио или видео. Приглашения в групповые конференции открывают настроенный конференц-сервис. |
 | 💬 Чаты | Личные сообщения и комнаты MUC | Компактная лента с аватарами, ответы с переходом к исходной реплике, реакции в открытых чатах, исправление последнего сообщения, отзыв открытых сообщений и модерация в поддерживаемых комнатах. Квитанции доставки и отметки прочтения зависят от поддержки собеседником. |
@@ -24,6 +24,8 @@ Xabber NG продолжает классический Android-клиент Red
 | 🔔 Android | Уведомления и традиционный интерфейс Android | Ответ из уведомления, выбор имени отправителя, отдельные звуки отправки и получения, системные эмодзи и автоматическая тема. Язык приложения можно выбрать отдельно от языка телефона. |
 | 🛠️ Установка и диагностика | Приложение Redsolution со своей подписью | Отдельное Android-приложение с автономными GitHub-обновлениями, выбором того же варианта APK, локальным отчётом о сбое, шифрованием локальных баз и настройками подключения к провайдеру. Доступны общий APK и сборки ARM64, ARMv7, x86 и x86_64. |
 
+Для личного текста между Xabber NG 0.8.0 и Monocles Chat 2.3.1 проверен профиль OMEMO2-PQ. Если собеседник использует только Legacy OMEMO, выберите ранний OMEMO.
+
 [Подробное сравнение с классическим Xabber](https://nr084.github.io/xabber-ng/#ru-comparison)
 
 ## Интерфейс
@@ -32,14 +34,20 @@ Xabber NG продолжает классический Android-клиент Red
 <a href="docs/assets/chat-0.7.4-ru.png"><img width="176" src="docs/assets/chat-0.7.4-ru.png" alt="Личный чат"></a>
 <a href="docs/assets/contacts-0.7.4-ru.png"><img width="176" src="docs/assets/contacts-0.7.4-ru.png" alt="Контакты"></a>
 <a href="docs/assets/call-0.7.2-audio-ru.png"><img width="176" src="docs/assets/call-0.7.2-audio-ru.png" alt="Аудиовызов"></a>
-<a href="docs/assets/call-0.7.2-video-ru.png"><img width="176" src="docs/assets/call-0.7.2-video-ru.png" alt="Видеовызов"></a>
-<a href="docs/assets/account-encryption-0.7.8-ru.png"><img width="176" src="docs/assets/account-encryption-0.7.8-ru.png" alt="Шифрование учётной записи"></a>
+<a href="docs/assets/video-call-quality-0.8.0-ru.png"><img width="176" src="docs/assets/video-call-quality-0.8.0-ru.png" alt="Видеовызов"></a>
+<a href="docs/assets/account-encryption-0.8.0-ru.png"><img width="176" src="docs/assets/account-encryption-0.8.0-ru.png" alt="Шифрование учётной записи"></a>
 </p>
+
+## Что нового в 0.8.0
+
+В 0.8.0 появились оценка связи во время звонка, выбор качества исходящего видео, отдельные мелодии для входящих аудио- и видеозвонков, общий список контактов без повторов и выбор версии OMEMO для отдельного чата. [Описание выпуска 0.8.0](docs/RELEASE_0.8.0.md).
+
+В Xabber NG 0.8.0 есть OMEMO2-PQ с постквантовым сквозным шифрованием личных текстовых сообщений. Режим включается в меню замка после сверки отпечатков. PQ означает Post-Quantum. Двусторонний обмен текстом с Monocles Chat 2.3.1 проверен на подписанном APK 0.8.0. [Отчёт о проверках](docs/QA_REPORT.md).
 
 ## Установка и обновления
 
 Требуется Android 8.0 или новее. Для первой установки скачайте универсальный APK и добавьте XMPP-аккаунт. Для обновления откройте «О программе» → «Проверить обновления» и подтвердите установку в Android.
 
-[Описание 0.7.8](docs/RELEASE_0.7.8.md) · [История изменений 0.7.0](docs/RELEASE_0.7.0.md) · [Матрица XMPP](docs/PROTOCOL.md) · [Проверенные клиенты и ограничения](docs/QA_REPORT.md) · [Дорожная карта](docs/ROADMAP.md)
+[Описание 0.8.0](docs/RELEASE_0.8.0.md) · [История изменений 0.7.0](docs/RELEASE_0.7.0.md) · [Матрица XMPP](docs/PROTOCOL.md) · [Проверенные клиенты и ограничения](docs/QA_REPORT.md) · [Дорожная карта](docs/ROADMAP.md)
 
 [GPLv3](LICENSE) · [Лицензия и происхождение ресурсов](docs/UPSTREAM.md) · © 2026 nr084

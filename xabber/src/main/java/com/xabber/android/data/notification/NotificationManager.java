@@ -16,8 +16,10 @@ package com.xabber.android.data.notification;
 
 import android.app.Notification;
 import android.app.PendingIntent;
+import android.content.ComponentCallbacks;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -90,6 +92,7 @@ public class NotificationManager implements OnInitializedListener, OnAccountChan
      * List of
      */
     private NotificationCompat.Builder persistentNotificationBuilder;
+    private String persistentNotificationLanguageTags;
     private int persistentNotificationColor;
 
     public static NotificationManager getInstance() {
@@ -140,13 +143,25 @@ public class NotificationManager implements OnInitializedListener, OnAccountChan
             }
         };
 
-        persistentNotificationBuilder = new NotificationCompat.Builder(application,
-                NotificationChannelUtils.PERSISTENT_CONNECTION_CHANNEL_ID);
         initPersistentNotification();
         persistentNotificationColor = application.getResources().getColor(R.color.persistent_notification_color);
+        application.registerComponentCallbacks(new ComponentCallbacks() {
+            @Override
+            public void onConfigurationChanged(Configuration configuration) {
+                if (!persistentNotificationLanguageTags.equals(configuration.getLocales().toLanguageTags())) {
+                    updatePersistentNotification();
+                }
+            }
+
+            @Override
+            public void onLowMemory() {}
+        });
     }
 
     private void initPersistentNotification() {
+        persistentNotificationLanguageTags = application.getResources().getConfiguration().getLocales().toLanguageTags();
+        persistentNotificationBuilder = new NotificationCompat.Builder(application,
+                NotificationChannelUtils.PERSISTENT_CONNECTION_CHANNEL_ID);
         persistentNotificationBuilder.setSmallIcon(R.drawable.ic_stat_online);
         persistentNotificationBuilder.setContentText(application.getString(R.string.ng_connecting_notification));
         persistentNotificationBuilder.setContentTitle(application.getString(R.string.ng_system_app_name));
@@ -276,6 +291,10 @@ public class NotificationManager implements OnInitializedListener, OnAccountChan
 
     private void updatePersistentNotification() {
         if (XabberService.getInstance() == null) return;
+        if (!persistentNotificationLanguageTags.equals(
+                application.getResources().getConfiguration().getLocales().toLanguageTags())) {
+            initPersistentNotification();
+        }
 
         // we do not want to show persistent notification if there are no enabled accounts
         XabberService.getInstance().changeForeground();

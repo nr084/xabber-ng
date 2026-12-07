@@ -1,0 +1,19 @@
+[package]
+name = "xabber-monocles-jni"
+version.workspace = true
+edition = "2024"
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+futures.workspace = true
+jni.workspace = true
+libsignal-protocol = { path = "../../protocol", features = ["mlkem1024"] }
+rand.workspace = true
+
+[lints]
+workspace = true

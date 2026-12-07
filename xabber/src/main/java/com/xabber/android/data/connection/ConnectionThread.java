@@ -57,6 +57,7 @@ class ConnectionThread {
     final ConnectionItem connectionItem;
     private Thread thread;
     private volatile boolean cancelled;
+    private volatile boolean needsFreshConnection;
 
     ConnectionThread(@NonNull XMPPTCPConnection connection, @NonNull ConnectionItem connectionItem) {
         this.connection = connection;
@@ -69,6 +70,7 @@ class ConnectionThread {
         thread = new Thread(new Runnable() {
             @Override
             public void run() {
+                if (shouldStop()) return;
                 if (NetworkManager.isNetworkAvailable()) {
                     connectAndLogin();
                 } else {
@@ -104,7 +106,7 @@ class ConnectionThread {
 
     @SuppressWarnings("WeakerAccess")
     void connectAndLogin() {
-        if (cancelled || com.xabber.android.data.Application.getInstance().isClosing()) return;
+        if (shouldStop()) return;
         if (!com.xabber.android.utils.LocalNetworkAccess.canConnect(
                 com.xabber.android.data.Application.getInstance(),connectionItem.getConnectionSettings())) {
             connectionItem.updateState(ConnectionState.waiting);
@@ -136,6 +138,7 @@ class ConnectionThread {
 
         LogManager.i(this, "Use DNS Java resolver");
         ExtDNSJavaResolver.setup();
+        com.xabber.android.data.extension.httpfileupload.UploadSizeError.registerProvider();
         ProviderManager.addExtensionProvider("fallback", "urn:xmpp:fallback:0",
                 new com.xabber.android.data.message.MessageFallback.Provider());
 
@@ -157,7 +160,7 @@ class ConnectionThread {
 
         try {
             com.xabber.android.data.extension.omemo.OmemoSessions.getInstance().attach(connectionItem, connection);
-            if (cancelled || com.xabber.android.data.Application.getInstance().isClosing()) return;
+            if (shouldStop()) return;
             LogManager.i(this, "Trying to connect and login...");
             if (!connection.isConnected()) {
                 connectionItem.updateState(ConnectionState.connecting);
@@ -166,7 +169,7 @@ class ConnectionThread {
                 LogManager.i(this, "Already connected");
             }
 
-            if (cancelled || com.xabber.android.data.Application.getInstance().isClosing()) {
+            if (shouldStop()) {
                 connection.instantShutdown();
                 return;
             }
@@ -175,12 +178,13 @@ class ConnectionThread {
                         HttpConfirmIq.NAMESPACE, new HttpConfirmIqProvider());
 
                 connection.login();
+                if (shouldStop()) connection.instantShutdown();
 
             } else {
                 LogManager.i(this, "Already authenticated");
             }
         } catch (SASLErrorException e)  {
-            if (cancelled || com.xabber.android.data.Application.getInstance().isClosing()) return;
+            if (shouldStop()) return;
             LogManager.exception(this, e);
 
             if (e.getMechanism().equals(SASLXTOKENMechanism.NAME)) {
@@ -199,7 +203,7 @@ class ConnectionThread {
             // Smack or mini DSN client inside of Smack.
         } catch (XMPPException | SmackException | IOException | RuntimeException e) {
             if (ServerCertificateTrust.DecisionRequired.caused(e)) return;
-            if (cancelled || com.xabber.android.data.Application.getInstance().isClosing()) return;
+            if (shouldStop()) return;
             LogManager.exception(this, e);
 
             if (!((AccountItem)connectionItem).isSuccessfulConnectionHappened()) {
@@ -210,6 +214,13 @@ class ConnectionThread {
                 com.xabber.android.data.account.AccountManager.getInstance().addAccountError(accountErrorEvent);
                 com.xabber.android.data.account.AccountManager.getInstance().setEnabled(connectionItem.getAccount(), false);
                 EventBus.getDefault().postSticky(accountErrorEvent);
+            } else if (!connection.isAuthenticated()) {
+                if (connection.isConnected()) {
+                    connection.instantShutdown();
+                }
+                // Smack can retain failed SASL negotiation state across reconnects.
+                needsFreshConnection = e instanceof SmackException.SmackSaslException;
+                connectionItem.updateState(ConnectionState.waiting);
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -217,6 +228,15 @@ class ConnectionThread {
         }
 
         LogManager.i(this, "Connection thread finished");
+    }
+
+    private boolean shouldStop() {
+        return cancelled || com.xabber.android.data.Application.getInstance().isClosing()
+                || (connectionItem instanceof AccountItem account && !account.isEnabled());
+    }
+
+    boolean needsFreshConnection() {
+        return needsFreshConnection && thread.getState() == Thread.State.TERMINATED;
     }
 
     void cancel() {

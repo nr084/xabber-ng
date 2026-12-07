@@ -1195,7 +1195,7 @@ public class AccountManager implements OnLoadListener, OnUnloadListener, OnWipeL
      * @return Selected account to show contacts. <code>null</code> if
      * <ul>
      * <li>there is no selected account,</li>
-     * <li>selected account does not exists or disabled,</li>
+     * <li>the selected account no longer exists,</li>
      * </ul>
      */
     public AccountJid getSelectedAccount() {
@@ -1212,7 +1212,7 @@ public class AccountManager implements OnLoadListener, OnUnloadListener, OnWipeL
         }
 
         AccountItem selectedAccountItem = accountItems.get(selected);
-        if (selectedAccountItem != null && selectedAccountItem.isEnabled()) {
+        if (selectedAccountItem != null) {
             return selected;
         }
 

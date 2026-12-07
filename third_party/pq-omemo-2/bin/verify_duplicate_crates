@@ -1,0 +1,67 @@
+#!/bin/bash
+
+#
+# Copyright 2021 Signal Messenger, LLC.
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+
+# To keep code size down, we try to avoid depending on multiple versions of crates.
+#
+# Sometimes we decide it's okay for certain dependencies.
+# You can use the `cargo tree` command below to see where they come from,
+# and then document them here.
+#
+# thiserror: minimal and highly inlinable, most of the code is synthesized at the use site
+# rand_core, getrandom: waiting to update all the RustCrypto crates together
+# digest/block-buffer/crypto-common/cpufeatures 0.10-era: argon2 0.5 (blake2) still uses digest 0.10
+# sha1 0.10: tungstenite
+# hax-lib: spqr and libcrux pin different versions
+EXPECTED="
+block-buffer v0.10.4
+block-buffer v0.12.1
+cpufeatures v0.2.17
+cpufeatures v0.3.0
+crypto-common v0.1.7
+crypto-common v0.2.2
+digest v0.10.7
+digest v0.11.3
+getrandom v0.2.16
+getrandom v0.3.4
+getrandom v0.4.2
+hax-lib v0.3.7
+hax-lib v0.5.0
+rand v0.9.4
+rand v0.10.1
+rand_core v0.6.4
+rand_core v0.9.3
+rand_core v0.10.1
+sha1 v0.10.6
+sha1 v0.11.0
+thiserror v1.0.69
+thiserror v2.0.17"
+
+check_cargo_tree() {
+    # Only check the mobile targets, where we care most about code size.
+    cargo tree \
+        -p libsignal-node -p libsignal-jni -p libsignal-ffi \
+        --quiet --duplicates --edges normal,no-proc-macro \
+        --all-features --locked \
+        --target aarch64-apple-ios \
+        --target armv7-linux-androideabi \
+        --target aarch64-linux-android \
+        "$@"
+}
+
+ACTUAL="$(check_cargo_tree --depth 0 | sort -u -V)"
+if [[ "${ACTUAL}" != "${EXPECTED}" ]]; then
+    cat <<EOF
+----- EXPECTED -----
+${EXPECTED}
+
+------ ACTUAL ------
+${ACTUAL}
+
+EOF
+    check_cargo_tree
+    exit 1
+fi

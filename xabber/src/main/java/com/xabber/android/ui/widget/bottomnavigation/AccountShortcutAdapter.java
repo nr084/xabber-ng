@@ -18,13 +18,21 @@ import de.hdodenhof.circleimageview.CircleImageView;
 
 public class AccountShortcutAdapter extends RecyclerView.Adapter<AccountShortcutAdapter.ViewHolder> {
 
-    private ArrayList<AccountShortcutVO> items;
-    private View.OnClickListener listener;
+    private final ArrayList<AccountShortcutVO> items;
+    private final View.OnClickListener listener;
+    private final View.OnLongClickListener longClickListener;
+    private boolean switcherEnabled;
 
     public AccountShortcutAdapter(ArrayList<AccountShortcutVO> items,
-                                  View.OnClickListener listener) {
+                                  View.OnClickListener listener, View.OnLongClickListener longClickListener) {
         this.items = items;
         this.listener = listener;
+        this.longClickListener = longClickListener;
+    }
+
+    void update(boolean switcherEnabled) {
+        this.switcherEnabled = switcherEnabled;
+        notifyDataSetChanged();
     }
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
@@ -52,6 +60,8 @@ public class AccountShortcutAdapter extends RecyclerView.Adapter<AccountShortcut
     public void onBindViewHolder(AccountShortcutAdapter.ViewHolder holder, int position) {
 
         AccountShortcutVO account = items.get(position);
+        holder.itemView.setOnLongClickListener(switcherEnabled ? longClickListener : null);
+        holder.itemView.setLongClickable(switcherEnabled);
         holder.ivAvatar.setImageDrawable(account.getAvatar());
         //holder.ivAvatar.setBorderColor(account.getAccountColorIndicator());
         holder.ivStatus.setImageLevel(account.getStatusLevel());

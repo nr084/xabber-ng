@@ -147,9 +147,11 @@ public abstract class ConnectionItem {
         LogManager.i(logTag, "connect");
 
         updateState(ConnectionState.connecting);
-        if (connectionThread == null) {
+        if (connectionThread != null && connectionThread.needsFreshConnection()) {
+            createNewConnection();
+        } else if (connectionThread == null) {
             connectionThread = new ConnectionThread(connection, this);
-        };
+        }
 
         return connectionThread.start();
     }
@@ -253,6 +255,7 @@ public abstract class ConnectionItem {
                 com.xabber.android.data.account.AccountItem item = accounts.getAccount(account);
                 if (previous != connection || item != this || Application.getInstance().isClosing()) return;
                 createNewConnection();
+                ReconnectionManager.getInstance().resetReconnectionInfo(account);
                 if (enable) accounts.setEnabled(account, true);
                 if (item.isEnabled() && item.getRawStatusMode().isOnline()) connect();
             });
@@ -261,8 +264,7 @@ public abstract class ConnectionItem {
         thread.setDaemon(true);
         thread.start();
     }
-    @SuppressWarnings("WeakerAccess")
-    void createNewConnection() {
+    private void createNewConnection() {
         LogManager.i(logTag, "createNewConnection");
 
         PingManager.getInstanceFor(connection).unregisterPingFailedListener(pingFailedListener);
@@ -275,7 +277,6 @@ public abstract class ConnectionItem {
 
         com.xabber.android.data.extension.omemo.OmemoSessions.getInstance().detach(connection);
         createConnection();
-        ReconnectionManager.getInstance().resetReconnectionInfo(account);
     }
 
     void updateState(ConnectionState newState) {

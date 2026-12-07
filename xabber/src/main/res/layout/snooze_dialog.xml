@@ -7,6 +7,7 @@
     android:layout_height="wrap_content"
     android:paddingTop="8dp"
     android:paddingBottom="8dp"
+    android:background="?attr/chat_input_background"
     >
 
     <LinearLayout
@@ -14,7 +15,7 @@
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:orientation="horizontal"
-        android:background="@drawable/ripple_background"
+        android:background="?attr/selectableItemBackground"
         >
 
         <ImageView
@@ -23,7 +24,7 @@
             android:layout_gravity="center_vertical"
             android:layout_marginLeft="16dp"
             android:src="@drawable/ic_snooze_15min"
-            app:tint="@color/grey_600"
+            app:tint="?attr/chat_input_button_color"
             />
 
         <TextView
@@ -43,7 +44,7 @@
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:orientation="horizontal"
-        android:background="@drawable/ripple_background"
+        android:background="?attr/selectableItemBackground"
         >
 
         <ImageView
@@ -52,7 +53,7 @@
             android:layout_gravity="center_vertical"
             android:layout_marginLeft="16dp"
             android:src="@drawable/ic_snooze_1hour"
-            app:tint="@color/grey_600"
+            app:tint="?attr/chat_input_button_color"
             />
 
         <TextView
@@ -72,7 +73,7 @@
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:orientation="horizontal"
-        android:background="@drawable/ripple_background"
+        android:background="?attr/selectableItemBackground"
         >
 
         <ImageView
@@ -81,7 +82,7 @@
             android:layout_gravity="center_vertical"
             android:layout_marginLeft="16dp"
             android:src="@drawable/ic_snooze_2hours"
-            app:tint="@color/grey_600"
+            app:tint="?attr/chat_input_button_color"
             />
 
         <TextView
@@ -101,7 +102,7 @@
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:orientation="horizontal"
-        android:background="@drawable/ripple_background"
+        android:background="?attr/selectableItemBackground"
         >
 
         <ImageView
@@ -110,7 +111,7 @@
             android:layout_gravity="center_vertical"
             android:layout_marginLeft="16dp"
             android:src="@drawable/ic_snooze_1day"
-            app:tint="@color/grey_600"
+            app:tint="?attr/chat_input_button_color"
             />
 
         <TextView
@@ -130,7 +131,7 @@
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:orientation="horizontal"
-        android:background="@drawable/ripple_background"
+        android:background="?attr/selectableItemBackground"
         >
 
         <ImageView
@@ -139,7 +140,7 @@
             android:layout_gravity="center_vertical"
             android:layout_marginLeft="16dp"
             android:src="@drawable/ic_snooze_forever"
-            app:tint="@color/grey_600"
+            app:tint="?attr/chat_input_button_color"
             />
 
         <TextView

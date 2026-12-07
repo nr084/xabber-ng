@@ -3,6 +3,8 @@ package com.xabber.android.ui.widget.bottomnavigation;
 import android.app.Activity;
 import androidx.fragment.app.Fragment;
 import android.content.Context;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -12,6 +14,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.ImageView;
+import android.widget.ArrayAdapter;
+import android.widget.ListPopupWindow;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.SearchView;
@@ -43,11 +47,12 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
     private RelativeLayout searchLayout;
     private LinearLayout controlView;
     private RelativeLayout expandSearchLayout;
-    private ImageView btnSearch;
     private SearchView searchView;
     private TextView tvUnreadCount;
     private View recentButton;
     private AccountShortcutAdapter adapter;
+    private AccountJid displayedAccount;
+    private ListPopupWindow accountPopup;
 
     private ArrayList<AccountShortcutVO> items = new ArrayList<>();
 
@@ -87,9 +92,6 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
         view.findViewById(R.id.btnAddContact).setOnClickListener(v -> startActivity(
                 com.xabber.android.ui.activity.ContactAddActivity.createIntent(requireContext(),
                         AccountManager.getInstance().getSelectedAccount())));
-        btnSearch = (ImageView) view.findViewById(R.id.btnSearch);
-        btnSearch.setOnClickListener(this);
-
         searchLayout = (RelativeLayout) view.findViewById(R.id.searchLayout);
         searchLayout.setOnClickListener(this);
         controlView = (LinearLayout) view.findViewById(R.id.controlView);
@@ -99,7 +101,7 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
         RecyclerView.LayoutManager layoutManager = new LinearLayoutManager(getActivity(), LinearLayoutManager.HORIZONTAL, false);
         accountList.setLayoutManager(layoutManager);
 
-        adapter = new AccountShortcutAdapter(items, this);
+        adapter = new AccountShortcutAdapter(items, this, this::showAccountSwitcher);
         accountList.setAdapter(adapter);
 
         searchView = (SearchView) view.findViewById(R.id.searchView);
@@ -141,10 +143,6 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
         if ((view.getId()) == R.id.btnRecent) {
             listener.onRecentClick();
         }
-        else if ((view.getId()) == R.id.btnSearch) {
-            listener.onSearchClick();
-            openSearch();
-        }
         else if ((view.getId()) == R.id.btnMenu) {
             listener.onMenuClick();
         }
@@ -167,11 +165,81 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
         recentButton.setVisibility(AccountManager.getInstance().getAllAccounts().size() == 1
                 && !list.isEmpty() ? View.GONE : View.VISIBLE);
 
-        this.items.clear();
-        this.items.addAll(AccountShortcutVO.convert(list));
-        adapter = new AccountShortcutAdapter(items, this);
-        accountList.setAdapter(adapter);
-        setLayoutParamToRecyclerView();
+        AccountJid selected = AccountManager.getInstance().getSelectedAccount();
+        if (list.contains(selected)) {
+            displayedAccount = selected;
+        } else if (!list.contains(displayedAccount)) {
+            displayedAccount = list.isEmpty() ? null : list.get(0);
+        }
+        items.clear();
+        if (displayedAccount != null) items.add(AccountShortcutVO.convert(displayedAccount));
+        adapter.update(list.size() > 1);
+        accountList.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private boolean showAccountSwitcher(View anchor) {
+        var manager = AccountManager.getInstance();
+        var accounts = new ArrayList<>(manager.getEnabledAccounts());
+        if (accounts.size() < 2) return false;
+        if (accountPopup != null) accountPopup.dismiss();
+        Collections.sort(accounts);
+        var rows = AccountShortcutVO.convert(accounts);
+        Context context = anchor.getContext();
+        float density = context.getResources().getDisplayMetrics().density;
+        var popup = new ListPopupWindow(context);
+        popup.setAnchorView(anchor);
+        popup.setModal(true);
+        popup.setInputMethodMode(ListPopupWindow.INPUT_METHOD_NOT_NEEDED);
+        popup.setContentWidth(Math.min(Math.round(272 * density),
+                Math.max(anchor.getWidth(), requireView().getWidth() - Math.round(32 * density))));
+        popup.setVerticalOffset(-Math.round(8 * density));
+        var colors = context.obtainStyledAttributes(new int[]{R.attr.bottom_navigation_background});
+        var background = new GradientDrawable();
+        background.setColor(colors.getColor(0, 0xff222a38));
+        colors.recycle();
+        background.setCornerRadius(18 * density);
+        popup.setBackgroundDrawable(background);
+        AccountJid selected = manager.getSelectedAccount();
+        popup.setAdapter(new ArrayAdapter<AccountShortcutVO>(context, R.layout.ng_account_switcher_row, rows) {
+            @Override
+            public View getView(int position, View recycled, ViewGroup parent) {
+                View row = recycled != null ? recycled : LayoutInflater.from(context)
+                        .inflate(R.layout.ng_account_switcher_row, parent, false);
+                AccountShortcutVO account = getItem(position);
+                View avatarView = row.findViewById(R.id.avatarView);
+                avatarView.setClickable(false);
+                avatarView.setFocusable(false);
+                var avatar = (de.hdodenhof.circleimageview.CircleImageView) row.findViewById(R.id.ivAvatar);
+                avatar.setImageDrawable(account.getAvatar());
+                boolean current = account.getAccountJid().equals(selected);
+                avatar.setBorderColor(account.getAccountColorIndicator());
+                avatar.setBorderWidth(current ? Math.round(2 * density) : 0);
+                ((ImageView) row.findViewById(R.id.ivStatus)).setImageLevel(account.getStatusLevel());
+                TextView name = row.findViewById(R.id.account_switcher_name);
+                name.setText(manager.getVerboseName(account.getAccountJid()));
+                name.setTypeface(Typeface.DEFAULT, current ? Typeface.BOLD : Typeface.NORMAL);
+                row.setSelected(current);
+                return row;
+            }
+        });
+        popup.setOnItemClickListener((parent, view, position, id) -> {
+            AccountJid account = rows.get(position).getAccountJid();
+            popup.dismiss();
+            if (manager.getEnabledAccounts().contains(account)) {
+                listener.onAccountShortcutClick(account);
+                update();
+            }
+        });
+        accountPopup = popup;
+        popup.setOnDismissListener(() -> accountPopup = null);
+        popup.show();
+        return true;
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (accountPopup != null) accountPopup.dismiss();
+        super.onDestroyView();
     }
 
     public void setUnreadMessages(int count) {
@@ -182,19 +250,6 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
                 tvUnreadCount.setVisibility(View.VISIBLE);
             } else tvUnreadCount.setVisibility(View.GONE);
         }
-    }
-
-    private void setLayoutParamToRecyclerView() {
-        boolean expandedSearch = items.size() < 3;
-        searchLayout.setVisibility(expandedSearch ? View.VISIBLE : View.GONE);
-        btnSearch.setVisibility(expandedSearch ? View.GONE : View.VISIBLE);
-        float density = getResources().getDisplayMetrics().density;
-        int availableWidth = getResources().getDisplayMetrics().widthPixels;
-        int searchAndActions = Math.round(density * (expandedSearch ? 256 : 192));
-        int maxAccountsWidth = Math.max(Math.round(44 * density), availableWidth - searchAndActions);
-        int accountWidth = Math.min(maxAccountsWidth, Math.round(44 * density * items.size()));
-        accountList.setLayoutParams(new LinearLayout.LayoutParams(accountWidth,
-                LinearLayout.LayoutParams.MATCH_PARENT));
     }
 
     private void openSearch() {

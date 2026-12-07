@@ -165,6 +165,10 @@ public class ToolbarVO extends AbstractHeaderItem<ToolbarVO.ViewHolder> implemen
                 listener.onStateSelected(ContactListPresenter.ChatListState.recent);
                 return true;
             }
+            else if ((item.getItemId()) == R.id.action_all_chats) {
+                listener.onStateSelected(ContactListPresenter.ChatListState.all);
+                return true;
+            }
             else if ((item.getItemId()) == R.id.action_unread_chats) {
                 listener.onStateSelected(ContactListPresenter.ChatListState.unread);
                 return true;

@@ -185,9 +185,15 @@ public class AccountVO extends AbstractHeaderItem<AccountVO.ViewHolder> {
 
         AccountItem accountItem = AccountManager.getInstance().getAccount(account);
 
-        status = accountItem.getStatusText().trim();
-
-        statusId = accountItem.getDisplayStatusMode().getStringID();
+        var state = accountItem.getState();
+        status = accountItem.isEnabled() && state.isConnected() ? accountItem.getStatusText().trim() : "";
+        statusId = !accountItem.isEnabled() ? R.string.account_state_offline : switch (state) {
+            case waiting -> R.string.ng_account_retry_wait;
+            case connecting, authentication -> accountItem.isSuccessfulConnectionHappened()
+                    ? R.string.ng_account_reconnecting : state.getStringId();
+            case registration, disconnecting -> state.getStringId();
+            default -> accountItem.getDisplayStatusMode().getStringID();
+        };
 
         avatar = AvatarManager.getInstance().getAccountAvatar(account);
 

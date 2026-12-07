@@ -9,6 +9,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import com.xabber.android.R;
+import com.xabber.android.data.SettingsManager;
 import com.xabber.android.data.message.AbstractChat;
 import com.xabber.android.data.message.NotificationState;
 
@@ -28,10 +29,16 @@ public class SnoozeDialog extends BottomSheetDialogFragment implements View.OnCl
         void onSnoozed();
     }
 
+    @Override
+    public int getTheme() {
+        return SettingsManager.interfaceTheme() == SettingsManager.InterfaceTheme.dark
+                ? R.style.NgAttachmentSheet_Dark : R.style.NgAttachmentSheet_Light;
+    }
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        View view = inflater.inflate(R.layout.snooze_dialog, container, false);
+        View view = inflater.cloneInContext(requireActivity()).inflate(R.layout.snooze_dialog, container, false);
 
         view.findViewById(R.id.itemDisable).setOnClickListener(this);
         view.findViewById(R.id.itemSnooze15m).setOnClickListener(this);

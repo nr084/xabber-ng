@@ -17,7 +17,11 @@ public final class OmemoEnvelope {
     private OmemoEnvelope() { }
 
     static boolean containsEncrypted(Stanza stanza) {
-        return stanza.hasExtension(ENCRYPTED, NAMESPACE) || containsOmemo2(stanza);
+        return stanza.hasExtension(ENCRYPTED, NAMESPACE) || containsOmemo2(stanza) || containsMonocles(stanza);
+    }
+
+    static boolean containsMonocles(Stanza stanza) {
+        return stanza.hasExtension(ENCRYPTED, MonoclesPqDeviceList.NAMESPACE);
     }
 
     static boolean containsOmemo2(Stanza stanza) {
@@ -33,7 +37,8 @@ public final class OmemoEnvelope {
                 || source.getStanzaId()==null || source.getStanzaId().isEmpty()) throw new IllegalArgumentException("OMEMO requires an addressed one-to-one message with an id");
         String namespace = encryptedPayload.getNamespace();
         if (!ENCRYPTED.equals(encryptedPayload.getElementName())
-                || !(NAMESPACE.equals(namespace) || OMEMO2_NAMESPACE.equals(namespace))) {
+                || !(NAMESPACE.equals(namespace) || OMEMO2_NAMESPACE.equals(namespace)
+                || MonoclesPqDeviceList.NAMESPACE.equals(namespace))) {
             throw new IllegalArgumentException("Unexpected encrypted payload");
         }
         Message result=new Message();

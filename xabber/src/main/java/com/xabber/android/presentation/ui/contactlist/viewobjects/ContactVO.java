@@ -277,7 +277,7 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
     public void bindViewHolder(FlexibleAdapter<eu.davidea.flexibleadapter.items.IFlexible> adapter, ViewHolder viewHolder, int position, List<Object> payloads) {
         Context context = viewHolder.itemView.getContext();
 
-        int background = withAccountTint(ColorManager.getInstance().getContactBackground());
+        int background = withAccountTint(getRowBackground(context, R.attr.contact_list_contact_background));
         View row = viewHolder.foregroundView == null ? viewHolder.itemView : viewHolder.foregroundView;
         row.setBackgroundColor(background);
         boolean combined = showsAccountTint();
@@ -467,6 +467,15 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
         final int accountGroupColorsResourceId = a.getResourceId(0, 0);
         a.recycle();
         return accountGroupColorsResourceId;
+    }
+
+    protected static int getRowBackground(Context context, int attribute) {
+        TypedArray colors = context.obtainStyledAttributes(new int[]{attribute});
+        try {
+            return colors.getColor(0, android.graphics.Color.TRANSPARENT);
+        } finally {
+            colors.recycle();
+        }
     }
 
     private static boolean showsAccountTint() {

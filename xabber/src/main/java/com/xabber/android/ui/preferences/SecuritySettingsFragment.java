@@ -21,13 +21,17 @@ public class SecuritySettingsFragment extends PreferenceFragment {
             devices.setTitle(R.string.omemo_my_devices);
             devices.setSummary(R.string.omemo_my_devices_summary);
             devices.setIntent(OmemoDevicesActivity.createOwnIntent(getActivity(), account));
+            var pq = new Preference(getActivity());
+            pq.setTitle(R.string.ng_monocles_pq);
+            pq.setSummary(R.string.ng_monocles_account_summary);
+            pq.setIntent(OmemoDevicesActivity.createOwnPqIntent(getActivity(), account));
             var policy = new ListPreference(getActivity());
             policy.setPersistent(false);
             policy.setTitle(R.string.ng_account_encryption_policy);
             policy.setDialogTitle(R.string.ng_account_encryption_policy);
             policy.setEntries(R.array.ng_account_encryption_labels);
-            policy.setEntryValues(new CharSequence[]{"chat_manual", "chat_no_otr", "omemo2",
-                    "omemo", "otr", "chat_auto_otr"});
+            policy.setEntryValues(new CharSequence[]{"chat_manual", "chat_no_otr", "monocles_pq", "omemo2",
+                    "omemo", "otr", "chat_auto_otr", "disabled"});
             policy.setValue(SettingsManager.accountChatEncryption(account).name());
             policy.setSummary("%s");
             policy.setOnPreferenceChangeListener((preference, value) -> {
@@ -38,6 +42,7 @@ public class SecuritySettingsFragment extends PreferenceFragment {
                 }
                 return true;
             });
+            screen.addPreference(pq);
             screen.addPreference(policy);
             screen.addPreference(devices);
             setPreferenceScreen(screen);

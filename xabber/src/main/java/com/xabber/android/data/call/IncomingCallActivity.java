@@ -72,6 +72,7 @@ public final class IncomingCallActivity extends Activity {
             CallScreen dialog = new CallScreen(this, video ? R.string.ng_incoming_video : R.string.ng_incoming_audio,
                     RosterManager.getInstance().getName(account.getAccount(), UserJid.from(caller.asBareJid())),
                     R.string.ng_call_connecting_media);
+            dialog.monitorConnection(media);
             com.xabber.android.ui.dialog.CallControls controls = new com.xabber.android.ui.dialog.CallControls(dialog, this::finish);
             dialog.setCanceledOnTouchOutside(false);
             dialog.setOnDismissListener(ignored -> controls.close());

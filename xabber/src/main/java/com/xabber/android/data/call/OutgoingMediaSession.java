@@ -19,6 +19,24 @@ import org.webrtc.*;
 
 /** Native media resources for one accepted outgoing invitation. */
 public final class OutgoingMediaSession implements AutoCloseable {
+    public enum VideoQuality {
+        AUTO(640, 480, 24, null),
+        DATA_SAVER(320, 240, 15, 250_000),
+        HIGH(1280, 720, 30, 2_000_000);
+
+        final int width, height, fps;
+        final Integer maxBitrate;
+
+        VideoQuality(int width, int height, int fps, Integer maxBitrate) {
+            this.width = width;
+            this.height = height;
+            this.fps = fps;
+            this.maxBitrate = maxBitrate;
+        }
+    }
+
+    public enum LinkQuality { CHECKING, GOOD, UNSTABLE, WEAK }
+
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private volatile boolean closed;
     private PeerConnectionFactory factory;
@@ -29,6 +47,10 @@ public final class OutgoingMediaSession implements AutoCloseable {
     private SurfaceTextureHelper captureThread;
     private VideoSource videoSource;
     private VideoTrack videoTrack;
+    private RtpSender videoSender;
+    private VideoQuality videoQuality = VideoQuality.AUTO;
+    private final CallLinkQuality linkQuality = new CallLinkQuality();
+    private boolean mediaConnected;
     private EglBase egl;
     private VideoSink remoteSink;
     private VideoTrack remoteVideo;
@@ -67,8 +89,58 @@ public final class OutgoingMediaSession implements AutoCloseable {
         videoSource = factory.createVideoSource(false);
         camera.initialize(captureThread, context.getApplicationContext(), videoSource.getCapturerObserver());
         videoTrack = factory.createVideoTrack("camera", videoSource);
-        peer.addTrack(videoTrack);
-        camera.startCapture(640, 480, 24);
+        videoSender = peer.addTrack(videoTrack);
+        applyVideoBitrate(videoQuality);
+        startCapture();
+    }
+
+    private void startCapture() {
+        camera.startCapture(videoQuality.width, videoQuality.height, videoQuality.fps);
+    }
+
+    private boolean applyVideoBitrate(VideoQuality quality) {
+        if (videoSender == null) return true;
+        RtpParameters parameters = videoSender.getParameters();
+        if (parameters.encodings.isEmpty()) return false;
+        for (RtpParameters.Encoding encoding : parameters.encodings) {
+            encoding.maxBitrateBps = quality.maxBitrate;
+            encoding.maxFramerate = quality == VideoQuality.AUTO ? null : quality.fps;
+        }
+        return videoSender.setParameters(parameters);
+    }
+
+    public void setVideoQuality(VideoQuality quality, java.util.function.Consumer<Boolean> done) {
+        submit(() -> {
+            try {
+                if (camera != null && videoTrack.enabled()) {
+                    camera.changeCaptureFormat(quality.width, quality.height, quality.fps);
+                }
+                if (!applyVideoBitrate(quality)) {
+                    if (camera != null && videoTrack.enabled()) {
+                        camera.changeCaptureFormat(videoQuality.width, videoQuality.height, videoQuality.fps);
+                    }
+                    done.accept(false);
+                    return;
+                }
+                videoQuality = quality;
+                done.accept(true);
+            } catch (RuntimeException unavailable) {
+                done.accept(false);
+            }
+        });
+    }
+
+    public void readLinkQuality(java.util.function.Consumer<LinkQuality> done) {
+        submit(() -> {
+            var state = peer == null ? PeerConnection.IceConnectionState.NEW : peer.iceConnectionState();
+            if (state != PeerConnection.IceConnectionState.CONNECTED
+                    && state != PeerConnection.IceConnectionState.COMPLETED) {
+                done.accept(linkQuality.disconnected(mediaConnected));
+                return;
+            }
+            mediaConnected = true;
+            peer.getStats(report -> submit(() -> done.accept(linkQuality.sample(report))));
+        });
     }
     private final java.util.List<IceCandidate> candidates = new java.util.ArrayList<>();
     private java.util.function.Consumer<JingleReason> terminate = reason -> {};
@@ -239,7 +311,7 @@ public final class OutgoingMediaSession implements AutoCloseable {
         submit(() -> {
             if (camera == null || videoTrack == null) { done.accept(false); return; }
             try {
-                if (enabled) camera.startCapture(640, 480, 24);
+                if (enabled) startCapture();
                 else camera.stopCapture();
                 videoTrack.setEnabled(enabled);
                 done.accept(true);

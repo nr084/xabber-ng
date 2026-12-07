@@ -1,0 +1,12 @@
+<resources>
+    <string name="ng_call_link_checking">Оценка связи</string>
+    <string name="ng_call_link_good">Хорошая связь</string>
+    <string name="ng_call_link_unstable">Нестабильная связь</string>
+    <string name="ng_call_link_weak">Слабая связь</string>
+    <string name="ng_video_quality">Качество видео</string>
+    <string name="ng_video_quality_auto">Авто</string>
+    <string name="ng_video_quality_data_saver">Экономия трафика</string>
+    <string name="ng_video_quality_high">Высокое</string>
+    <string name="ng_video_quality_selected">Качество видео, %1$s</string>
+    <string name="ng_video_quality_error">Не удалось изменить качество видео.</string>
+</resources>

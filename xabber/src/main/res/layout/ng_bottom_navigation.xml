@@ -64,7 +64,7 @@
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/accountList"
-                android:layout_width="0dp"
+                android:layout_width="44dp"
                 android:layout_height="match_parent"
                 android:overScrollMode="never"
                 tools:listitem="@layout/avatar_view_xsmall"
@@ -100,18 +100,6 @@
 
             </RelativeLayout>
 
-            <ImageView
-                android:id="@+id/btnSearch"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:padding="10dp"
-                android:src="@drawable/ic_search"
-                app:tint="?attr/chat_input_button_color"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:layout_weight="1"
-                android:visibility="gone"
-                android:clickable="true"
-                />
 
         </LinearLayout>
 

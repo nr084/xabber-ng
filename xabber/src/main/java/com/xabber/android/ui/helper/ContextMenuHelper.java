@@ -35,6 +35,7 @@ import com.xabber.android.data.entity.AccountJid;
 import com.xabber.android.data.entity.UserJid;
 import com.xabber.android.data.extension.blocking.BlockingManager;
 import com.xabber.android.data.extension.muc.MUCManager;
+import com.xabber.android.data.extension.muc.RoomChat;
 import com.xabber.android.data.message.AbstractChat;
 import com.xabber.android.data.message.MessageManager;
 import com.xabber.android.data.message.NotificationState;
@@ -180,7 +181,12 @@ public class ContextMenuHelper {
                     @Override
                     public boolean onMenuItemClick(MenuItem item) {
                         AbstractChat chat = MessageManager.getInstance().getChat(account, user);
-                        showSnoozeDialog((AppCompatActivity) activity, chat, presenter);
+                        if (chat instanceof RoomChat room) {
+                            room.setRoomNotificationsEnabled(false);
+                            presenter.updateContactList();
+                        } else if (chat != null) {
+                            showSnoozeDialog((AppCompatActivity) activity, chat, presenter);
+                        }
                         return true;
                     }
                 });
@@ -190,7 +196,9 @@ public class ContextMenuHelper {
                     @Override
                     public boolean onMenuItemClick(MenuItem item) {
                         AbstractChat chat = MessageManager.getInstance().getChat(account, user);
-                        if (chat != null) chat.setNotificationStateOrDefault(
+                        if (chat instanceof RoomChat room) {
+                            room.setRoomNotificationsEnabled(true);
+                        } else if (chat != null) chat.setNotificationStateOrDefault(
                                 new NotificationState(NotificationState.NotificationMode.enabled,
                                         0), true);
                         presenter.updateContactList();
@@ -376,19 +384,31 @@ public class ContextMenuHelper {
         
         ConnectionState state = accountItem.getState();
 
-        if (state == ConnectionState.waiting) {
-            menu.findItem(R.id.action_reconnect_account).setVisible(true).setOnMenuItemClickListener(
-                    new MenuItem.OnMenuItemClickListener() {
-
-                        @Override
-                        public boolean onMenuItemClick(MenuItem item) {
-                            accountItem.disconnect();
-                            AccountManager.getInstance().onAccountChanged(account);
-                            return true;
+        boolean canDisconnect = accountItem.isEnabled()
+                && (state.isConnectable() || accountItem.getRawStatusMode().isOnline());
+        menu.findItem(R.id.action_reconnect_account)
+                .setTitle(canDisconnect ? R.string.ng_account_disconnect_now : R.string.ng_account_connect_now)
+                .setOnMenuItemClickListener(item -> {
+                    var accounts = AccountManager.getInstance();
+                    var reconnection = com.xabber.android.data.connection.ReconnectionManager.getInstance();
+                    if (canDisconnect) {
+                        accounts.setEnabled(account, false);
+                        reconnection.requestReconnect(account);
+                    } else {
+                        if (!accountItem.getRawStatusMode().isOnline()) {
+                            accounts.setStatus(account, com.xabber.android.data.account.StatusMode.available,
+                                    accountItem.getStatusText());
                         }
-
-                    });
-        }
+                        if (accountItem.isEnabled()) {
+                            reconnection.connectNewAccount(accountItem);
+                        } else {
+                            reconnection.requestReconnect(account);
+                            accounts.setEnabled(account, true);
+                        }
+                    }
+                    accounts.onAccountChanged(account);
+                    return true;
+                });
 
         menu.findItem(R.id.action_edit_account_status).setOnMenuItemClickListener(item -> {
             activity.startActivity(StatusEditActivity.createIntent(activity, account));

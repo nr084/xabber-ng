@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@+id/action_reconnect_account"
-        android:visible="false"
-        android:title="@string/account_reconnect" />
+        android:title="@string/ng_account_connect_now" />
 
     <item android:id="@+id/action_edit_account_status"
         android:title="@string/status_editor" />

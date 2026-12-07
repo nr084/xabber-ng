@@ -1,0 +1,15 @@
+<resources>
+    <string name="ng_monocles_pq">OMEMO2-PQ</string>
+    <string name="ng_monocles_composer_detail">Постквантовое шифрование для совместимых устройств в этом чате.</string>
+    <string name="ng_monocles_check">Проверить поддержку OMEMO2-PQ</string>
+    <string name="ng_monocles_verify">Сверьте отпечатки устройств с собеседником по доверенному каналу. Подтверждайте только при совпадении всех отпечатков.</string>
+    <string name="ng_monocles_enable">Подтвердить и включить</string>
+    <string name="ng_monocles_unavailable">OMEMO2-PQ недоступен или проверка устройств не завершена.</string>
+    <string name="ng_monocles_own">Это устройство (%1$d)</string>
+    <string name="ng_monocles_contact_devices">Устройства собеседника</string>
+    <string name="ng_monocles_copy_own">Копировать мой отпечаток</string>
+    <string name="ng_monocles_publish_detail">У собеседника пока нет опубликованных совместимых устройств. Можно опубликовать открытые ключи OMEMO2-PQ этого устройства, чтобы собеседник смог его найти. Режим шифрования чата при этом не меняется.</string>
+    <string name="ng_monocles_publish">Опубликовать моё устройство</string>
+    <string name="ng_monocles_published">Устройство опубликовано. Попросите собеседника опубликовать своё устройство и повторите проверку.</string>
+    <string name="ng_monocles_account_summary">Просмотр и публикация открытых ключей этого устройства. Постквантовое шифрование включается в совместимом чате после сверки отпечатков.</string>
+</resources>

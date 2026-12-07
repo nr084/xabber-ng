@@ -62,6 +62,12 @@ Gradle собирает неподписанный release APK. Подпишит
 Для текущей ветки 0.5 Gradle собирает встроенную AAR из third_party/omemo2/ задачей bindOmemo2. Требуются Go 1.27.4, Android NDK r30 30.0.16248370, gomobile и gobind из golang.org/x/mobile версии, закреплённой в third_party/omemo2/go.mod. Добавьте go, gomobile, gobind и javac в PATH, укажите ANDROID_HOME и ANDROID_NDK_HOME. Локальный build-local.ps1 задаёт эти пути из .tools. Gradle помещает сгенерированный архив в каталог сборки.
 Перед каждым выпуском сравните закреплённые версии зависимостей Gradle и Go и ревизии компонентов third_party с опубликованными upstream-релизами. Для компонентов без версионных релизов проверьте изменения после закреплённой ревизии. Запишите дату проверки, доступное обновление, решение об обновлении или причину отсрочки и результаты затронутых тестов.
 
+Начиная с 0.8.0 задача `buildMonoclesJni` также собирает Rust-адаптер OMEMO2-PQ. Нужны Cargo, стабильная версия Rust из файла `third_party/pq-omemo-2/rust-toolchain`, `protoc` и установленные Rust targets для выбранных ABI. На Windows используйте Rust с MSVC и запускайте сборку из среды Visual Studio Build Tools. Версия NDK указана в `xabber/build.gradle`. Ревизия, лицензия и изменения vendored-библиотеки описаны в [XABBER-UPSTREAM.md](../third_party/pq-omemo-2/XABBER-UPSTREAM.md).
+
+Для кандидата 0.8.0 от 7 декабря сверены стабильные Temurin 27.0.1.1+4, Gradle 9.9.3, AGP 9.5.3 и Rust 1.100.1. [Temurin](https://adoptium.net/support/) · [Gradle](https://docs.gradle.org/9.9.3/release-notes.html) · [AGP](https://developer.android.com/build/releases/agp-9-5-0-release-notes) · [Rust](https://doc.rust-lang.org/releases.html)
+
+Координаты Gradle и Go сохранены со сверки от 7 декабря ниже. Для нового модуля `third_party/pq-omemo-2` выбран upstream-коммит `a06359b299fa9b94281fa1beebd3465664cc93d1`, с которым проверен двусторонний обмен с Monocles Chat 2.3.1. Смена ревизии Rust-библиотеки требует повторной проверки обмена и восстановления сеансов.
+
 ### Проверка перед 0.7.8 · 7 декабря 2026
 
 Подготовительная сборка сохраняет актуальные стабильные версии Temurin 27.0.1.1+4, Gradle 9.9.3 и AGP 9.5.3. [Temurin](https://adoptium.net/support/) · [Gradle](https://services.gradle.org/versions/current) · [AGP](https://developer.android.com/build/releases/agp-9-5-0-release-notes)

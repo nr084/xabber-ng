@@ -1,10 +1,13 @@
 package com.xabber.android.ui.preferences;
 
 import android.app.AlertDialog;
+import android.app.Activity;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
+import android.content.ActivityNotFoundException;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
@@ -13,12 +16,14 @@ import android.os.Bundle;
 import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.RingtonePreference;
+import android.provider.Settings;
 import androidx.annotation.RequiresApi;
 import androidx.annotation.StringRes;
 import android.widget.Toast;
 
 import com.xabber.android.R;
 import com.xabber.android.data.SettingsManager;
+import com.xabber.android.data.call.CallRingtoneChannels;
 import com.xabber.android.data.notification.MessageNotificationCreator;
 import com.xabber.android.data.notification.NotificationChannelUtils;
 import com.xabber.android.data.notification.custom_notification.CustomNotifyPrefsManager;
@@ -28,6 +33,8 @@ import static com.xabber.android.data.SettingsManager.NOTIFICATION_PREFERENCES;
 @RequiresApi(api = Build.VERSION_CODES.O)
 public class ChannelSettingsFragment extends BaseSoundPrefFragment<ChannelRingtoneHolder> {
 
+    private static final int PICK_AUDIO_RINGTONE = 701;
+    private static final int PICK_VIDEO_RINGTONE = 702;
     private NotificationManager notificationManager;
 
     @Override
@@ -50,6 +57,8 @@ public class ChannelSettingsFragment extends BaseSoundPrefFragment<ChannelRingto
                                     Toast.makeText(getActivity(), R.string.events_reset_toast, Toast.LENGTH_SHORT).show();
                                     SettingsManager.resetPreferences(getActivity(), NOTIFICATION_PREFERENCES);
                                     NotificationChannelUtils.resetMessageChannels(notificationManager);
+                                    CallRingtoneChannels.set(getActivity(), false, CallRingtoneChannels.SYSTEM_RINGTONE);
+                                    CallRingtoneChannels.set(getActivity(), true, CallRingtoneChannels.SYSTEM_RINGTONE);
                                     ((NotificationsSettings) getActivity()).restartFragment();
                                 }
                             })
@@ -98,6 +107,8 @@ public class ChannelSettingsFragment extends BaseSoundPrefFragment<ChannelRingto
     public void onResume() {
         super.onResume();
 
+        loadCallRingtone(false);
+        loadCallRingtone(true);
         loadSound(R.string.events_sound_key, NotificationChannelUtils.ChannelType.privateChat);
         loadSound(R.string.events_sound_muc_key, NotificationChannelUtils.ChannelType.groupChat);
         loadSound(R.string.chats_attention_sound_key, NotificationChannelUtils.ChannelType.attention);
@@ -106,6 +117,44 @@ public class ChannelSettingsFragment extends BaseSoundPrefFragment<ChannelRingto
 
         loadVibro(R.string.events_vibro_chat_key, NotificationChannelUtils.ChannelType.privateChat);
         loadVibro(R.string.events_vibro_muc_key, NotificationChannelUtils.ChannelType.groupChat);
+    }
+
+    private void loadCallRingtone(boolean video) {
+        Preference preference = findPreference(video ? "video_call_ringtone" : "audio_call_ringtone");
+        NotificationChannel channel = CallRingtoneChannels.get(getActivity(), video);
+        Uri sound = channel.getSound();
+        preference.setSummary(CallRingtoneChannels.SYSTEM_RINGTONE.equals(sound)
+                ? getString(R.string.ng_system_call_ringtone) : getSoundTitle(channel));
+        preference.setOnPreferenceClickListener(item -> {
+            NotificationChannel current = CallRingtoneChannels.get(getActivity(), video);
+            Intent picker = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, CallRingtoneChannels.SYSTEM_RINGTONE)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, current.getSound())
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, item.getTitle());
+            try {
+                startActivityForResult(picker, video ? PICK_VIDEO_RINGTONE : PICK_AUDIO_RINGTONE);
+            } catch (ActivityNotFoundException e) {
+                startActivity(new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, getActivity().getPackageName())
+                        .putExtra(Settings.EXTRA_CHANNEL_ID, current.getId()));
+            }
+            return true;
+        });
+    }
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != PICK_AUDIO_RINGTONE && requestCode != PICK_VIDEO_RINGTONE) return;
+        if (resultCode != Activity.RESULT_OK || data == null || getActivity() == null) return;
+        Uri sound = data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+        if (sound == null) return;
+        boolean video = requestCode == PICK_VIDEO_RINGTONE;
+        CallRingtoneChannels.set(getActivity(), video, sound);
+        loadCallRingtone(video);
     }
 
     private void loadVibro(@StringRes int resid, final NotificationChannelUtils.ChannelType type) {

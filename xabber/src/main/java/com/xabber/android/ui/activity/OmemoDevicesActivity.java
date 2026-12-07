@@ -15,6 +15,8 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.appcompat.widget.AppCompatButton;
 import com.google.android.material.tabs.TabLayout;
 import com.xabber.android.R;
+import com.xabber.android.data.SettingsManager;
+import com.xabber.android.ui.preferences.SecuritySettings;
 import com.xabber.android.data.entity.AccountJid;
 import com.xabber.android.data.entity.UserJid;
 import com.xabber.android.data.extension.omemo.OmemoSessions;
@@ -26,12 +28,16 @@ import java.util.concurrent.Executors;
 
 /** Individual fingerprint decisions, never trust-on-first-use or a trust-all button. */
 public final class OmemoDevicesActivity extends ManagedActivity {
-    private static final String ACCOUNT="account", USER="user";
+    private static final String ACCOUNT="account", USER="user", SHOW_PQ="showPq";
+    private static final int PQ_TAB = 0, MODERN_TAB = 1, LEGACY_TAB = 2;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private AccountJid account; private UserJid user;
     private TextView status;
+    private LinearLayout legacySuggestion;
+    private boolean modernPeerEmpty;
     private LinearLayout modernDevices;
     private LinearLayout legacyDevices;
+    private LinearLayout pqDevices;
     private TabLayout protocolTabs;
     private boolean ownScreen;
     private AppCompatButton refreshButton;
@@ -45,6 +51,10 @@ public final class OmemoDevicesActivity extends ManagedActivity {
     }
     public static Intent createOwnIntent(Context context, AccountJid account) {
         return new Intent(context, OmemoDevicesActivity.class).putExtra(ACCOUNT, (Parcelable) account);
+    }
+
+    public static Intent createOwnPqIntent(Context context, AccountJid account) {
+        return createOwnIntent(context, account).putExtra(SHOW_PQ, true);
     }
 
     @Override protected void onCreate(Bundle state) {
@@ -92,8 +102,10 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         protocolTabs.setBackgroundColor(cardColor);
         protocolTabs.setTabTextColors(secondaryColor, accentColor);
         protocolTabs.setSelectedTabIndicatorColor(accentColor);
+        protocolTabs.addTab(protocolTabs.newTab().setText(R.string.ng_monocles_pq));
         protocolTabs.addTab(protocolTabs.newTab().setText(R.string.ng_composer_modern));
         protocolTabs.addTab(protocolTabs.newTab().setText(R.string.ng_composer_legacy));
+        setPqTabEnabled(false);
         root.addView(protocolTabs, new LinearLayout.LayoutParams(-1, -2));
 
         ScrollView scroll = new ScrollView(this);
@@ -115,6 +127,9 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         legacyDevices = new LinearLayout(this);
         legacyDevices.setOrientation(LinearLayout.VERTICAL);
         content.addView(legacyDevices);
+        pqDevices = new LinearLayout(this);
+        pqDevices.setOrientation(LinearLayout.VERTICAL);
+        content.addView(pqDevices);
         protocolTabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override public void onTabSelected(TabLayout.Tab tab) {
                 showProtocol(tab.getPosition());
@@ -124,7 +139,7 @@ public final class OmemoDevicesActivity extends ManagedActivity {
             @Override public void onTabUnselected(TabLayout.Tab tab) { }
             @Override public void onTabReselected(TabLayout.Tab tab) { }
         });
-        int initialTab = state == null ? 0 : state.getInt("omemoProtocolTab");
+        int initialTab = state != null && state.getInt("omemoProtocolTab") == LEGACY_TAB ? LEGACY_TAB : MODERN_TAB;
         protocolTabs.selectTab(protocolTabs.getTabAt(initialTab));
         showProtocol(initialTab);
         setContentView(root);
@@ -132,8 +147,74 @@ public final class OmemoDevicesActivity extends ManagedActivity {
     }
 
     private void showProtocol(int tab) {
-        modernDevices.setVisibility(tab == 0 ? View.VISIBLE : View.GONE);
-        legacyDevices.setVisibility(tab == 1 ? View.VISIBLE : View.GONE);
+        modernDevices.setVisibility(tab == MODERN_TAB ? View.VISIBLE : View.GONE);
+        legacyDevices.setVisibility(tab == LEGACY_TAB ? View.VISIBLE : View.GONE);
+        pqDevices.setVisibility(tab == PQ_TAB ? View.VISIBLE : View.GONE);
+    }
+
+    private void setPqTabEnabled(boolean enabled) {
+        var tab = protocolTabs.getTabAt(PQ_TAB);
+        if (tab == null) return;
+        if (!enabled && tab.isSelected()) protocolTabs.selectTab(protocolTabs.getTabAt(MODERN_TAB));
+        tab.view.setEnabled(enabled);
+        tab.view.setAlpha(enabled ? 1f : 0.45f);
+    }
+
+    private void loadPqDevices() throws InterruptedException {
+        try {
+            var sessions = OmemoSessions.getInstance();
+            var entries = ownScreen ? java.util.List.<OmemoSessions.MonoclesFingerprint>of()
+                    : sessions.monoclesFingerprints(account, user);
+            if (!ownScreen && entries.isEmpty()) return;
+            var local = sessions.localMonoclesFingerprint(account);
+            show(() -> {
+                var own = card(pqDevices);
+                own.addView(text(getString(R.string.ng_monocles_own, local.device()), 18));
+                fingerprint(own, local.fingerprint());
+                if (ownScreen) {
+                    own.addView(text(getString(R.string.ng_monocles_account_summary), 14));
+                    var publish = button(R.string.ng_monocles_publish);
+                    publish.setOnClickListener(view -> publishOwnPqDevice(publish));
+                    own.addView(publish);
+                    addShareButton(own, getString(R.string.ng_monocles_pq) + "\n"
+                            + account.getFullJid().asBareJid() + "\n" + groupedFingerprint(local.fingerprint()));
+                    setPqTabEnabled(true);
+                    if (getIntent().getBooleanExtra(SHOW_PQ, false)) protocolTabs.selectTab(protocolTabs.getTabAt(PQ_TAB));
+                    return;
+                }
+                sectionTitle(pqDevices, R.string.ng_monocles_contact_devices, entries.size());
+                for (var entry : entries) {
+                    var device = card(pqDevices);
+                    device.addView(text(Integer.toString(entry.device()), 18));
+                    fingerprint(device, entry.fingerprint());
+                }
+                setPqTabEnabled(true);
+            });
+        } catch (InterruptedException interrupted) {
+            throw interrupted;
+        } catch (Exception unavailable) {
+            // The profile is usable only with a verified Monocles PQ bundle.
+        }
+    }
+
+    private void publishOwnPqDevice(AppCompatButton publish) {
+        publish.setEnabled(false);
+        worker.execute(() -> {
+            int message = R.string.ng_monocles_published;
+            try {
+                OmemoSessions.getInstance().publishLocalMonoclesDevice(account);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (Exception unavailable) {
+                message = R.string.ng_monocles_unavailable;
+            }
+            int result = message;
+            show(() -> {
+                publish.setEnabled(true);
+                android.widget.Toast.makeText(this, result, android.widget.Toast.LENGTH_LONG).show();
+            });
+        });
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -184,8 +265,12 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         refreshButton.setEnabled(false);
         status.setVisibility(View.VISIBLE);
         status.setText(R.string.omemo_loading);
+        modernPeerEmpty = false;
+        legacySuggestion = null;
         modernDevices.removeAllViews();
         legacyDevices.removeAllViews();
+        pqDevices.removeAllViews();
+        setPqTabEnabled(false);
         worker.execute(()->{
             try {
                 String ownFingerprint = OmemoSessions.getInstance().localModernFingerprint(account);
@@ -204,6 +289,7 @@ public final class OmemoDevicesActivity extends ManagedActivity {
             if (!Thread.currentThread().isInterrupted()) loadModernDevices(true);
             if (Thread.currentThread().isInterrupted()) return;
             try {
+                loadPqDevices();
                 OmemoSessions.Snapshot snapshot = OmemoSessions.getInstance().devices(account, user);
                 show(() -> render(snapshot));
             } catch (InterruptedException e) {
@@ -211,11 +297,14 @@ public final class OmemoDevicesActivity extends ManagedActivity {
             } catch (Exception | LinkageError e) {
                 android.util.Log.w("OmemoDevices", "Legacy device refresh failed: " + e.getClass().getName());
                 show(() -> {
-                    status.setVisibility(View.GONE);
                     legacyDevices.addView(text(getString(R.string.omemo_legacy_refresh_error), 14));
                 });
             } finally {
-                show(() -> refreshButton.setEnabled(true));
+                show(() -> {
+                    refreshButton.setEnabled(true);
+                    status.setText(getString(R.string.omemo_last_check,
+                            android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date())));
+                });
             }
         });
     }
@@ -224,13 +313,25 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         int heading = own ? R.string.omemo_modern_own_devices : R.string.omemo_modern_contact_devices;
         try {
             OmemoSessions sessions = OmemoSessions.getInstance();
-            java.util.List<OmemoSessions.Device> entries = own
-                    ? sessions.modernOwnDevices(account) : sessions.modernDevices(account, user);
+            OmemoSessions.DeviceCheck check = sessions.checkModernDevices(account,
+                    own ? UserJid.from(account.getFullJid().asBareJid()) : user);
+            var entries = check.devices();
             show(() -> {
-                sectionTitle(modernDevices, heading, entries.size());
+                sectionTitle(modernDevices, heading, entries.size() + check.unavailable().size());
+                showDeviceSummary(modernDevices, entries);
                 renderDevices(modernDevices, entries);
-                if (entries.isEmpty()) {
-                    modernDevices.addView(text(getString(own ? R.string.omemo_no_own_devices : R.string.omemo_no_devices), 14));
+                for (long id : check.unavailable()) {
+                    LinearLayout unavailable = card(modernDevices);
+                    unavailable.addView(text(getString(R.string.omemo_device_id, id), 18));
+                    unavailable.addView(text(getString(R.string.omemo_bundle_unavailable), 14));
+                }
+                if (entries.isEmpty() && check.unavailable().isEmpty()) {
+                    modernDevices.addView(text(getString(own ? R.string.omemo_no_own_devices : R.string.omemo_no_modern_peer), 14));
+                    if (!own) {
+                        modernPeerEmpty = true;
+                        legacySuggestion = card(modernDevices);
+                        legacySuggestion.setVisibility(View.GONE);
+                    }
                 }
             });
         } catch (InterruptedException e) {
@@ -243,7 +344,6 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         }
     }
     private void render(OmemoSessions.Snapshot snapshot){
-        status.setVisibility(View.GONE);
         LinearLayout own=card(legacyDevices);own.addView(text(getString(R.string.omemo_legacy_current_device, snapshot.deviceId), 18));fingerprint(own,snapshot.fingerprint);
         own.addView(text(getString(R.string.omemo_compare_own),14));
         String contact = legacyContactUri(account.getFullJid().asBareJid().toString(), snapshot.deviceId, snapshot.fingerprint);
@@ -254,14 +354,67 @@ public final class OmemoDevicesActivity extends ManagedActivity {
             (account.getFullJid().asBareJid().equals(device.address.getJid()) ? ownEntries : peerEntries).add(device);
         }
         sectionTitle(legacyDevices, R.string.omemo_legacy_own_devices, ownEntries.size());
+        showDeviceSummary(legacyDevices, ownEntries);
         renderDevices(legacyDevices, ownEntries);
         if (ownEntries.isEmpty()) legacyDevices.addView(text(getString(R.string.omemo_no_own_devices), 14));
         if (!ownScreen) {
             sectionTitle(legacyDevices, R.string.omemo_legacy_contact_devices, peerEntries.size());
+            showDeviceSummary(legacyDevices, peerEntries);
             renderDevices(legacyDevices, peerEntries);
+            if (modernPeerEmpty && !peerEntries.isEmpty()) showLegacySuggestion();
             if (peerEntries.isEmpty()) legacyDevices.addView(text(getString(R.string.omemo_no_devices), 14));
         }
     }
+    private void showDeviceSummary(LinearLayout parent, java.util.List<OmemoSessions.Device> entries) {
+        if (entries.isEmpty()) return;
+        int verified = 0;
+        int pending = 0;
+        for (OmemoSessions.Device device : entries) {
+            if (device.trust == TrustState.trusted && !device.changed) verified++;
+            if (device.trust == TrustState.undecided || device.changed) pending++;
+        }
+        parent.addView(text(getString(R.string.omemo_device_summary, verified, pending,
+                entries.size() - verified - pending), 14));
+    }
+
+    private void showLegacySuggestion() {
+        var policy = SettingsManager.requiredChatEncryption(account);
+        var sessions = OmemoSessions.getInstance();
+        if (sessions.outgoingProtocol(account, user) != SettingsManager.RequiredChatEncryption.omemo2) return;
+        legacySuggestion.setVisibility(View.VISIBLE);
+        if (policy != SettingsManager.RequiredChatEncryption.chat) {
+            legacySuggestion.addView(text(getString(R.string.omemo_legacy_account_hint), 14));
+            AppCompatButton settings = button(R.string.ng_settings_encryption);
+            settings.setOnClickListener(v -> startActivity(SecuritySettings.createAccountIntent(this, account)));
+            legacySuggestion.addView(settings);
+            return;
+        }
+        AppCompatButton useLegacy = button(R.string.omemo_choose_legacy);
+        useLegacy.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle(R.string.omemo_choose_legacy)
+                .setMessage(R.string.omemo_choose_legacy_confirm)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    useLegacy.setEnabled(false);
+                    worker.execute(() -> {
+                        try {
+                            sessions.setRequired(account, user, OmemoSessions.ChatRequirement.OMEMO);
+                            show(() -> {
+                                protocolTabs.selectTab(protocolTabs.getTabAt(LEGACY_TAB));
+                                refresh();
+                            });
+                        } catch (Exception failure) {
+                            show(() -> {
+                                useLegacy.setEnabled(true);
+                                new AlertDialog.Builder(this).setMessage(R.string.omemo_storage_error)
+                                        .setPositiveButton(android.R.string.ok, null).show();
+                            });
+                        }
+                    });
+                }).show());
+        legacySuggestion.addView(useLegacy);
+    }
+
     private void renderDevices(LinearLayout devices, java.util.List<OmemoSessions.Device> entries){
         for(OmemoSessions.Device device:entries){
             LinearLayout body = card(devices);
@@ -339,19 +492,27 @@ public final class OmemoDevicesActivity extends ManagedActivity {
                 }).show();
     }
 
-    private void confirmTrust(OmemoSessions.Device device,boolean trust){
-        String warning=getString(trust?R.string.omemo_verify_warning:R.string.omemo_remove_warning)+"\n\n"+device.address+"\n\n"+groupedFingerprint(device.fingerprint.toString());
-        new AlertDialog.Builder(this).setTitle(trust?R.string.omemo_verify:R.string.omemo_remove_trust).setMessage(warning)
-                .setNegativeButton(android.R.string.cancel,null).setPositiveButton(trust?R.string.omemo_verified:R.string.omemo_remove_trust,(d,w)->{
+    private void confirmTrust(OmemoSessions.Device device, boolean trust) {
+        var warning = new android.text.SpannableStringBuilder()
+                .append(getString(trust ? R.string.omemo_verify_warning : R.string.omemo_remove_warning))
+                .append("\n\n").append(device.address.toString()).append("\n\n")
+                .append(groupedFingerprint(device.fingerprint.toString()), new android.text.style.TypefaceSpan("monospace"),
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        new AlertDialog.Builder(this)
+                .setTitle(trust ? R.string.omemo_verify : R.string.omemo_remove_trust)
+                .setMessage(warning)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(trust ? R.string.omemo_verified : R.string.omemo_remove_trust, (dialog, button) -> {
                     status.setVisibility(View.VISIBLE);
-        status.setText(R.string.omemo_loading);
-                    worker.execute(()->{
+                    status.setText(R.string.omemo_loading);
+                    worker.execute(() -> {
                         try {
                             OmemoSessions.getInstance().setTrust(account, device, trust);
                             if (trust) retryMessages(device);
                             show(this::refresh);
+                        } catch (Exception failure) {
+                            show(() -> status.setText(R.string.omemo_trust_error));
                         }
-                        catch(Exception e){show(()->status.setText(R.string.omemo_trust_error));}
                     });
                 }).show();
     }

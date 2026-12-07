@@ -71,10 +71,16 @@ final class Omemo2PeerDirectory implements PeerDirectory {
     }
 
     private void publish(String node, String id, String payload, String maxItems) throws Exception {
+        publishItem(connection, OmemoEnvelope.OMEMO2_NAMESPACE + ":" + node, id, payload, maxItems);
+    }
+
+    static void publishItem(XMPPConnection connection, String qualifiedNode, String id,
+            String payload, String maxItems) throws Exception {
         org.jivesoftware.smack.packet.IQ iq = new org.jivesoftware.smack.packet.IQ("pubsub","http://jabber.org/protocol/pubsub") {
             @Override protected IQChildElementXmlStringBuilder getIQChildElementBuilder(IQChildElementXmlStringBuilder xml) {
                 xml.rightAngleBracket();
-                xml.append("<publish node='urn:xmpp:omemo:2:" + node + "'><item id='" + id + "'>");
+                xml.append("<publish").attribute("node", qualifiedNode).rightAngleBracket();
+                xml.append("<item").attribute("id", id).rightAngleBracket();
                 xml.append(payload).append("</item></publish><publish-options><x xmlns='jabber:x:data' type='submit'>");
                 xml.append("<field var='FORM_TYPE' type='hidden'><value>http://jabber.org/protocol/pubsub#publish-options</value></field>");
                 xml.append("<field var='pubsub#access_model'><value>open</value></field>");

@@ -41,6 +41,7 @@ public final class OutgoingCallDialog {
         java.util.concurrent.atomic.AtomicReference<org.jxmpp.jid.FullJid> responder =
                 new java.util.concurrent.atomic.AtomicReference<>();
         com.xabber.android.data.call.OutgoingMediaSession media = new com.xabber.android.data.call.OutgoingMediaSession();
+        dialog.monitorConnection(media);
         java.util.concurrent.atomic.AtomicReference<JingleReason> reason = new java.util.concurrent.atomic.AtomicReference<>(JingleReason.Success);
         Runnable timeout = () -> {
             if (!dialog.isShowing()) return;

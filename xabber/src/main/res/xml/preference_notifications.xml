@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <PreferenceCategory android:title="@string/ng_call_channel">
+        <Preference
+            android:key="audio_call_ringtone"
+            android:title="@string/ng_audio_call_ringtone" />
+        <Preference
+            android:key="video_call_ringtone"
+            android:title="@string/ng_video_call_ringtone" />
+    </PreferenceCategory>
+
     <PreferenceCategory
         android:title="@string/category_message_notifications">
 

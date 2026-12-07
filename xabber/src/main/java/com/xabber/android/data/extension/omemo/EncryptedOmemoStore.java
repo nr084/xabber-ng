@@ -108,6 +108,23 @@ public final class EncryptedOmemoStore extends OmemoStore<IdentityKeyPair, Ident
         }
     }
 
+    synchronized boolean hasMonoclesDevicePin(BareJid account, BareJid peer, int device,
+            MonoclesPqBundle.VerifiedIdentity identity) throws IOException {
+        byte[] pinned = read(monoclesDevicePin(account, peer, device));
+        return pinned != null && java.security.MessageDigest.isEqual(pinned,
+                MonoclesPqBundleTranscript.hybridFingerprint(identity.classical(), identity.postQuantum()));
+    }
+
+    synchronized void pinMonoclesDevice(BareJid account, BareJid peer, int device,
+            MonoclesPqBundle.VerifiedIdentity identity) throws IOException {
+        write(monoclesDevicePin(account, peer, device),
+                MonoclesPqBundleTranscript.hybridFingerprint(identity.classical(), identity.postQuantum()));
+    }
+
+    private static String monoclesDevicePin(BareJid account, BareJid peer, int device) {
+        return "monocles-pq/device-pins/" + encoded(account.toString()) + "/" + encoded(peer.toString()) + "/" + device;
+    }
+
     private synchronized void delete(String key) {
         if (closed) throw new StorageSecurityException("OMEMO storage is closed");
         File destination=file(key);

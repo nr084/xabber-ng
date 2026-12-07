@@ -12,7 +12,6 @@ import org.jivesoftware.smack.packet.Message;
 import org.jivesoftware.smack.packet.StandardExtensionElement;
 
 public final class IncomingCallNotification {
-    private static final String CHANNEL = "incoming_calls";
     private IncomingCallNotification() {}
 
     public static boolean handle(Context context, AccountJid account, Message message, boolean allowIncoming) {
@@ -42,9 +41,8 @@ public final class IncomingCallNotification {
                 : JingleInvitation.remainingRingTime(archivedAt, now);
         if (remaining <= 0) return true;
         if (!allowIncoming || !manager.areNotificationsEnabled()) return true;
-        manager.createNotificationChannel(new NotificationChannel(CHANNEL, context.getString(R.string.ng_call_channel),
-                NotificationManager.IMPORTANCE_HIGH));
-        if (manager.getNotificationChannel(CHANNEL).getImportance() == NotificationManager.IMPORTANCE_NONE) return true;
+        NotificationChannel channel = CallRingtoneChannels.get(context, call.video);
+        if (channel.getImportance() == NotificationManager.IMPORTANCE_NONE) return true;
         String tag = tag(account, message, call.sessionId);
         if (archivedAt != null) {
             for (android.service.notification.StatusBarNotification note : manager.getActiveNotifications()) {
@@ -60,7 +58,7 @@ public final class IncomingCallNotification {
         android.app.PendingIntent answer = android.app.PendingIntent.getActivity(context, 0, accept,
                 android.app.PendingIntent.FLAG_IMMUTABLE);
         int title = call.video ? R.string.ng_incoming_video : R.string.ng_incoming_audio;
-        Notification notification = new Notification.Builder(context, CHANNEL)
+        Notification notification = new Notification.Builder(context, channel.getId())
                 .setSmallIcon(R.drawable.ic_stat_online).setContentTitle(context.getString(title))
                 .addAction(new Notification.Action.Builder(null, context.getString(R.string.ng_call_decline), action).build())
                 .addAction(new Notification.Action.Builder(null, context.getString(R.string.ng_answer_call), answer).build())

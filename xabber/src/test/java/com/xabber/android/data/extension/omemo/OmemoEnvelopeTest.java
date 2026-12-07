@@ -28,7 +28,7 @@ public class OmemoEnvelopeTest {
         assertEquals("Unauthenticated fallback", modern.getBody());
         assertTrue(OmemoEnvelope.containsEncrypted(modern));
         assertTrue(OmemoEnvelope.containsOmemo2(modern));
-        assertNull(OmemoSessions.getInstance().decryptArchived(null, modern));
+        assertNull(OmemoSessions.getInstance().decryptArchived(null, modern, null));
     }
 
     @Test

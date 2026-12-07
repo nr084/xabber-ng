@@ -188,7 +188,7 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
                     }
                 }
 
-                HttpFileUploadManager.getInstance().uploadFileViaUri(account, user, uris, getActivity());
+                uploadSelectedAttachments(null, uris);
                 break;
         }
     }
@@ -534,11 +534,15 @@ public class FileInteractionFragment extends Fragment implements FileMessageVH.F
     private void uploadFile(String path) {
         List<String> paths = new ArrayList<>();
         paths.add(path);
-        HttpFileUploadManager.getInstance().uploadFile(account, user, paths, getActivity());
+        uploadSelectedAttachments(paths, null);
     }
 
     private void uploadFiles(List<String> paths) {
-        HttpFileUploadManager.getInstance().uploadFile(account, user, paths, getActivity());
+        uploadSelectedAttachments(paths, null);
+    }
+
+    protected void uploadSelectedAttachments(List<String> paths, List<Uri> uris) {
+        HttpFileUploadManager.getInstance().uploadFile(account, user, paths, uris, null, requireActivity());
     }
 
     private void onShareClick(Attachment attachment) {

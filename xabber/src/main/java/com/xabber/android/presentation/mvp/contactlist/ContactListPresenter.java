@@ -250,7 +250,7 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
         final List<AbstractContact> contacts;
 
         /**
-         * Chat list on top of contact list.
+         * Chats for the standalone chat filters and selected-account shortcuts.
          */
         final GroupConfiguration chatsGroup;
 
@@ -268,6 +268,15 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
 
         for (AccountJid account : AccountManager.getInstance().getEnabledAccounts()) {
             if (selectedAccount == null || selectedAccount.equals(account)) accounts.put(account, null);
+        }
+        if (showAccounts) {
+            if (selectedAccount != null) {
+                accounts.putIfAbsent(selectedAccount, null);
+            } else if (!multipleAccounts) {
+                for (AccountJid account : AccountManager.getInstance().getAllAccounts()) {
+                    accounts.putIfAbsent(account, null);
+                }
+            }
         }
 
         /**
@@ -310,10 +319,12 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
                 }
             }
 
-            // chats on top
             Collection<AbstractChat> chats = MessageManager.getInstance().getChatsOfEnabledAccount();
             chatsGroup = getChatsGroup(chats, currentChatsState);
-            if (!chatsGroup.isEmpty()) hasVisibleContacts = true;
+            boolean showRecentShortcuts = currentChatsState == ChatListState.recent && selectedAccount != null;
+            if ((showRecentShortcuts || currentChatsState != ChatListState.recent) && !chatsGroup.isEmpty()) {
+                hasVisibleContacts = true;
+            }
 
             Set<UserJid> listedUsers = new HashSet<>();
             // Build structure.
@@ -331,7 +342,7 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
 
                 if (ContactListGroupUtils.addContact(rosterContact, online, accounts, groups,
                         contacts, showAccounts, showGroups, showOffline)) {
-                    if (showAccounts && selectedAccount != null) {
+                    if (showRecentShortcuts) {
                         listedUsers.add(rosterContact.getUser());
                     }
                     hasVisibleContacts = true;
@@ -360,7 +371,7 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
                     hasVisibleContacts = true;
                     ContactListGroupUtils.addContact(abstractContact, group, online, accounts, groups, contacts,
                             showAccounts, showGroups);
-                    if (showAccounts && selectedAccount != null) {
+                    if (showRecentShortcuts) {
                         listedUsers.add(abstractContact.getUser());
                     }
                 }
@@ -371,20 +382,21 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
             items.clear();
             items.add(new ToolbarVO(this, currentChatsState));
 
-            if (hasVisibleContacts || (showAccounts && selectedAccount != null)) {
+            if (hasVisibleContacts || (showAccounts && !accounts.isEmpty())) {
 
                 if (currentChatsState == ChatListState.recent) {
 
-                    // add recent chats
-                    int i = 0;
-                    for (AbstractContact contact : chatsGroup.getAbstractContacts()) {
-                        if (listedUsers.contains(contact.getUser())) continue;
-                        if (i == MAX_RECENT_ITEMS - 1) {
-                            if (getAllChatsSize() > MAX_RECENT_ITEMS)
+                    if (showRecentShortcuts) {
+                        int i = 0;
+                        for (AbstractContact contact : chatsGroup.getAbstractContacts()) {
+                            if (listedUsers.contains(contact.getUser())) continue;
+                            if (i == MAX_RECENT_ITEMS - 1 && getAllChatsSize() > MAX_RECENT_ITEMS) {
                                 items.add(ChatWithButtonVO.convert(contact, this));
-                            else items.add(ChatVO.convert(contact, this, null));
-                        } else items.add(ChatVO.convert(contact, this, null));
-                        i++;
+                            } else {
+                                items.add(ChatVO.convert(contact, this, null));
+                            }
+                            i++;
+                        }
                     }
 
                     if (showAccounts) {
@@ -396,6 +408,8 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
                                 } else {
                                     createContactListWithAccounts(items, rosterAccount, comparator);
                                 }
+                            } else if (!AccountManager.getInstance().getAccount(rosterAccount.getAccount()).isEnabled()) {
+                                items.add(AccountVO.convert(rosterAccount, this));
                             } else {
                                 AccountWithButtonsVO account = AccountWithButtonsVO.convert(rosterAccount, this);
                                 ButtonVO button = ButtonVO.convert(rosterAccount,

@@ -25,6 +25,7 @@ import com.xabber.android.data.log.LogManager;
 import com.xabber.android.data.message.MessageManager;
 import com.xabber.android.utils.SecureHttpClient;
 import org.jivesoftware.smackx.httpfileupload.element.Slot;
+import com.xabber.android.data.extension.httpfileupload.UploadSizeError;
 
 import org.jivesoftware.smack.SmackException;
 import org.jivesoftware.smack.XMPPException;
@@ -76,6 +77,9 @@ public class UploadService extends ForegroundTransferService {
     public final static String KEY_MESSAGE_ID = "message_id";
     public static final String KEY_POLICY_EPOCH = "encryption_policy_epoch";
     public static final String KEY_PROTECTED = "protected_upload";
+    public static final String KEY_REPLY_ID = "reply_id";
+    public static final String KEY_REPLY_TO = "reply_to";
+    public static final String KEY_REPLY_CAPTION = "reply_caption";
 
     public static final int UPDATE_PROGRESS_CODE = 2232;
     public static final int ERROR_CODE = 2233;
@@ -129,6 +133,9 @@ public class UploadService extends ForegroundTransferService {
         List<Uri> fileUris = intent.getParcelableArrayListExtra(KEY_FILE_URIS);
         CharSequence uploadServerUrl = intent.getCharSequenceExtra(KEY_UPLOAD_SERVER_URL);
         String existMessageId = intent.getStringExtra(KEY_MESSAGE_ID);
+        String replyId = intent.getStringExtra(KEY_REPLY_ID);
+        var reply = replyId == null ? null : new com.xabber.android.data.message.AttachmentReply(replyId,
+                intent.getStringExtra(KEY_REPLY_TO), intent.getStringExtra(KEY_REPLY_CAPTION));
 
         try {
             if (account == null || user == null || uploadServerUrl == null) {
@@ -136,7 +143,11 @@ public class UploadService extends ForegroundTransferService {
                 return;
             }
             activeUpload = new ActiveUpload(account, user, existMessageId,
-                    intent.getLongExtra(KEY_POLICY_EPOCH, -1), intent.getBooleanExtra(KEY_PROTECTED, false));
+                    intent.getLongExtra(KEY_POLICY_EPOCH, -1), intent.getBooleanExtra(KEY_PROTECTED, false), reply);
+            if (reply != null && activeUpload.protectedUpload) {
+                publishError(existMessageId, getString(R.string.ng_reply_encrypted));
+                return;
+            }
             if (activeUpload.protectedUpload) {
                 int count = filePaths != null ? filePaths.size() : fileUris == null ? 0 : fileUris.size();
                 if (count != 1) {
@@ -203,8 +214,10 @@ public class UploadService extends ForegroundTransferService {
         // create message with progress
         String messageId;
         if (remoteFiles.isEmpty())
-            messageId = MessageManager.getInstance().createFileMessage(account, user, files, activeUpload.protectedUpload);
-        else messageId = MessageManager.getInstance().createFileMessageFromUris(account, user, remoteFiles, activeUpload.protectedUpload);
+            messageId = MessageManager.getInstance().createFileMessage(account, user, files, null,
+                    activeUpload.protectedUpload, activeUpload.reply);
+        else messageId = MessageManager.getInstance().createFileMessage(account, user, null, remoteFiles,
+                activeUpload.protectedUpload, activeUpload.reply);
         activeUpload.messageId = messageId;
         checkUploadPolicy(messageId, true);
 
@@ -276,7 +289,8 @@ public class UploadService extends ForegroundTransferService {
             for (String filePath : filePaths) {
                 files.add(new File(filePath));
             }
-            fileMessageId = MessageManager.getInstance().createFileMessage(account, user, files, activeUpload.protectedUpload);
+            fileMessageId = MessageManager.getInstance().createFileMessage(account, user, files, null,
+                    activeUpload.protectedUpload, activeUpload.reply);
         } else fileMessageId = existMessageId; // use existing fileMessage
         activeUpload.messageId = fileMessageId;
         checkUploadPolicy(fileMessageId, true);
@@ -491,15 +505,34 @@ public class UploadService extends ForegroundTransferService {
                 org.jivesoftware.smackx.httpfileupload.HttpFileUploadManager.getInstanceFor(accountItem.getConnection());
         org.jivesoftware.smackx.httpfileupload.UploadService service = manager.getDefaultUploadService();
         long size = file.length();
-        checkServerSize(this, service, uploadServerUrl, size);
+        if (service != null && uploadServerUrl.equals(service.getAddress())) {
+            checkServerSize(this, service.getMaxFileSize(), size);
+        } else {
+            var discovery = org.jivesoftware.smackx.disco.ServiceDiscoveryManager
+                    .getInstanceFor(accountItem.getConnection()).discoverInfo(uploadServerUrl);
+            var form = org.jivesoftware.smackx.xdata.packet.DataForm.from(discovery);
+            var maximum = form == null ? null : form.getField("max-file-size");
+            if (maximum != null) {
+                checkServerSize(this, UploadSizeError.parseLimit(maximum.getFirstValue()), size);
+            }
+        }
         MediaType type = activeUpload.protectedUpload ? CONTENT_TYPE : contentType(file);
-        return manager.requestSlot(file.getName(), size, type.toString(), uploadServerUrl);
+        try {
+            return manager.requestSlot(file.getName(), size, type.toString(), uploadServerUrl);
+        } catch (XMPPException.XMPPErrorException rejected) {
+            Long limit = UploadSizeError.getLimit(rejected.getStanzaError());
+            if (limit == null) throw rejected;
+            if (limit > 0) {
+                String formatted = android.text.format.Formatter.formatFileSize(this, limit);
+                throw new UploadSizeException(getString(R.string.ng_upload_server_limit, formatted));
+            }
+            throw new UploadSizeException(getString(R.string.upload_size_rejected));
+        }
     }
 
-    static void checkServerSize(android.content.Context context, org.jivesoftware.smackx.httpfileupload.UploadService service,
-                                DomainBareJid uploadServerUrl, long size) throws IOException {
-        if (service != null && uploadServerUrl.equals(service.getAddress()) && !service.acceptsFileOfSize(size)) {
-            String limit = android.text.format.Formatter.formatFileSize(context, service.getMaxFileSize());
+    static void checkServerSize(android.content.Context context, Long maximum, long size) throws IOException {
+        if (maximum != null && maximum > 0 && size > maximum) {
+            String limit = android.text.format.Formatter.formatFileSize(context, maximum);
             throw new UploadSizeException(context.getString(com.xabber.android.R.string.ng_upload_server_limit, limit));
         }
     }
@@ -595,12 +628,15 @@ public class UploadService extends ForegroundTransferService {
         final UserJid user;
         final PlaintextUploadGuard guard;
         final boolean protectedUpload;
+        final com.xabber.android.data.message.AttachmentReply reply;
         volatile String messageId;
-        ActiveUpload(AccountJid account, UserJid user, String messageId, long requestedEpoch, boolean protectedUpload) {
+        ActiveUpload(AccountJid account, UserJid user, String messageId, long requestedEpoch, boolean protectedUpload,
+                     com.xabber.android.data.message.AttachmentReply reply) {
             this.account = account;
             this.user = user;
             this.messageId = messageId;
             this.protectedUpload = protectedUpload;
+            this.reply = reply;
             guard = new PlaintextUploadGuard(() -> requestedEpoch != policyEpoch(account, user)
                     || OmemoSessions.getInstance().isRequired(account, user));
         }

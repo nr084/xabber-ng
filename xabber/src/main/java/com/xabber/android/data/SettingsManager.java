@@ -673,20 +673,26 @@ public class SettingsManager implements OnInitializedListener,
     }
 
     public enum RequiredChatEncryption {
-        chat, omemo, omemo2, otr;
+        chat, omemo, omemo2, otr, disabled, monocles_pq;
 
         public boolean requiresOmemo() {
-            return this == omemo || this == omemo2;
+            return this == omemo || this == omemo2 || this == monocles_pq;
+        }
+
+        public boolean requiresEncryption() {
+            return requiresOmemo() || this == otr;
         }
     }
 
     public enum AccountChatEncryption {
         chat_manual(RequiredChatEncryption.chat, SecurityOtrMode.manual),
         chat_no_otr(RequiredChatEncryption.chat, SecurityOtrMode.disabled),
+        monocles_pq(RequiredChatEncryption.monocles_pq, SecurityOtrMode.disabled),
         omemo2(RequiredChatEncryption.omemo2, SecurityOtrMode.disabled),
         omemo(RequiredChatEncryption.omemo, SecurityOtrMode.disabled),
         otr(RequiredChatEncryption.otr, SecurityOtrMode.required),
-        chat_auto_otr(RequiredChatEncryption.chat, SecurityOtrMode.auto);
+        chat_auto_otr(RequiredChatEncryption.chat, SecurityOtrMode.auto),
+        disabled(RequiredChatEncryption.disabled, SecurityOtrMode.disabled);
 
         private final RequiredChatEncryption required;
         private final SecurityOtrMode otrMode;

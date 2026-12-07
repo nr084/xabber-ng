@@ -16,6 +16,7 @@ android {
     namespace 'com.xabber.android'
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     buildToolsVersion '37.0.0'
+    ndkVersion '30.0.16248370'
     defaultConfig {
         applicationId 'org.xabber.ng'
         if (!allApkAbis && apkAbi != 'universal') ndk.abiFilters.add(apkAbi)
@@ -23,8 +24,8 @@ android {
         buildConfigField 'boolean', 'DETECT_APK_ABI', allApkAbis.toString()
         minSdk 26
         targetSdk 37
-        versionCode 70800
-        versionName '0.7.8'
+        versionCode 80000
+        versionName '0.8.0'
         resValue 'string', 'application_package', 'org.xabber.ng'
         buildConfigField 'String', 'BUILD_DATE', '"' + buildDate + '"'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
@@ -97,6 +98,55 @@ def bindOmemo = tasks.register('bindOmemo2', Exec) {
     commandLine 'gomobile', 'bind', '-target=android', '-androidapi', '26',
             '-o', omemoArchive.get().asFile.absolutePath, '.'
 }
+
+def monoclesSource = rootProject.file('third_party/pq-omemo-2')
+def monoclesJni = layout.buildDirectory.dir('generated/monocles/jniLibs')
+def monoclesTargets = [
+        'arm64-v8a': ['aarch64-linux-android', 'aarch64-linux-android'],
+        'armeabi-v7a': ['armv7-linux-androideabi', 'armv7a-linux-androideabi'],
+        'x86': ['i686-linux-android', 'i686-linux-android'],
+        'x86_64': ['x86_64-linux-android', 'x86_64-linux-android'],
+].findAll { abi, target -> allApkAbis || apkAbi == 'universal' || apkAbi == abi }
+def ndkDirectory = androidComponents.sdkComponents.ndkDirectory
+def buildMonocles = tasks.register('buildMonoclesJni') {
+    inputs.files(fileTree(monoclesSource) { exclude 'target/**', '.git/**' })
+    inputs.property('targets', monoclesTargets.keySet().join(','))
+    inputs.property('ndkVersion', android.ndkVersion)
+    outputs.dir(monoclesJni)
+    doLast {
+        def operatingSystem = System.getProperty('os.name').toLowerCase(Locale.ROOT)
+        def windows = operatingSystem.contains('windows')
+        def host = windows ? 'windows-x86_64' : operatingSystem.contains('mac') ? 'darwin-x86_64' : 'linux-x86_64'
+        def tools = new File(ndkDirectory.get().asFile, "toolchains/llvm/prebuilt/${host}/bin")
+        def clang = new File(tools, windows ? 'clang.exe' : 'clang')
+        def ar = new File(tools, windows ? 'llvm-ar.exe' : 'llvm-ar')
+        def cargoTarget = layout.buildDirectory.dir('intermediates/monoclesCargo').get().asFile
+        def output = monoclesJni.get().asFile
+        delete(output)
+        monoclesTargets.each { abi, target ->
+            def (rustTarget, clangTarget) = target
+            def cargoKey = rustTarget.toUpperCase(Locale.ROOT).replace('-', '_')
+            def ccKey = rustTarget.replace('-', '_')
+            def compiler = new File(tools, "${clangTarget}26-clang" + (windows ? '.cmd' : ''))
+            def cargo = providers.exec {
+                workingDir monoclesSource
+                environment "CARGO_TARGET_${cargoKey}_LINKER", clang.absolutePath
+                environment "CARGO_TARGET_${cargoKey}_RUSTFLAGS", "-C link-arg=--target=${clangTarget}26"
+                environment "CC_${ccKey}", compiler.absolutePath
+                environment "AR_${ccKey}", ar.absolutePath
+                commandLine 'cargo', 'build', '--locked', '--release', '--target-dir', cargoTarget.absolutePath,
+                        '-p', 'xabber-monocles-jni', '--target', rustTarget
+            }
+            cargo.result.get().assertNormalExitValue()
+            copy {
+                from new File(cargoTarget, "${rustTarget}/release/libxabber_monocles_jni.so")
+                into new File(output, abi)
+            }
+        }
+    }
+}
+android.sourceSets.main.jniLibs.srcDir(monoclesJni.get().asFile)
+tasks.named('preBuild').configure { dependsOn(buildMonocles) }
 
 dependencies {
     implementation 'org.unifiedpush.android:connector:3.0.10'

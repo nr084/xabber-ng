@@ -27,6 +27,8 @@ func TestPeerBundle(t *testing.T) {
 		strings.Replace(item.Payload, "<spks>", "<spks>AA", 1),
 		strings.Replace(item.Payload, "</ik>", "</ik><ik/>", 1),
 		strings.Replace(item.Payload, "<pk id=\"2\"", "<pk id=\"1\"", 1),
+		strings.Replace(item.Payload, "<pk id=\"1\"", "<pk id=\"0\"", 1),
+		strings.Replace(item.Payload, "<spk id=\"1\"", "<spk id=\"0\"", 1),
 		item.Payload + item.Payload,
 	} {
 		if _, err := parsePeerBundle(dev, bad); err == nil {

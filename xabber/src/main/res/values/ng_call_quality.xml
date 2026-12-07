@@ -1,0 +1,12 @@
+<resources>
+    <string name="ng_call_link_checking">Checking connection</string>
+    <string name="ng_call_link_good">Good connection</string>
+    <string name="ng_call_link_unstable">Unstable connection</string>
+    <string name="ng_call_link_weak">Weak connection</string>
+    <string name="ng_video_quality">Video quality</string>
+    <string name="ng_video_quality_auto">Auto</string>
+    <string name="ng_video_quality_data_saver">Data saver</string>
+    <string name="ng_video_quality_high">High</string>
+    <string name="ng_video_quality_selected">Video quality, %1$s</string>
+    <string name="ng_video_quality_error">Could not change video quality.</string>
+</resources>
