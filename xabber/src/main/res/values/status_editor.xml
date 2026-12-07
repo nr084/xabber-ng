@@ -17,4 +17,13 @@
     <string name="saved_statuses">Saved statuses</string>
     <string name="clear_status_history">Clear status history</string>
     <string name="status_message">Status message</string>
+    <string name="status_presence_label">Availability</string>
+    <string name="status_scope_all">All XMPP accounts</string>
+    <string name="status_disconnected">Disconnected</string>
+    <string name="status_default_chat">Up for a chat</string>
+    <string name="status_default_available">Here if you need me</string>
+    <string name="status_default_away">Back soon</string>
+    <string name="status_default_xa">Away for a while</string>
+    <string name="status_default_dnd">I’ll reply later</string>
+    <string name="status_default_offline">Offline for now</string>
 </resources>

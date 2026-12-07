@@ -1,6 +1,7 @@
 package com.xabber.android.ui.widget.bottomnavigation;
 
 import android.app.Activity;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import android.content.Context;
 import android.graphics.Typeface;
@@ -24,6 +25,10 @@ import android.widget.TextView;
 import com.xabber.android.R;
 import com.xabber.android.data.account.AccountManager;
 import com.xabber.android.data.entity.AccountJid;
+import com.xabber.android.ui.activity.ConferenceSelectActivity;
+import com.xabber.android.ui.activity.ContactAddActivity;
+import com.xabber.android.ui.activity.StatusEditActivity;
+import com.xabber.android.ui.adapter.StatusModeAdapter;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -38,6 +43,7 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
         void onRecentClick();
         void onMenuClick();
         void onAccountShortcutClick(AccountJid jid);
+        boolean isAccountContactListOpen(AccountJid jid);
         void onSearchClick();
         void onSearch(String filter);
     }
@@ -90,8 +96,15 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
         view.findViewById(R.id.btnRecent).setOnClickListener(this);
         view.findViewById(R.id.btnMenu).setOnClickListener(this);
         view.findViewById(R.id.btnAddContact).setOnClickListener(v -> startActivity(
-                com.xabber.android.ui.activity.ContactAddActivity.createIntent(requireContext(),
+                ContactAddActivity.createIntent(requireContext(),
                         AccountManager.getInstance().getSelectedAccount())));
+        view.findViewById(R.id.btnAddConference).setOnClickListener(v -> {
+            var accounts = AccountManager.getInstance();
+            AccountJid selected = accounts.getSelectedAccount();
+            AccountJid account = selected != null && accounts.getEnabledAccounts().contains(selected)
+                    ? selected : displayedAccount;
+            startActivity(ConferenceSelectActivity.createIntent(requireContext(), account));
+        });
         searchLayout = (RelativeLayout) view.findViewById(R.id.searchLayout);
         searchLayout.setOnClickListener(this);
         controlView = (LinearLayout) view.findViewById(R.id.controlView);
@@ -141,6 +154,7 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
     @Override
     public void onClick(View view) {
         if ((view.getId()) == R.id.btnRecent) {
+            closeSearch();
             listener.onRecentClick();
         }
         else if ((view.getId()) == R.id.btnMenu) {
@@ -154,18 +168,40 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
             int position = accountList.getChildLayoutPosition(view);
             if (position == RecyclerView.NO_POSITION || position >= items.size()) return;
             AccountJid accountJid = items.get(position).getAccountJid();
-            listener.onAccountShortcutClick(accountJid);
+            if (isSearchOpen() || !listener.isAccountContactListOpen(accountJid)) {
+                closeSearch();
+                listener.onAccountShortcutClick(accountJid);
+            } else {
+                showStatusMenu(accountJid);
+            }
         }
     }
 
-    public void update() {
-        ArrayList<AccountJid> list = new ArrayList<>();
-        list.addAll(AccountManager.getInstance().getEnabledAccounts());
-        Collections.sort(list);
-        recentButton.setVisibility(AccountManager.getInstance().getAllAccounts().size() == 1
-                && !list.isEmpty() ? View.GONE : View.VISIBLE);
+    private void showStatusMenu(AccountJid account) {
+        var manager = AccountManager.getInstance();
+        if (manager.getAccount(account) == null) return;
+        var modes = new StatusModeAdapter(requireActivity(), account, true);
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.status_editor)
+                .setAdapter(modes, (dialog, position) -> {
+                    var mode = modes.getItem(position);
+                    manager.applyUserStatus(account, mode, modes.getStatusText(mode));
+                })
+                .setNeutralButton(R.string.edit_status, (dialog, button) ->
+                        startActivity(StatusEditActivity.createIntent(requireContext(), account)))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
 
-        AccountJid selected = AccountManager.getInstance().getSelectedAccount();
+    public void update() {
+        var manager = AccountManager.getInstance();
+        var allAccounts = manager.getAllAccounts();
+        boolean singleAccount = allAccounts.size() == 1;
+        var list = new ArrayList<>(singleAccount ? allAccounts : manager.getEnabledAccounts());
+        Collections.sort(list);
+        recentButton.setVisibility(singleAccount ? View.GONE : View.VISIBLE);
+
+        AccountJid selected = manager.getSelectedAccount();
         if (list.contains(selected)) {
             displayedAccount = selected;
         } else if (!list.contains(displayedAccount)) {
@@ -226,6 +262,7 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
             AccountJid account = rows.get(position).getAccountJid();
             popup.dismiss();
             if (manager.getEnabledAccounts().contains(account)) {
+                closeSearch();
                 listener.onAccountShortcutClick(account);
                 update();
             }
@@ -261,10 +298,17 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
                 toggleSoftInput(InputMethodManager.SHOW_FORCED, InputMethodManager.HIDE_IMPLICIT_ONLY);
     }
 
+    private boolean isSearchOpen() {
+        return expandSearchLayout != null && expandSearchLayout.getVisibility() == View.VISIBLE;
+    }
+
     public void closeSearch() {
+        if (!isSearchOpen()) return;
+        var keyboard = requireContext().getSystemService(InputMethodManager.class);
+        if (keyboard != null) keyboard.hideSoftInputFromWindow(searchView.getWindowToken(), 0);
         expandSearchLayout.setVisibility(View.GONE);
         controlView.setVisibility(View.VISIBLE);
-        searchView.setQuery("", true);
+        searchView.setQuery("", false);
         searchView.clearFocus();
     }
 }

@@ -3,10 +3,13 @@
     android:orientation="vertical" android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
-    <Button
+    <androidx.appcompat.widget.AppCompatButton
+        style="@style/Widget.AppCompat.Button.Borderless"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/clear_status_history"
+        android:textAllCaps="false"
+        android:textColor="?attr/colorAccent"
         android:id="@+id/clear_status_history_button"
         />
 </LinearLayout>

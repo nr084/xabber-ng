@@ -937,40 +937,46 @@ public class AccountManager implements OnLoadListener, OnUnloadListener, OnWipeL
         }
     }
 
+    public void applyUserStatus(AccountJid account, StatusMode mode, String text) {
+        if (account == null) {
+            SettingsManager.rememberStatusText(null, mode, text);
+            for (AccountItem item : accountItems.values()) {
+                SettingsManager.rememberStatusText(item.getAccount(), mode, text);
+            }
+            setStatus(mode, text);
+        } else if (getAccount(account) != null) {
+            SettingsManager.rememberStatusText(account, mode, text);
+            setStatus(account, mode, text);
+        }
+    }
+
+    public String getRememberedStatusText(AccountJid account, StatusMode mode) {
+        String text = SettingsManager.rememberedStatusText(account, mode);
+        if (text != null) return text;
+        if (account == null) {
+            return SettingsManager.statusMode() == mode && !SettingsManager.statusText().isEmpty()
+                    ? SettingsManager.statusText() : null;
+        }
+        AccountItem item = getAccount(account);
+        return item != null && item.getRawStatusMode() == mode && !TextUtils.isEmpty(item.getStatusText())
+                ? item.getStatusText() : null;
+    }
+
     /**
      * Sets status for account.
      */
     public void setStatus(AccountJid account, StatusMode statusMode, String statusText) {
+        AccountItem accountItem = getAccount(account);
+        if (accountItem == null) return;
+
         if (statusText != null && !statusText.trim().isEmpty()) {
             addSavedStatus(statusMode, statusText);
         }
-
-        AccountItem accountItem = getAccount(account);
         setStatus(accountItem, statusMode, statusText);
         try {
             PresenceManager.getInstance().resendPresence(account);
         } catch (NetworkException e) {
             LogManager.exception(this, e);
-        }
-        boolean found = false;
-        for (AccountItem check : accountItems.values()) {
-            if (check.isEnabled() && SettingsManager.statusMode() == check.getRawStatusMode()) {
-                found = true;
-                break;
-            }
-        }
-        if (!found) {
-            SettingsManager.setStatusMode(statusMode);
-        }
-        found = false;
-        for (AccountItem check : accountItems.values()) {
-            if (check.isEnabled() && SettingsManager.statusText().equals(check.getStatusText())) {
-                found = true;
-                break;
-            }
-        }
-        if (!found) {
-            SettingsManager.setStatusText(statusText);
         }
         onAccountChanged(account);
     }

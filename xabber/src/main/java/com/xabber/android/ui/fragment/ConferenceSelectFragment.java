@@ -18,7 +18,6 @@ import android.widget.Toast;
 
 import com.xabber.android.R;
 import com.xabber.android.data.log.LogManager;
-import com.xabber.android.data.account.AccountManager;
 import com.xabber.android.data.entity.AccountJid;
 import com.xabber.android.data.entity.UserJid;
 import com.xabber.android.data.extension.muc.MUCManager;
@@ -42,6 +41,7 @@ import java.util.List;
 public class ConferenceSelectFragment extends ListFragment implements AdapterView.OnItemSelectedListener,
         View.OnClickListener, MUCManager.HostedRoomsListener, AdapterView.OnItemClickListener {
 
+    private static final String ARG_ACCOUNT = "account";
     private static final String LOG_TAG = ConferenceSelectFragment.class.getSimpleName();
     private Spinner accountView;
     private EditText serverView;
@@ -53,7 +53,12 @@ public class ConferenceSelectFragment extends ListFragment implements AdapterVie
     Listener listener;
     private Button nextButton;
 
-    public ConferenceSelectFragment() {
+    public static ConferenceSelectFragment newInstance(AccountJid preferredAccount) {
+        var fragment = new ConferenceSelectFragment();
+        var args = new Bundle();
+        args.putParcelable(ARG_ACCOUNT, preferredAccount);
+        fragment.setArguments(args);
+        return fragment;
     }
 
     @Override
@@ -97,7 +102,9 @@ public class ConferenceSelectFragment extends ListFragment implements AdapterVie
         accountView.setOnItemSelectedListener(this);
 
         if (savedInstanceState == null) {
-            int position = adapter.getPosition(AccountManager.getInstance().getSelectedAccount());
+            Bundle args = getArguments();
+            AccountJid preferredAccount = args == null ? null : args.getParcelable(ARG_ACCOUNT);
+            int position = adapter.getPosition(preferredAccount);
             if (position >= 0) accountView.setSelection(position);
         }
 

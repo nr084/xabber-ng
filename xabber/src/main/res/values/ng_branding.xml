@@ -266,7 +266,7 @@
     <string-array name="ng_account_encryption_labels">
         <item>Use each chat’s settings</item>
         <item>Use each chat’s settings, with OTR disabled</item>
-        <item>Require OMEMO2-PQ</item>
+        <item>Require OMEMO 2-PQ</item>
         <item>Require OMEMO 2</item>
         <item>Require OMEMO</item>
         <item>Require OTR</item>

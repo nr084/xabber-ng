@@ -3,8 +3,8 @@
 <h1 align="center">Xabber NG</h1>
 <p align="center">Free and open-source XMPP for Android. Xabber is back.</p>
 <p align="center">
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.2/xabber-ng-0.8.2-apk.apk"><strong>Download APK 0.8.2</strong></a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.2">All APK variants</a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.3/xabber-ng-0.8.3-apk.apk"><strong>Download APK 0.8.3</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.3">All APK variants</a> ·
   <a href="https://nr084.github.io/xabber-ng/#en">Website and screenshots</a> ·
   <a href="README.md">Русский</a>
 </p>
@@ -24,11 +24,11 @@ Xabber NG continues Redsolution’s classic 2.6.6 Android client. It retains XMP
 | 🔔 Android | Notifications and classic Android UI | Reply from notifications, choose how sender names appear, set separate sending and receiving sounds, and use system emoji and the Auto theme. The app language can be set independently of the phone language. |
 | 🛠️ Installation and diagnostics | Redsolution’s separately signed app | A separate Android app with GitHub updates that keep the installed APK variant, local crash reports, encrypted local databases and provider connection settings. Universal, ARM64, ARMv7, x86 and x86_64 APKs are available. |
 
-OMEMO2-PQ was tested for direct text chats between Xabber NG 0.8.0 and Monocles Chat 2.3.1. Choose legacy OMEMO when that is the only mode your contact supports.
+OMEMO 2-PQ was tested for direct text chats between Xabber NG 0.8.0 and Monocles Chat 2.3.1. Choose legacy OMEMO when that is the only mode your contact supports.
 
 [Detailed comparison with classic Xabber](https://nr084.github.io/xabber-ng/#en-comparison)
 
-Rename contacts directly from the list. When an account is selected, the app preselects it when you add a contact or join a conference.
+Rename contacts directly from the list. Use the bottom bar to add a contact or conference with the current account preselected. Tap the account avatar to open its contacts or change its status. The app remembers the last message for each status mode.
 
 ## Interface
 
@@ -40,12 +40,12 @@ Rename contacts directly from the list. When an account is selected, the app pre
 <a href="docs/assets/message-encryption-0.8.2-en.png"><img width="176" src="docs/assets/message-encryption-0.8.2-en.png" alt="Account encryption"></a>
 </p>
 
-For end-to-end file transfers, select standard OMEMO 2. OMEMO2-PQ, legacy OMEMO and OTR protect private text in Xabber NG.
+For end-to-end file transfers, select standard OMEMO 2. OMEMO 2-PQ, legacy OMEMO and OTR protect private text in Xabber NG.
 
 ## Install and update
 
 Requires Android 8.0 or later. For a first installation, download the universal APK and add an XMPP account. To update, open About → Check for updates and confirm the installation in Android.
 
-[0.8.2 release notes](docs/RELEASE_0.8.2.md) · [XMPP capability matrix](docs/PROTOCOL.md) · [Tested clients and limitations](docs/QA_REPORT.md) · [Roadmap](docs/ROADMAP.md)
+[0.8.3 release notes](docs/RELEASE_0.8.3.md) · [XMPP capability matrix](docs/PROTOCOL.md) · [Tested clients and limitations](docs/QA_REPORT.md) · [Roadmap](docs/ROADMAP.md)
 
 [GPLv3](LICENSE) · [Licensing and asset provenance](docs/UPSTREAM.md) · © 2026 nr084

@@ -20,8 +20,6 @@ import android.os.Bundle;
 import androidx.appcompat.widget.Toolbar;
 import android.view.ContextMenu;
 import android.view.ContextMenu.ContextMenuInfo;
-import android.view.LayoutInflater;
-import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
@@ -31,6 +29,7 @@ import android.widget.AdapterView.OnItemClickListener;
 import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.Spinner;
+import android.widget.TextView;
 
 import com.xabber.android.R;
 import com.xabber.android.data.Application;
@@ -46,18 +45,25 @@ import com.xabber.android.ui.adapter.StatusModeAdapter;
 import com.xabber.android.ui.color.BarPainter;
 import com.xabber.android.ui.helper.ToolbarHelper;
 
-public class StatusEditActivity extends ManagedListActivity implements OnItemClickListener, Toolbar.OnMenuItemClickListener, View.OnClickListener {
+import java.util.EnumMap;
+
+public class StatusEditActivity extends ManagedListActivity implements OnItemClickListener {
 
     private static final String SAVED_TEXT = "com.xabber.android.ui.activity.StatusEditor.SAVED_TEXT";
+    private static final String SAVED_DRAFTS = "com.xabber.android.ui.activity.StatusEditor.SAVED_DRAFTS";
     private static final String SAVED_MODE = "com.xabber.android.ui.activity.StatusEditor.SAVED_MODE";
 
     private AccountJid account;
     private Spinner statusModeView;
     private EditText statusTextView;
+    private StatusModeAdapter modes;
+    private StatusMode editingMode;
+    private final EnumMap<StatusMode, String> drafts = new EnumMap<>(StatusMode.class);
 
     private SavedStatus actionWithItem;
     private StatusEditorAdapter adapter;
     private View savedStatusesTextView;
+    private View clearHistoryButton;
 
     public static Intent createIntent(Context context) {
         return StatusEditActivity.createIntent(context, null);
@@ -82,20 +88,11 @@ public class StatusEditActivity extends ManagedListActivity implements OnItemCli
 
         setContentView(R.layout.activity_status);
 
-        Toolbar toolbar = ToolbarHelper.setUpDefaultToolbar(this, null, R.drawable.ic_clear_white_24dp);
-        toolbar.setNavigationOnClickListener(new View.OnClickListener() {
-            @Override
-             public void onClick(View v) {
-                 finish();
-             }
-        });
-        toolbar.inflateMenu(R.menu.toolbar_set_status);
-        toolbar.setOnMenuItemClickListener(new Toolbar.OnMenuItemClickListener() {
-            @Override
-            public boolean onMenuItemClick(MenuItem item) {
-                return onOptionsItemSelected(item);
-            }
-        });
+        Toolbar toolbar = ToolbarHelper.setUpDefaultToolbar(this,
+                getText(R.string.status_editor), R.drawable.ic_clear_white_24dp);
+        toolbar.setNavigationContentDescription(android.R.string.cancel);
+        toolbar.setNavigationOnClickListener(view -> finish());
+        findViewById(R.id.action_change_status).setOnClickListener(view -> changeStatus());
 
         Intent intent = getIntent();
         account = StatusEditActivity.getAccount(intent);
@@ -113,24 +110,28 @@ public class StatusEditActivity extends ManagedListActivity implements OnItemCli
         registerForContextMenu(listView);
         adapter = new StatusEditorAdapter(this);
 
-        View footerView = ((LayoutInflater) getSystemService(Context.LAYOUT_INFLATER_SERVICE)).inflate(R.layout.status_history_footer, null, false);
-        footerView.findViewById(R.id.clear_status_history_button).setOnClickListener(this);
-        listView.addFooterView(footerView);
-
+        View form = getLayoutInflater().inflate(R.layout.status_editor_header, listView, false);
+        listView.addHeaderView(form, null, false);
+        View footer = getLayoutInflater().inflate(R.layout.status_history_footer, listView, false);
+        listView.addFooterView(footer, null, false);
+        clearHistoryButton = footer.findViewById(R.id.clear_status_history_button);
+        clearHistoryButton.setOnClickListener(view -> clearStatusHistory());
         setListAdapter(adapter);
 
-        statusTextView = (EditText) findViewById(R.id.status_text);
-        statusModeView = (Spinner) findViewById(R.id.status_icon);
-        statusModeView.setAdapter(new StatusModeAdapter(this));
-
-        savedStatusesTextView = findViewById(R.id.saved_statuses_textview);
+        TextView scope = form.findViewById(R.id.status_scope);
+        scope.setText(account == null ? getText(R.string.status_scope_all) : account.getFullJid().asBareJid().toString());
+        statusTextView = form.findViewById(R.id.status_text);
+        statusModeView = form.findViewById(R.id.status_icon);
+        modes = new StatusModeAdapter(this, account, false);
+        statusModeView.setAdapter(modes);
+        savedStatusesTextView = form.findViewById(R.id.saved_statuses_textview);
 
         StatusMode statusMode;
         String statusText;
-        if (savedInstanceState == null) {
+        if (savedInstanceState == null || !savedInstanceState.containsKey(SAVED_MODE)) {
             if (account == null) {
                 statusMode = SettingsManager.statusMode();
-                statusText = SettingsManager.statusText();
+                statusText = modes.getStatusText(statusMode);
             } else {
                 AccountItem accountItem = AccountManager.getInstance().getAccount(account);
                 if (accountItem == null) {
@@ -138,39 +139,61 @@ public class StatusEditActivity extends ManagedListActivity implements OnItemCli
                     finish();
                     return;
                 }
-                statusMode = accountItem.getFactualStatusMode();
-                statusText = accountItem.getStatusText();
+                statusMode = accountItem.isEnabled() ? accountItem.getRawStatusMode() : StatusMode.unavailable;
+                statusText = modes.getStatusText(statusMode);
             }
         } else {
             statusMode = StatusMode.valueOf(savedInstanceState.getString(SAVED_MODE));
             statusText = savedInstanceState.getString(SAVED_TEXT);
+            Bundle savedDrafts = savedInstanceState.getBundle(SAVED_DRAFTS);
+            if (savedDrafts != null) {
+                for (String name : savedDrafts.keySet()) {
+                    drafts.put(StatusMode.valueOf(name), savedDrafts.getString(name));
+                }
+            }
         }
         showStatus(statusMode, statusText);
+        statusModeView.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                StatusMode mode = modes.getItem(position);
+                if (editingMode == mode) return;
+                saveDraft();
+                editingMode = mode;
+                String draft = drafts.get(mode);
+                statusTextView.setText(draft == null ? modes.getStatusText(mode) : draft);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
     }
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        StatusMode statusMode = (StatusMode) statusModeView.getSelectedItem();
-        outState.putString(SAVED_MODE, statusMode.name());
+        if (editingMode == null) return;
+        outState.putString(SAVED_MODE, editingMode.name());
         outState.putString(SAVED_TEXT, statusTextView.getText().toString());
+        Bundle savedDrafts = new Bundle();
+        drafts.forEach((mode, text) -> savedDrafts.putString(mode.name(), text));
+        outState.putBundle(SAVED_DRAFTS, savedDrafts);
     }
 
     private void setStatus(StatusMode statusMode, String statusText) {
-        AccountManager accountManager = AccountManager.getInstance();
-        if (account != null) {
-            accountManager.setStatus(account, statusMode, statusText);
-        } else {
-            accountManager.setStatus(statusMode, statusText);
-        }
+        AccountManager.getInstance().applyUserStatus(account, statusMode, statusText);
+    }
+
+    private void saveDraft() {
+        if (editingMode != null) drafts.put(editingMode, statusTextView.getText().toString());
     }
 
     private void showStatus(StatusMode statusMode, String statusText) {
-        for (int index = 0; index < statusModeView.getCount(); index++) {
-            if (statusMode == statusModeView.getAdapter().getItem(index)) {
-                statusModeView.setSelection(index);
-            }
-        }
+        saveDraft();
+        int position = modes.positionOf(statusMode);
+        editingMode = modes.getItem(position);
+        statusModeView.setSelection(position);
         statusTextView.setText(statusText);
     }
 
@@ -186,25 +209,8 @@ public class StatusEditActivity extends ManagedListActivity implements OnItemCli
         boolean isHistoryEmpty = AccountManager.getInstance().getSavedStatuses().isEmpty();
         int visibility = isHistoryEmpty ? View.GONE : View.VISIBLE;
 
-        getListView().setVisibility(visibility);
+        clearHistoryButton.setVisibility(visibility);
         savedStatusesTextView.setVisibility(visibility);
-    }
-
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        super.onCreateOptionsMenu(menu);
-        getMenuInflater().inflate(R.menu.toolbar_set_status, menu);
-        return true;
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        super.onOptionsItemSelected(item);
-        if ((item.getItemId()) == R.id.action_change_status) {
-            changeStatus();
-            return true;
-        }
-        return false;
     }
 
     private void clearStatusHistory() {
@@ -216,8 +222,12 @@ public class StatusEditActivity extends ManagedListActivity implements OnItemCli
     @Override
     public void onCreateContextMenu(ContextMenu menu, View v, ContextMenuInfo menuInfo) {
         super.onCreateContextMenu(menu, v, menuInfo);
-        AdapterContextMenuInfo info = (AdapterContextMenuInfo) menuInfo;
-        actionWithItem = (SavedStatus) getListView().getItemAtPosition(info.position);
+        actionWithItem = null;
+        if (!(menuInfo instanceof AdapterContextMenuInfo info)
+                || !(getListView().getItemAtPosition(info.position) instanceof SavedStatus status)) {
+            return;
+        }
+        actionWithItem = status;
 
         MenuInflater inflater = getMenuInflater();
         inflater.inflate(R.menu.item_status, menu);
@@ -225,7 +235,7 @@ public class StatusEditActivity extends ManagedListActivity implements OnItemCli
 
     @Override
     public boolean onContextItemSelected(MenuItem item) {
-        super.onContextItemSelected(item);
+        if (actionWithItem == null) return super.onContextItemSelected(item);
         if ((item.getItemId()) == R.id.action_select_status) {
             setStatus(actionWithItem.getStatusMode(), actionWithItem.getStatusText());
             finish();
@@ -246,28 +256,15 @@ public class StatusEditActivity extends ManagedListActivity implements OnItemCli
     }
 
     private void changeStatus() {
-        StatusMode statusMode = (StatusMode) statusModeView.getSelectedItem();
-        String statusText = statusTextView.getText().toString();
-        setStatus(statusMode, statusText);
+        setStatus(editingMode, statusTextView.getText().toString());
         finish();
     }
 
     @Override
     public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-        SavedStatus savedStatus = (SavedStatus) parent.getAdapter().getItem(position);
+        if (!(parent.getItemAtPosition(position) instanceof SavedStatus savedStatus)) return;
         setStatus(savedStatus.getStatusMode(), savedStatus.getStatusText());
         finish();
     }
 
-    @Override
-    public boolean onMenuItemClick(MenuItem menuItem) {
-        return onOptionsItemSelected(menuItem);
-    }
-
-    @Override
-    public void onClick(View v) {
-        if ((v.getId()) == R.id.clear_status_history_button) {
-            clearStatusHistory();
-        }
-    }
 }

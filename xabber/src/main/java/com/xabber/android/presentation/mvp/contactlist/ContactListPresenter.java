@@ -165,16 +165,6 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
     }
 
     @Override
-    public void onAddContactClick() {
-        if (view != null) view.startAddContactActivity();
-    }
-
-    @Override
-    public void onJoinConferenceClick() {
-        if (view != null) view.startJoinConferenceActivity();
-    }
-
-    @Override
     public void onSetStatusClick() {
         if (view != null) view.startSetStatusActivity();
     }
@@ -401,21 +391,28 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
 
                     if (showAccounts) {
                         int firstAccountPosition = items.size();
+                        boolean collapsibleAccounts = accounts.size() > 1;
                         for (AccountConfiguration rosterAccount : accounts.values()) {
                             if (rosterAccount.getTotal() != 0) {
                                 if (showGroups) {
-                                    createContactListWithAccountsAndGroups(items, rosterAccount, showEmptyGroups, comparator);
+                                    createContactListWithAccountsAndGroups(items, rosterAccount, showEmptyGroups,
+                                            comparator, collapsibleAccounts);
                                 } else {
-                                    createContactListWithAccounts(items, rosterAccount, comparator);
+                                    createContactListWithAccounts(items, rosterAccount, comparator, collapsibleAccounts);
                                 }
                             } else if (!AccountManager.getInstance().getAccount(rosterAccount.getAccount()).isEnabled()) {
                                 items.add(AccountVO.convert(rosterAccount, this));
                             } else {
-                                AccountWithButtonsVO account = AccountWithButtonsVO.convert(rosterAccount, this);
                                 ButtonVO button = ButtonVO.convert(rosterAccount,
                                         Application.getInstance().getApplicationContext().getString(R.string.contact_add), ButtonVO.ACTION_ADD_CONTACT);
-                                account.addSubItem(button);
-                                items.add(account);
+                                if (collapsibleAccounts) {
+                                    AccountWithButtonsVO account = AccountWithButtonsVO.convert(rosterAccount, this);
+                                    account.addSubItem(button);
+                                    items.add(account);
+                                } else {
+                                    items.add(AccountVO.convert(rosterAccount, this));
+                                    items.add(button);
+                                }
                             }
                         }
                         if (selectedAccount != null && firstAccountPosition < items.size()) {
@@ -515,8 +512,10 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
     }
 
     private void createContactListWithAccountsAndGroups(List<IFlexible> items, AccountConfiguration rosterAccount,
-                                                        boolean showEmptyGroups, Comparator<AbstractContact> comparator) {
-        AccountWithGroupsVO account = AccountWithGroupsVO.convert(rosterAccount, this);
+                                                        boolean showEmptyGroups, Comparator<AbstractContact> comparator,
+                                                        boolean collapsible) {
+        AccountWithGroupsVO account = collapsible ? AccountWithGroupsVO.convert(rosterAccount, this) : null;
+        items.add(collapsible ? account : AccountVO.convert(rosterAccount, this));
         boolean firstGroupInAccount = true;
         for (GroupConfiguration rosterConfiguration : rosterAccount
                 .getSortedGroupConfigurations()) {
@@ -530,23 +529,25 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
                             ? ExtContactVO.convert(contact, this)
                             : ContactVO.convert(contact, this));
                 }
-                account.addSubItem(group);
+                if (account == null) items.add(group);
+                else account.addSubItem(group);
             }
         }
-        items.add(account);
     }
 
     private void createContactListWithAccounts(List<IFlexible> items, AccountConfiguration rosterAccount,
-                                               Comparator<AbstractContact> comparator) {
-        AccountWithContactsVO account = AccountWithContactsVO.convert(rosterAccount, this);
+                                               Comparator<AbstractContact> comparator, boolean collapsible) {
+        AccountWithContactsVO account = collapsible ? AccountWithContactsVO.convert(rosterAccount, this) : null;
+        items.add(collapsible ? account : AccountVO.convert(rosterAccount, this));
         rosterAccount.sortAbstractContacts(comparator);
 
         for (AbstractContact contact : rosterAccount.getAbstractContacts()) {
-            account.addSubItem(SettingsManager.contactsShowMessages()
+            ContactVO row = SettingsManager.contactsShowMessages()
                     ? ExtContactVO.convert(contact, this)
-                    : ContactVO.convert(contact, this));
+                    : ContactVO.convert(contact, this);
+            if (account == null) items.add(row);
+            else account.addSubItem(row);
         }
-        items.add(account);
     }
 
     private void createContactListWithGroups(List<IFlexible> items, boolean showEmptyGroups,

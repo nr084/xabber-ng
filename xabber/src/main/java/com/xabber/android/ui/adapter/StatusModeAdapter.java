@@ -22,39 +22,34 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import com.xabber.android.R;
+import com.xabber.android.data.account.AccountManager;
 import com.xabber.android.data.account.StatusMode;
+import com.xabber.android.data.entity.AccountJid;
 
-import java.util.ArrayList;
+import java.util.List;
 
-/**
- * Adapter for available status modes.
- *
- * @author alexander.ivanov
- */
 public class StatusModeAdapter extends BaseAdapter {
-    private final Activity activity;
-    private final ArrayList<StatusMode> statusModes;
+    private static final List<StatusMode> MODES = List.of(StatusMode.chat, StatusMode.available,
+            StatusMode.away, StatusMode.xa, StatusMode.dnd, StatusMode.unavailable);
 
-    public StatusModeAdapter(Activity activity) {
-        super();
+    private final Activity activity;
+    private final AccountJid account;
+    private final boolean showMessages;
+
+    public StatusModeAdapter(Activity activity, AccountJid account, boolean showMessages) {
         this.activity = activity;
-        statusModes = new ArrayList<>();
-        statusModes.add(StatusMode.chat);
-        statusModes.add(StatusMode.available);
-        statusModes.add(StatusMode.away);
-        statusModes.add(StatusMode.xa);
-        statusModes.add(StatusMode.dnd);
-        statusModes.add(StatusMode.unavailable);
+        this.account = account;
+        this.showMessages = showMessages;
     }
 
     @Override
     public int getCount() {
-        return statusModes.size();
+        return MODES.size();
     }
 
     @Override
-    public Object getItem(int position) {
-        return statusModes.get(position);
+    public StatusMode getItem(int position) {
+        return MODES.get(position);
     }
 
     @Override
@@ -62,26 +57,44 @@ public class StatusModeAdapter extends BaseAdapter {
         return position;
     }
 
-    private void updateView(int position, View view) {
-        StatusMode statusMode = (StatusMode) getItem(position);
-        ((ImageView) view.findViewById(R.id.icon)).setImageLevel(statusMode.getStatusLevel());
-        ((TextView) view.findViewById(R.id.name)).setText(statusMode.getStringID());
+    public int positionOf(StatusMode mode) {
+        return Math.max(0, MODES.indexOf(mode));
+    }
+
+    public String getStatusText(StatusMode mode) {
+        String text = AccountManager.getInstance().getRememberedStatusText(account, mode);
+        if (text != null) return text;
+        return activity.getString(switch (mode) {
+            case chat -> R.string.status_default_chat;
+            case available -> R.string.status_default_available;
+            case away -> R.string.status_default_away;
+            case xa -> R.string.status_default_xa;
+            case dnd -> R.string.status_default_dnd;
+            default -> R.string.status_default_offline;
+        });
     }
 
     @Override
     public View getView(int position, View convertView, ViewGroup parent) {
-        View view;
-        if (convertView == null) {
-            view = activity.getLayoutInflater().inflate(R.layout.item_status_mode, parent, false);
-        } else {
-            view = convertView;
-        }
-        updateView(position, view);
-        return view;
+        return bind(position, convertView, parent, showMessages);
     }
 
     @Override
     public View getDropDownView(int position, View convertView, ViewGroup parent) {
-        return getView(position, convertView, parent);
+        return bind(position, convertView, parent, true);
+    }
+
+    private View bind(int position, View recycled, ViewGroup parent, boolean preview) {
+        View view = recycled == null
+                ? activity.getLayoutInflater().inflate(R.layout.item_status_mode, parent, false) : recycled;
+        StatusMode mode = getItem(position);
+        ((ImageView) view.findViewById(R.id.icon)).setImageLevel(mode.getStatusLevel());
+        ((TextView) view.findViewById(R.id.name)).setText(
+                mode == StatusMode.unavailable ? R.string.status_disconnected : mode.getStringID());
+        TextView message = view.findViewById(R.id.status_mode_message);
+        String text = preview ? getStatusText(mode) : "";
+        message.setText(text);
+        message.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+        return view;
     }
 }

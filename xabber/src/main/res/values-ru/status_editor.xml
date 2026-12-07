@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="status_presence_label">Доступность</string>
+    <string name="status_scope_all">Все учётные записи XMPP</string>
+    <string name="status_disconnected">Отключён</string>
+    <string name="status_default_chat">Есть время поговорить</string>
+    <string name="status_default_available">Я на связи</string>
+    <string name="status_default_away">Скоро вернусь</string>
+    <string name="status_default_xa">Вернусь позже</string>
+    <string name="status_default_dnd">Отвечу позже</string>
+    <string name="status_default_offline">Пока не в сети</string>
+</resources>

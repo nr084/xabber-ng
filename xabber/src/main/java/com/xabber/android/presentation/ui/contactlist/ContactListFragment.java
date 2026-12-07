@@ -46,7 +46,6 @@ import com.xabber.android.presentation.ui.contactlist.viewobjects.ContactVO;
 import com.xabber.android.presentation.ui.contactlist.viewobjects.GroupVO;
 import com.xabber.android.ui.activity.AccountActivity;
 import com.xabber.android.ui.activity.AccountAddActivity;
-import com.xabber.android.ui.activity.ConferenceSelectActivity;
 import com.xabber.android.ui.activity.ContactActivity;
 import com.xabber.android.ui.activity.ContactAddActivity;
 import com.xabber.android.ui.activity.ContactEditActivity;
@@ -344,16 +343,6 @@ public class ContactListFragment extends Fragment implements ContactListView,
         if (buttonVO.getAction().equals(ButtonVO.ACTION_ADD_CONTACT)) {
             getActivity().startActivity(ContactAddActivity.createIntent(getActivity()));
         }
-    }
-
-    @Override
-    public void startAddContactActivity() {
-        startActivity(ContactAddActivity.createIntent(getActivity()));
-    }
-
-    @Override
-    public void startJoinConferenceActivity() {
-        startActivity(ConferenceSelectActivity.createIntent(getActivity()));
     }
 
     @Override

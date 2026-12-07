@@ -431,7 +431,8 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
                         throw interrupted;
                     } catch (Exception unavailable) {
                         throw new IOException(Application.getInstance().getString(
-                                com.xabber.android.R.string.omemo_send_bundle_unavailable, device.getDeviceId()),
+                                com.xabber.android.R.string.omemo_send_bundle_unavailable,
+                                device.getJid().toString(), device.getDeviceId()),
                                 unavailable);
                     }
                     OmemoFingerprint stored=cachedFingerprint(session,device);
@@ -586,13 +587,20 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
     public void removeOwnDevice(AccountJid account, Device device) throws Exception {
         BareJid own = account.getFullJid().asBareJid();
         if (!own.equals(device.address.getJid())) throw new IOException("Not an own OMEMO device");
-        Session session = session(account);
         int target = device.address.getDeviceId();
         if (device.modernKey != null) {
+            Session session = session(account);
             new Omemo2PeerDirectory(session.connection).removeOwnDevice(
                     own.toString(), target, localModernDeviceId(account));
             return;
         }
+        removeOwnLegacyDevice(account, target);
+    }
+
+    public void removeOwnLegacyDevice(AccountJid account, int target) throws Exception {
+        if (target <= 0) throw new IOException("Invalid legacy OMEMO device ID");
+        BareJid own = account.getFullJid().asBareJid();
+        Session session = session(account);
         session.initialize();
         synchronized (session.manager) {
             int current = session.manager.getDeviceId();

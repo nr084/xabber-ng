@@ -18,4 +18,6 @@
     <string name="saved_statuses">Сохранённые статусы</string>
     <string name="clear_status_history">Очистить историю статусов</string>
     <string name="status_message">Статус-сообщение</string>
+    <string name="status_presence_label">Доступность</string>
+    <string name="status_scope_all">Все учётные записи XMPP</string>
 </resources>

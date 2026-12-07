@@ -867,6 +867,19 @@ public class SettingsManager implements OnInitializedListener,
         setString(R.string.status_text_key, statusText);
     }
 
+    private static String rememberedStatusTextKey(AccountJid account, StatusMode mode) {
+        String scope = account == null ? "" : account.getFullJid().asBareJid().toString();
+        return "remembered_status/" + scope + "/" + mode.name();
+    }
+
+    public static String rememberedStatusText(AccountJid account, StatusMode mode) {
+        return getSharedPreferences().getString(rememberedStatusTextKey(account, mode), null);
+    }
+
+    public static void rememberStatusText(AccountJid account, StatusMode mode, String text) {
+        getSharedPreferences().edit().putString(rememberedStatusTextKey(account, mode), text).apply();
+    }
+
     public static void setLastSyncDate(String lastSyncDate) {
         setString(R.string.last_sync_date_key, lastSyncDate);
     }

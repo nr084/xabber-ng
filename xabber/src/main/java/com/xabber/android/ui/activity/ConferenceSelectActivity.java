@@ -9,8 +9,9 @@ import android.view.View;
 import android.view.WindowManager;
 
 import com.xabber.android.R;
+import com.xabber.android.data.account.AccountManager;
 import com.xabber.android.data.entity.AccountJid;
-import com.xabber.android.data.intent.EntityIntentBuilder;
+import com.xabber.android.data.intent.AccountIntentBuilder;
 import com.xabber.android.ui.color.BarPainter;
 import com.xabber.android.ui.fragment.ConferenceSelectFragment;
 
@@ -19,7 +20,11 @@ public class ConferenceSelectActivity extends ManagedActivity implements Confere
     private BarPainter barPainter;
 
     public static Intent createIntent(Context context) {
-        return new EntityIntentBuilder(context, ConferenceSelectActivity.class).build();
+        return createIntent(context, AccountManager.getInstance().getSelectedAccount());
+    }
+
+    public static Intent createIntent(Context context, AccountJid account) {
+        return new AccountIntentBuilder(context, ConferenceSelectActivity.class).setAccount(account).build();
     }
 
     @Override
@@ -43,7 +48,8 @@ public class ConferenceSelectActivity extends ManagedActivity implements Confere
         barPainter.setDefaultColor();
 
         if (savedInstanceState == null) {
-            getFragmentManager().beginTransaction().add(R.id.fragment_container, new ConferenceSelectFragment()).commit();
+            var fragment = ConferenceSelectFragment.newInstance(AccountIntentBuilder.getAccount(getIntent()));
+            getFragmentManager().beginTransaction().add(R.id.fragment_container, fragment).commit();
         }
 
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);

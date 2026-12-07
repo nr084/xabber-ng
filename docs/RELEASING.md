@@ -68,6 +68,10 @@ Gradle собирает неподписанный release APK. Подпишит
 
 Координаты Gradle и Go сохранены со сверки от 7 декабря ниже. Для нового модуля `third_party/pq-omemo-2` выбран upstream-коммит `a06359b299fa9b94281fa1beebd3465664cc93d1`, с которым проверен двусторонний обмен с Monocles Chat 2.3.1. Смена ревизии Rust-библиотеки требует повторной проверки обмена и восстановления сеансов.
 
+### Проверка перед 0.8.3 · 8 декабря 2026
+
+Подтверждены стабильные Temurin 27.0.1.1+4, Gradle 9.9.3, AGP 9.5.3 и Rust 1.100.1. Использован Go 1.27.4. Сверка графа XMPP и криптографии от этой же даты приведена ниже. Закреплённые версии сохранены для исправлений интерфейса и управления уже опубликованными устройствами раннего OMEMO. [Temurin](https://github.com/adoptium/temurin27-binaries/releases/latest) · [Gradle](https://services.gradle.org/versions/current) · [AGP](https://developer.android.com/build/releases/agp-9-5-0-release-notes) · [Rust](https://doc.rust-lang.org/releases.html)
+
 ### Проверка перед 0.8.2 · 8 декабря 2026
 
 Сборка использует стабильные Temurin 27.0.1.1+4, Gradle 9.9.3, AGP 9.5.3, Rust 1.100.1 и Go 1.27.4. Закреплённая ревизия pq-omemo-2 совпадает с upstream HEAD. В графе Go доступны omemo-go 0.2.0, xochimilco 0.1.0, golang/protobuf 1.5.4 и goldmark 1.8.7, а также новые ревизии x/exp/shiny и x/telemetry. Выпуск сохраняет проверенный граф, чтобы ограничить изменения раннего OMEMO чтением опубликованных ключей. [Temurin](https://github.com/adoptium/temurin27-binaries/releases) · [Gradle](https://services.gradle.org/versions/current) · [AGP](https://developer.android.com/build/releases/agp-9-5-0-release-notes) · [Rust](https://doc.rust-lang.org/releases.html) · [Go](https://go.dev/dl/)

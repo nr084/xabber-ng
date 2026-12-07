@@ -375,14 +375,14 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         own.addView(text(getString(R.string.omemo_compare_own),14));
         String contact = legacyContactUri(account.getFullJid().asBareJid().toString(), snapshot.deviceId(), snapshot.fingerprint());
         if (contact != null) addShareButton(own, contact);
-        renderLegacyList(snapshot.own(), R.string.omemo_legacy_own_devices, R.string.omemo_no_own_devices);
+        renderLegacyList(snapshot.own(), true, R.string.omemo_legacy_own_devices, R.string.omemo_no_own_devices);
         if (!ownScreen) {
-            renderLegacyList(snapshot.peer(), R.string.omemo_legacy_contact_devices, R.string.omemo_no_devices);
+            renderLegacyList(snapshot.peer(), false, R.string.omemo_legacy_contact_devices, R.string.omemo_no_devices);
             if (modernPeerEmpty && !snapshot.peer().devices().isEmpty()) showLegacySuggestion();
         }
     }
 
-    private void renderLegacyList(OmemoSessions.LegacyDeviceCheck check, int heading, int empty) {
+    private void renderLegacyList(OmemoSessions.LegacyDeviceCheck check, boolean ownDevices, int heading, int empty) {
         var error = check.error();
         sectionTitle(legacyDevices, heading,
                 error == null ? check.devices().size() + check.unavailable().size() : -1);
@@ -395,7 +395,12 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         for (int id : check.unavailable()) {
             LinearLayout unavailable = card(legacyDevices);
             unavailable.addView(text(getString(R.string.omemo_device_id, id), 18));
-            unavailable.addView(text(getString(R.string.omemo_bundle_unavailable), 14));
+            unavailable.addView(text(getString(ownDevices
+                    ? R.string.omemo_legacy_missing_own_keys : R.string.omemo_legacy_missing_peer_keys), 14));
+            if (ownDevices) {
+                addUnpublishButton(unavailable, id,
+                        () -> OmemoSessions.getInstance().removeOwnLegacyDevice(account, id));
+            }
         }
         if (check.devices().isEmpty() && check.unavailable().isEmpty()) {
             legacyDevices.addView(text(getString(empty), 14));
@@ -476,9 +481,8 @@ public final class OmemoDevicesActivity extends ManagedActivity {
             action.setOnClickListener(v -> confirmTrust(device, !verified));
             body.addView(action);
             if (ownScreen && account.getFullJid().asBareJid().equals(device.address.getJid())) {
-                AppCompatButton remove = button(R.string.omemo_unpublish_device);
-                remove.setOnClickListener(v -> confirmUnpublish(device));
-                body.addView(remove);
+                addUnpublishButton(body, device.address.getDeviceId(),
+                        () -> OmemoSessions.getInstance().removeOwnDevice(account, device));
             }
         }
     }
@@ -518,16 +522,27 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         });
         card.addView(share);
     }
-    private void confirmUnpublish(OmemoSessions.Device device) {
+    @FunctionalInterface
+    private interface UnpublishDevice {
+        void run() throws Exception;
+    }
+
+    private void addUnpublishButton(LinearLayout card, int deviceId, UnpublishDevice action) {
+        AppCompatButton button = button(R.string.omemo_unpublish_device);
+        button.setOnClickListener(view -> confirmUnpublish(deviceId, action));
+        card.addView(button);
+    }
+
+    private void confirmUnpublish(int deviceId, UnpublishDevice action) {
         new AlertDialog.Builder(this).setTitle(R.string.omemo_unpublish_device)
-                .setMessage(getString(R.string.omemo_unpublish_explanation, device.address.getDeviceId()))
+                .setMessage(getString(R.string.omemo_unpublish_explanation, deviceId))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (dialog, button) -> {
                     status.setVisibility(View.VISIBLE);
-        status.setText(R.string.omemo_loading);
+                    status.setText(R.string.omemo_loading);
                     worker.execute(() -> {
                         try {
-                            OmemoSessions.getInstance().removeOwnDevice(account, device);
+                            action.run();
                             show(this::refresh);
                         } catch (InterruptedException interrupted) {
                             Thread.currentThread().interrupt();
@@ -550,7 +565,7 @@ public final class OmemoDevicesActivity extends ManagedActivity {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(trust ? R.string.omemo_verified : R.string.omemo_remove_trust, (dialog, button) -> {
                     status.setVisibility(View.VISIBLE);
-                    status.setText(R.string.omemo_loading);
+                                status.setText(R.string.omemo_loading);
                     worker.execute(() -> {
                         try {
                             OmemoSessions.getInstance().setTrust(account, device, trust);

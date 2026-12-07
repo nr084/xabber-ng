@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="omemo_send_bundle_unavailable">Отправка приостановлена. Не удалось проверить опубликованные ключи устройства раннего OMEMO %1$d.</string>
+    <string name="omemo_send_bundle_unavailable">Отправка приостановлена. Не удалось проверить ключи устройства раннего OMEMO %1$s · %2$d.</string>
     <string name="omemo_title">Устройства OMEMO</string>
     <string name="omemo_close">Закрыть</string>
     <string name="omemo_explanation">Перед подтверждением сверьте отпечатки устройств по доверенному каналу связи.</string>
@@ -45,7 +45,7 @@
     <string name="omemo_share_contact">Поделиться моим контактом с отпечатком</string>
     <string name="omemo_my_devices">Настройки OMEMO</string>
     <string name="omemo_my_devices_summary">Отпечатки, доверие и исключение старых устройств</string>
-    <string name="omemo_my_devices_explanation">У одного телефона в одной учётной записи может быть до трёх идентификаторов и отпечатков: по одному для OMEMO2-PQ, OMEMO 2 и OMEMO. Записи старых установок могут оставаться после выхода из аккаунта.</string>
+    <string name="omemo_my_devices_explanation">У одного телефона в одной учётной записи может быть до трёх идентификаторов и отпечатков: по одному для OMEMO 2-PQ, OMEMO 2 и OMEMO. Записи старых установок могут оставаться после выхода из аккаунта.</string>
     <string name="omemo_modern_current_device">OMEMO 2 · Это устройство · %1$d</string>
     <string name="omemo_legacy_own_devices">OMEMO · Мои другие устройства</string>
     <string name="omemo_legacy_contact_devices">OMEMO · Устройства собеседника</string>
@@ -62,10 +62,12 @@
     <string name="omemo_choose_legacy">Использовать OMEMO в этом чате</string>
     <string name="omemo_choose_legacy_confirm">Для этого чата будет требоваться ранний OMEMO. Сверьте отпечатки устройств на вкладке OMEMO.</string>
     <string name="omemo_bundle_unavailable">Не удалось проверить опубликованные ключи этого устройства. Обновите список, чтобы повторить проверку.</string>
-    <string name="omemo_pq_description">OMEMO2-PQ защищает текст личных сообщений с помощью постквантового шифрования. Для обмена этот режим должен поддерживаться у обоих собеседников.</string>
+    <string name="omemo_pq_description">OMEMO 2-PQ защищает текст личных сообщений с помощью постквантового шифрования. Для обмена этот режим должен поддерживаться у обоих собеседников.</string>
     <string name="omemo_modern_description">OMEMO 2 использует сквозное шифрование для текста личных сообщений. Этот режим также защищает поддерживаемые вложения.</string>
     <string name="omemo_legacy_description">Ранний OMEMO защищает текст личных сообщений сквозным шифрованием. Используйте его, если собеседник поддерживает только раннюю версию OMEMO.</string>
     <string name="omemo_legacy_access_denied">Сервер отказал в доступе к списку устройств раннего OMEMO. Для списка собеседника может потребоваться взаимная подписка на присутствие.</string>
     <string name="omemo_legacy_offline">Подключите учётную запись, чтобы загрузить список устройств раннего OMEMO.</string>
     <string name="omemo_legacy_timeout">Сервер не ответил на запрос списка устройств раннего OMEMO. Попробуйте обновить список.</string>
+    <string name="omemo_legacy_missing_own_keys">Этот ID остался в списке раннего OMEMO, но его ключи не удалось проверить. Если на этом устройстве больше не используется ранний OMEMO, уберите его из списка.</string>
+    <string name="omemo_legacy_missing_peer_keys">Этот ID остался в списке раннего OMEMO, но его ключи не удалось проверить. Если собеседник больше не использует ранний OMEMO на этом устройстве, попросите его убрать запись из своего списка.</string>
 </resources>

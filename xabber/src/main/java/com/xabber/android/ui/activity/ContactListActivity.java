@@ -708,11 +708,25 @@ public class ContactListActivity extends ManagedActivity implements OnAccountCha
     }
 
     @Override
+    public boolean isAccountContactListOpen(AccountJid jid) {
+        if (!(contentFragment instanceof ContactListFragment list) || list.getView() == null
+                || list.getListState() != ContactListPresenter.ChatListState.recent) return false;
+
+        var manager = AccountManager.getInstance();
+        AccountJid selected = manager.getSelectedAccount();
+        var accounts = manager.getAllAccounts();
+        return jid.equals(selected) || (selected == null && accounts.size() == 1 && accounts.contains(jid));
+    }
+
+    @Override
     public void onAccountShortcutClick(AccountJid jid) {
-        if (contentFragment != null && contentFragment instanceof ContactListFragment) {
-            ((ContactListFragment) contentFragment).showAccount(jid);
-            ((ContactListFragment) contentFragment).closeSnackbar();
-        } else showContactListFragment(jid);
+        if (contentFragment instanceof ContactListFragment list) {
+            list.filterContactList("");
+            list.showAccount(jid);
+            list.closeSnackbar();
+        } else {
+            showContactListFragment(jid);
+        }
     }
 
     @Override

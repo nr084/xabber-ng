@@ -38,8 +38,6 @@ public class ToolbarVO extends AbstractHeaderItem<ToolbarVO.ViewHolder> implemen
 
     public interface OnClickListener {
         void onStateSelected(ContactListPresenter.ChatListState state);
-        void onAddContactClick();
-        void onJoinConferenceClick();
         void onSetStatusClick();
     }
 
@@ -115,7 +113,6 @@ public class ToolbarVO extends AbstractHeaderItem<ToolbarVO.ViewHolder> implemen
 
         final View accountColorIndicator;
         final View accountColorIndicatorBack;
-        final ImageView ivAdd;
         final ImageView ivSetStatus;
         final TextView tvTitle;
 
@@ -127,8 +124,6 @@ public class ToolbarVO extends AbstractHeaderItem<ToolbarVO.ViewHolder> implemen
 
             accountColorIndicator = view.findViewById(R.id.accountColorIndicator);
             accountColorIndicatorBack = view.findViewById(R.id.accountColorIndicatorBack);
-            ivAdd = (ImageView) view.findViewById(R.id.ivAdd);
-            ivAdd.setOnClickListener(this);
             ivSetStatus = (ImageView) view.findViewById(R.id.ivSetStatus);
             ivSetStatus.setOnClickListener(this);
             tvTitle = (TextView) view.findViewById(R.id.tvTitle);
@@ -137,10 +132,7 @@ public class ToolbarVO extends AbstractHeaderItem<ToolbarVO.ViewHolder> implemen
 
         @Override
         public void onClick(View v) {
-            if ((v.getId()) == R.id.ivAdd) {
-                showToolbarPopup(ivAdd);
-            }
-            else if ((v.getId()) == R.id.ivSetStatus) {
+            if (v.getId() == R.id.ivSetStatus) {
                 listener.onSetStatusClick();
             }
             else if ((v.getId()) == R.id.tvTitle) {
@@ -153,15 +145,7 @@ public class ToolbarVO extends AbstractHeaderItem<ToolbarVO.ViewHolder> implemen
 
         @Override
         public boolean onMenuItemClick(MenuItem item) {
-            if ((item.getItemId()) == R.id.action_add_contact) {
-                listener.onAddContactClick();
-                return true;
-            }
-            else if ((item.getItemId()) == R.id.action_join_conference) {
-                listener.onJoinConferenceClick();
-                return true;
-            }
-            else if ((item.getItemId()) == R.id.action_recent_chats) {
+            if ((item.getItemId()) == R.id.action_recent_chats) {
                 listener.onStateSelected(ContactListPresenter.ChatListState.recent);
                 return true;
             }
@@ -180,13 +164,6 @@ public class ToolbarVO extends AbstractHeaderItem<ToolbarVO.ViewHolder> implemen
             else {
                 return false;
             }
-        }
-
-        private void showToolbarPopup(View v) {
-            PopupMenu popupMenu = new PopupMenu(v.getContext(), v);
-            popupMenu.setOnMenuItemClickListener(this);
-            popupMenu.inflate(R.menu.menu_add_in_contact_list);
-            popupMenu.show();
         }
 
         private void showTitlePopup(View v) {

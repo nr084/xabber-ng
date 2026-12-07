@@ -31,6 +31,7 @@ import java.util.UUID;
 
 import eu.davidea.flexibleadapter.FlexibleAdapter;
 import eu.davidea.flexibleadapter.items.AbstractHeaderItem;
+import eu.davidea.flexibleadapter.items.IExpandable;
 import eu.davidea.viewholders.ExpandableViewHolder;
 
 public class AccountVO extends AbstractHeaderItem<AccountVO.ViewHolder> {
@@ -105,6 +106,8 @@ public class AccountVO extends AbstractHeaderItem<AccountVO.ViewHolder> {
     @Override
     public void bindViewHolder(FlexibleAdapter<eu.davidea.flexibleadapter.items.IFlexible> adapter, ViewHolder viewHolder, int position, List<Object> payloads) {
         Context context = viewHolder.itemView.getContext();
+        viewHolder.itemView.setClickable(this instanceof IExpandable);
+        viewHolder.bottomView.setVisibility(View.GONE);
 
         /** set up ACCOUNT COLOR indicator */
         viewHolder.accountColorIndicator.setBackgroundColor(getAccountColorIndicator());
