@@ -59,9 +59,10 @@ figcaption { padding: .5rem; color: var(--muted); }
 .crypto dd { margin: 0; color: var(--muted); padding-block: .25rem 1rem; }
 .crypto dd + dt { border-top: 1px solid var(--line); }
 .crypto dt::before { content: ""; display: inline-block; width: .65em; height: .65em; border-radius: 50%; margin-inline-end: .55em; background: var(--mode); }
-.modern { --mode: #80dba5; }
+.pq { --mode: #55f66b; }
+.modern { --mode: #55acff; }
 .legacy { --mode: #f5d264; }
-.otr { --mode: #de7090; }
+.otr { --mode: #ff9ca8; }
 
 @media (max-width: 36rem) {
   .hero { display: flex; flex-direction: column-reverse; align-items: flex-start; }
