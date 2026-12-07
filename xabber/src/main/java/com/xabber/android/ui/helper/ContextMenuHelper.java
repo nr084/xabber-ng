@@ -89,8 +89,10 @@ public class ContextMenuHelper {
             return true;
         });
 
-        menu.findItem(R.id.action_edit_conference).setIntent(
-                ConferenceAddActivity.createIntent(activity, account, user.getBareUserJid()));
+        menu.findItem(R.id.action_edit_conference).setOnMenuItemClickListener(item -> {
+            activity.startActivity(ConferenceAddActivity.createIntent(activity, account, user.getBareUserJid()));
+            return true;
+        });
 
         menu.findItem(R.id.action_delete_conference).setOnMenuItemClickListener(
                 new MenuItem.OnMenuItemClickListener() {
@@ -388,8 +390,14 @@ public class ContextMenuHelper {
                     });
         }
 
-        menu.findItem(R.id.action_edit_account_status).setIntent(StatusEditActivity.createIntent(activity, account));
-        menu.findItem(R.id.action_edit_account).setIntent(AccountActivity.createIntent(activity, account));
+        menu.findItem(R.id.action_edit_account_status).setOnMenuItemClickListener(item -> {
+            activity.startActivity(StatusEditActivity.createIntent(activity, account));
+            return true;
+        });
+        menu.findItem(R.id.action_edit_account).setOnMenuItemClickListener(item -> {
+            activity.startActivity(AccountActivity.createIntent(activity, account));
+            return true;
+        });
         menu.add(R.string.configure_notifications).setOnMenuItemClickListener(
                 new MenuItem.OnMenuItemClickListener() {
                     @Override
@@ -400,7 +408,10 @@ public class ContextMenuHelper {
                 });
 
         if (state.isConnected()) {
-            menu.findItem(R.id.action_add_contact).setVisible(true).setIntent(ContactAddActivity.createIntent(activity, account));
+            menu.findItem(R.id.action_add_contact).setVisible(true).setOnMenuItemClickListener(item -> {
+                activity.startActivity(ContactAddActivity.createIntent(activity, account));
+                return true;
+            });
         }
 
         if (SettingsManager.contactsShowAccounts()) {

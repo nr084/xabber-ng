@@ -25,6 +25,7 @@ import android.view.View;
 import android.widget.ProgressBar;
 
 import com.xabber.android.R;
+import com.xabber.android.data.account.AccountManager;
 import com.xabber.android.data.entity.AccountJid;
 import com.xabber.android.data.entity.UserJid;
 import com.xabber.android.data.intent.EntityIntentBuilder;
@@ -40,7 +41,7 @@ public class ContactAddActivity extends ManagedActivity implements ContactAddFra
     private Toolbar toolbar;
 
     public static Intent createIntent(Context context) {
-        return createIntent(context, null);
+        return createIntent(context, AccountManager.getInstance().getSelectedAccount());
     }
 
     public static Intent createIntent(Context context, AccountJid account) {

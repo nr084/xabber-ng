@@ -159,6 +159,9 @@
     <string name="upload_client_limit">Xabber NG принимает вложения размером до %1$s. Выберите файл поменьше.</string>
     <string name="upload_size_rejected">Сервис загрузки отклонил файл из-за размера. Выберите файл поменьше.</string>
     <string name="upload_failed">Не удалось загрузить вложение. Проверьте подключение и доступность сервиса загрузки.</string>
+    <string name="upload_file_missing">Исходный файл недоступен. Выберите его заново для отправки.</string>
+    <string name="upload_timeout">Сервис загрузки не ответил вовремя. Повторите отправку.</string>
+    <string name="upload_connection_unavailable">Не удалось связаться с сервисом загрузки. Проверьте подключение и повторите отправку.</string>
     <string name="attachment_download_failed">Не удалось скачать вложение</string>
     <string name="attachment_download_size">Размер вложения превышает лимит скачивания</string>
     <string name="attachment_download_cancelled">Скачивание отменено</string>
@@ -188,13 +191,15 @@
     <string name="ng_sound_unknown">Неизвестный звук</string>
     <string name="ng_attach_voice">Голос</string>
     <string name="ng_error_xmpp_stream">Не удалось открыть соединение XMPP. Проверьте адрес сервера, порт и режим TLS.</string>
-    <string name="ng_account_encryption_policy">Обязательное шифрование для аккаунта</string>
+    <string name="ng_account_encryption_policy">Шифрование личных чатов</string>
     <string name="ng_account_encryption_changed">Сообщение нельзя отправить с выбранной политикой шифрования аккаунта. Проверьте настройки шифрования чата.</string>
     <string-array name="ng_account_encryption_labels">
         <item>По настройкам каждого чата</item>
-        <item>Требовать OMEMO</item>
+        <item>По настройкам чата, без OTR</item>
         <item>Требовать OMEMO 2</item>
+        <item>Требовать OMEMO</item>
         <item>Требовать OTR</item>
+        <item>По настройкам чата, OTR автоматически (совместимость)</item>
     </string-array>
     <string name="ng_account_tls_direct">Прямой TLS</string>
     <string name="ng_account_tls_direct_summary">Установить TLS до начала обмена XMPP (обычно порт 5223 у Kerio Connect)</string>

@@ -663,18 +663,13 @@ public class SettingsManager implements OnInitializedListener,
                 R.bool.security_check_certificate_default);
     }
 
-    public static String securityOtrModeValue(AccountJid account) {
+    private static String legacyAccountOtrMode(AccountJid account) {
         String legacy = getString(R.string.security_otr_mode_key, R.string.security_otr_mode_default);
         return getSharedPreferences().getString(accountOtrModeKey(account), legacy);
     }
 
     private static String accountOtrModeKey(AccountJid account) {
         return "security_otr_mode/" + account.getFullJid().asBareJid();
-    }
-
-    public static void setSecurityOtrMode(AccountJid account, String value) {
-        getSharedPreferences().edit().putString(accountOtrModeKey(account), value).apply();
-        OTRManager.getInstance().onAccountSecuritySettingsChanged(account);
     }
 
     public enum RequiredChatEncryption {
@@ -685,20 +680,49 @@ public class SettingsManager implements OnInitializedListener,
         }
     }
 
+    public enum AccountChatEncryption {
+        chat_manual(RequiredChatEncryption.chat, SecurityOtrMode.manual),
+        chat_no_otr(RequiredChatEncryption.chat, SecurityOtrMode.disabled),
+        omemo2(RequiredChatEncryption.omemo2, SecurityOtrMode.disabled),
+        omemo(RequiredChatEncryption.omemo, SecurityOtrMode.disabled),
+        otr(RequiredChatEncryption.otr, SecurityOtrMode.required),
+        chat_auto_otr(RequiredChatEncryption.chat, SecurityOtrMode.auto);
+
+        private final RequiredChatEncryption required;
+        private final SecurityOtrMode otrMode;
+
+        AccountChatEncryption(RequiredChatEncryption required, SecurityOtrMode otrMode) {
+            this.required = required;
+            this.otrMode = otrMode;
+        }
+    }
+
     private static String accountEncryptionKey(AccountJid account) {
         return "required_chat_encryption/" + account.getFullJid().asBareJid();
     }
 
-    public static RequiredChatEncryption requiredChatEncryption(AccountJid account) {
+    public static AccountChatEncryption accountChatEncryption(AccountJid account) {
         String stored = getSharedPreferences().getString(accountEncryptionKey(account), "chat");
+        if ("chat".equals(stored)) {
+            return switch (legacyAccountOtrMode(account)) {
+                case "manual" -> AccountChatEncryption.chat_manual;
+                case "disabled" -> AccountChatEncryption.chat_no_otr;
+                case "auto" -> AccountChatEncryption.chat_auto_otr;
+                default -> AccountChatEncryption.otr;
+            };
+        }
         try {
-            return RequiredChatEncryption.valueOf(stored);
+            return AccountChatEncryption.valueOf(stored);
         } catch (IllegalArgumentException invalid) {
-            return RequiredChatEncryption.omemo2;
+            return AccountChatEncryption.omemo2;
         }
     }
 
-    public static boolean setRequiredChatEncryption(AccountJid account, RequiredChatEncryption policy) {
+    public static RequiredChatEncryption requiredChatEncryption(AccountJid account) {
+        return accountChatEncryption(account).required;
+    }
+
+    public static boolean setAccountChatEncryption(AccountJid account, AccountChatEncryption policy) {
         if (!getSharedPreferences().edit().putString(accountEncryptionKey(account), policy.name()).commit()) return false;
         OTRManager.getInstance().onAccountSecuritySettingsChanged(account);
         for (var chat : com.xabber.android.data.message.MessageManager.getInstance().getChats(account)) {
@@ -712,14 +736,7 @@ public class SettingsManager implements OnInitializedListener,
     }
 
     public static SecurityOtrMode securityOtrMode(AccountJid account) {
-        var required = requiredChatEncryption(account);
-        if (required == RequiredChatEncryption.otr) return SecurityOtrMode.required;
-        if (required.requiresOmemo()) return SecurityOtrMode.disabled;
-        try {
-            return SecurityOtrMode.valueOf(securityOtrModeValue(account));
-        } catch (IllegalArgumentException invalid) {
-            return SecurityOtrMode.required;
-        }
+        return accountChatEncryption(account).otrMode;
     }
 
     public static SpamFilterMode spamFilterMode() {

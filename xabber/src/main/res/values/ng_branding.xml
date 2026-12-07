@@ -222,6 +222,9 @@
     <string name="upload_client_limit">Xabber NG accepts attachments up to %1$s. Choose a smaller file.</string>
     <string name="upload_size_rejected">The upload service rejected the file size. Choose a smaller file.</string>
     <string name="upload_failed">Could not upload the attachment. Check your connection and upload service.</string>
+    <string name="upload_file_missing">The original file is unavailable. Select it again to send it.</string>
+    <string name="upload_timeout">The upload service took too long to respond. Try again.</string>
+    <string name="upload_connection_unavailable">Could not reach the upload service. Check your connection and try again.</string>
     <string name="attachment_download_failed">Could not download the attachment</string>
     <string name="attachment_download_size">The attachment exceeds the download size limit</string>
     <string name="attachment_download_cancelled">Download cancelled</string>
@@ -252,13 +255,15 @@
     <string name="ng_sound_unknown">Unknown sound</string>
     <string name="ng_attach_voice">Voice</string>
     <string name="ng_error_xmpp_stream">Could not open an XMPP stream. Check the server address, port and TLS mode.</string>
-    <string name="ng_account_encryption_policy">Require encryption for this account</string>
+    <string name="ng_account_encryption_policy">Private chat encryption</string>
     <string name="ng_account_encryption_changed">This message cannot be sent under the account encryption policy. Check the chat’s encryption settings.</string>
     <string-array name="ng_account_encryption_labels">
         <item>Use each chat’s settings</item>
-        <item>Require OMEMO</item>
+        <item>Use each chat’s settings, with OTR disabled</item>
         <item>Require OMEMO 2</item>
+        <item>Require OMEMO</item>
         <item>Require OTR</item>
+        <item>Use each chat’s settings, with automatic OTR (compatibility)</item>
     </string-array>
     <string name="ng_account_tls_direct">Direct TLS</string>
     <string name="ng_account_tls_direct_summary">Start TLS before opening the XMPP stream (usually port 5223 on Kerio Connect)</string>

@@ -23,6 +23,7 @@ import android.view.View;
 import android.view.WindowManager;
 
 import com.xabber.android.R;
+import com.xabber.android.data.account.AccountManager;
 import com.xabber.android.data.entity.AccountJid;
 import com.xabber.android.data.entity.UserJid;
 import com.xabber.android.data.intent.AccountIntentBuilder;
@@ -82,7 +83,13 @@ public class ConferenceAddActivity extends ManagedActivity implements Toolbar.On
             room = (EntityBareJid) savedInstanceState.getSerializable(SAVED_ROOM);
         } else {
             account = getAccount(intent);
-            room = getUser(intent).getJid().asEntityBareJidIfPossible();
+            UserJid roomUser = getUser(intent);
+            room = roomUser == null ? null : roomUser.getJid().asEntityBareJidIfPossible();
+        }
+
+        if (room == null || account == null || AccountManager.getInstance().getAccount(account) == null) {
+            finish();
+            return;
         }
 
         barPainter.updateWithAccountName(account);
@@ -107,7 +114,11 @@ public class ConferenceAddActivity extends ManagedActivity implements Toolbar.On
     @Override
     public boolean onMenuItemClick(MenuItem item) {
         if ((item.getItemId()) == R.id.action_add_conference) {
-            ((ConferenceAddFragment)getFragmentManager().findFragmentById(R.id.fragment_container)).addConference();
+            ConferenceAddFragment fragment = (ConferenceAddFragment)
+                    getFragmentManager().findFragmentById(R.id.fragment_container);
+            if (fragment != null) {
+                fragment.addConference();
+            }
             return true;
         }
         else {

@@ -3,17 +3,17 @@
 <h1 align="center">Xabber NG</h1>
 <p align="center">Free and open-source XMPP for Android. Xabber is back.</p>
 <p align="center">
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.7.7/xabber-ng-0.7.7-apk.apk"><strong>Download APK 0.7.7</strong></a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.7.7">All APK variants</a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.7.8/xabber-ng-0.7.8-apk.apk"><strong>Download APK 0.7.8</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.7.8">All APK variants</a> ·
   <a href="https://nr084.github.io/xabber-ng/#en">Website and screenshots</a> ·
   <a href="README.md">Русский</a>
 </p>
 
 ## What changed since classic Xabber
 
-Xabber NG continues Redsolution’s classic 2.6.6 Android client. It retains XMPP accounts, contacts, profile cards, direct chats, rooms and OTR compatibility. The table shows what Xabber NG 0.7.7 adds to that baseline. [Redsolution source baseline](https://github.com/redsolution/xabber-android/tree/e6a435084f1afa7eb2080f8bc0ce378bbf5e5660).
+Xabber NG continues Redsolution’s classic 2.6.6 Android client. It retains XMPP accounts, contacts, profile cards, direct chats, rooms and OTR compatibility. The table shows what Xabber NG 0.7.8 adds to that baseline. [Redsolution source baseline](https://github.com/redsolution/xabber-android/tree/e6a435084f1afa7eb2080f8bc0ce378bbf5e5660).
 
-| Area | Classic Xabber | Xabber NG 0.7.7 |
+| Area | Classic Xabber | Xabber NG 0.7.8 |
 | --- | --- | --- |
 | 📞 Calls | XMPP direct chats and rooms | Direct Jingle audio and video calls with full-screen controls, speakerphone, audio device selection and camera controls. Long-press the call button to choose audio or video. Group invitations open the configured conferencing service. |
 | 💬 Chats | Direct messages and MUC rooms | Compact chats with avatars, replies that jump to the original message, reactions in plaintext chats, last-message correction, plaintext retraction and moderation in compatible rooms. Delivery receipts and read markers require peer support. |
@@ -33,13 +33,13 @@ Xabber NG continues Redsolution’s classic 2.6.6 Android client. It retains XMP
 <a href="docs/assets/contacts-0.7.4-en.png"><img width="176" src="docs/assets/contacts-0.7.4-en.png" alt="Contacts"></a>
 <a href="docs/assets/call-0.7.2-audio-en.png"><img width="176" src="docs/assets/call-0.7.2-audio-en.png" alt="Audio call"></a>
 <a href="docs/assets/call-0.7.2-video-en.png"><img width="176" src="docs/assets/call-0.7.2-video-en.png" alt="Video call"></a>
-<a href="docs/assets/account-encryption-0.7.7-en.png"><img width="176" src="docs/assets/account-encryption-0.7.7-en.png" alt="Account encryption"></a>
+<a href="docs/assets/account-encryption-0.7.8-en.png"><img width="176" src="docs/assets/account-encryption-0.7.8-en.png" alt="Account encryption"></a>
 </p>
 
 ## Install and update
 
 Requires Android 8.0 or later. For a first installation, download the universal APK and add an XMPP account. To update, open About → Check for updates and confirm the installation in Android.
 
-[0.7.7 release notes](docs/RELEASE_0.7.7.md) · [0.7.0 release notes](docs/RELEASE_0.7.0.md) · [XMPP capability matrix](docs/PROTOCOL.md) · [Tested clients and limitations](docs/QA_REPORT.md) · [Roadmap](docs/ROADMAP.md)
+[0.7.8 release notes](docs/RELEASE_0.7.8.md) · [0.7.0 release notes](docs/RELEASE_0.7.0.md) · [XMPP capability matrix](docs/PROTOCOL.md) · [Tested clients and limitations](docs/QA_REPORT.md) · [Roadmap](docs/ROADMAP.md)
 
 [GPLv3](LICENSE) · [Licensing and asset provenance](docs/UPSTREAM.md) · © 2026 nr084

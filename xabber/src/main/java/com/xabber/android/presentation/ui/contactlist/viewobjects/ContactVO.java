@@ -277,12 +277,14 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
     public void bindViewHolder(FlexibleAdapter<eu.davidea.flexibleadapter.items.IFlexible> adapter, ViewHolder viewHolder, int position, List<Object> payloads) {
         Context context = viewHolder.itemView.getContext();
 
-        /** set up ACCOUNT COLOR indicator */
-        if (viewHolder.foregroundView != null) {
-            viewHolder.foregroundView.setBackgroundColor(withAccountTint(ColorManager.getInstance().getContactBackground()));
-        }
-        viewHolder.accountColorIndicator.setBackgroundColor(getAccountColorIndicator());
-        viewHolder.accountColorIndicatorBack.setBackgroundColor(getAccountColorIndicatorBack());
+        int background = withAccountTint(ColorManager.getInstance().getContactBackground());
+        View row = viewHolder.foregroundView == null ? viewHolder.itemView : viewHolder.foregroundView;
+        row.setBackgroundColor(background);
+        boolean combined = showsAccountTint();
+        viewHolder.accountColorIndicator.setBackgroundColor(combined ? android.graphics.Color.TRANSPARENT
+                : getAccountColorIndicator());
+        viewHolder.accountColorIndicatorBack.setBackgroundColor(combined ? android.graphics.Color.TRANSPARENT
+                : getAccountColorIndicatorBack());
 
         /** set up AVATAR */
         boolean showAvatars = SettingsManager.contactsShowAvatars();
@@ -467,11 +469,15 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
         return accountGroupColorsResourceId;
     }
 
-    protected int withAccountTint(int background) {
+    private static boolean showsAccountTint() {
         AccountManager accounts = AccountManager.getInstance();
-        if (accounts.getAllAccounts().size() < 2 || accounts.getSelectedAccount() != null) return background;
+        return accounts.getSelectedAccount() == null && accounts.getEnabledAccounts().size() > 1;
+    }
+
+    protected int withAccountTint(int background) {
+        if (!showsAccountTint()) return background;
         int color = ColorManager.getInstance().getAccountPainter().getAccountMainColor(getAccountJid());
-        return androidx.core.graphics.ColorUtils.blendARGB(background, color, 0.08f);
+        return androidx.core.graphics.ColorUtils.blendARGB(background, color, 0.075f);
     }
 
     public class ViewHolder extends FlexibleViewHolder implements View.OnCreateContextMenuListener {

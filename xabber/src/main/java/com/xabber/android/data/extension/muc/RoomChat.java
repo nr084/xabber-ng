@@ -106,7 +106,6 @@ public class RoomChat extends AbstractChat {
         this.password = password;
         requested = false;
         state = RoomState.unavailable;
-        subject = "";
         multiUserChat = null;
         occupants = new HashMap<>();
         invites = new HashMap<>();
@@ -172,7 +171,7 @@ public class RoomChat extends AbstractChat {
     }
 
     String getSubject() {
-        return subject;
+        return subject == null ? "" : subject;
     }
 
     public MultiUserChat getMultiUserChat() {
@@ -259,12 +258,15 @@ public class RoomChat extends AbstractChat {
                 return true;
             }
             if (subject != null) {
-                if (this.subject.equals(subject)) {
+                if (subject.equals(this.subject)) {
                     return true;
                 }
+                boolean hadSubjectSnapshot = this.subject != null;
                 this.subject = subject;
                 RosterManager.onContactChanged(account, bareAddress);
-                newAction(resource, subject, ChatAction.subject, true);
+                if (hadSubjectSnapshot) {
+                    newAction(resource, subject, ChatAction.subject, true);
+                }
             } else {
                 boolean notify = true;
 
@@ -601,10 +603,6 @@ public class RoomChat extends AbstractChat {
                 }
                 active = true;
                 setRequested(false);
-            } else {
-                if (showStatusChange()) {
-                    newAction(resource, null, ChatAction.complete, true);
-                }
             }
         } else {
             if (state == RoomState.available) {

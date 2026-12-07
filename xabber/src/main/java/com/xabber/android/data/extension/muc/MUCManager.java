@@ -268,7 +268,7 @@ public class MUCManager implements OnLoadListener, OnPacketListener {
      *
      */
     public void createRoom(AccountJid account, EntityBareJid room, Resourcepart nickname,
-                           String password, boolean join) {
+                           String password, boolean join, boolean requested) {
         removeInvite(getInvite(account, room));
         AbstractChat chat = null;
         try {
@@ -295,7 +295,7 @@ public class MUCManager implements OnLoadListener, OnPacketListener {
         }
         requestToWriteRoom(account, room, nickname, password, join);
         if (join) {
-            joinRoom(account, room, true);
+            joinRoom(account, room, requested);
         }
     }
 

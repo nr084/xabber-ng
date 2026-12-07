@@ -1900,6 +1900,10 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         builder.setTitle(R.string.error_description_title)
                 .setMessage(message.getErrorDescription())
                 .setPositiveButton(android.R.string.ok, null);
+        if (message.isError() && !message.isIncoming() && message.haveAttachments()) {
+            builder.setNegativeButton(R.string.message_repeat, (dialog, button) ->
+                    HttpFileUploadManager.getInstance().retrySendFileMessage(message, requireActivity()));
+        }
         if (message.isOmemoRequired()) {
             builder.setNeutralButton(R.string.omemo_title, (dialog, button) ->
                     startActivity(OmemoDevicesActivity.createIntent(requireContext(), account, user)));

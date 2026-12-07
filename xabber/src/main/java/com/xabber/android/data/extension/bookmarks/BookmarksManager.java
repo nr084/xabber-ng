@@ -291,7 +291,8 @@ public class BookmarksManager {
                 conference.getJid(),
                 nickname,
                 password,
-                conference.isAutoJoin()
+                conference.isAutoJoin(),
+                false
         );
     }
 

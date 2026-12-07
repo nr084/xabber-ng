@@ -62,6 +62,22 @@ Gradle собирает неподписанный release APK. Подпишит
 Для текущей ветки 0.5 Gradle собирает встроенную AAR из third_party/omemo2/ задачей bindOmemo2. Требуются Go 1.27.4, Android NDK r30 30.0.16248370, gomobile и gobind из golang.org/x/mobile версии, закреплённой в third_party/omemo2/go.mod. Добавьте go, gomobile, gobind и javac в PATH, укажите ANDROID_HOME и ANDROID_NDK_HOME. Локальный build-local.ps1 задаёт эти пути из .tools. Gradle помещает сгенерированный архив в каталог сборки.
 Перед каждым выпуском сравните закреплённые версии зависимостей Gradle и Go и ревизии компонентов third_party с опубликованными upstream-релизами. Для компонентов без версионных релизов проверьте изменения после закреплённой ревизии. Запишите дату проверки, доступное обновление, решение об обновлении или причину отсрочки и результаты затронутых тестов.
 
+### Проверка перед 0.7.8 · 7 декабря 2026
+
+Подготовительная сборка сохраняет актуальные стабильные версии Temurin 27.0.1.1+4, Gradle 9.9.3 и AGP 9.5.3. [Temurin](https://adoptium.net/support/) · [Gradle](https://services.gradle.org/versions/current) · [AGP](https://developer.android.com/build/releases/agp-9-5-0-release-notes)
+
+`go list -mod=readonly -u -m all` показал обновления omemo-go 0.1.3 → 0.2.0, xochimilco e10aed621610 → 0.1.0, golang/protobuf 1.5.0 → 1.5.4 и goldmark 1.4.13 → 1.8.7, а также новые ревизии x/exp/shiny и x/telemetry. В кандидате граф Go сохранён. Обновление библиотеки OMEMO требует проверки существующих сеансов и хранения ключей, поэтому его следует проводить отдельно от изменения экрана шифрования.
+
+| Компонент | Закреплено → доступно |
+| --- | --- |
+| AndroidX | Activity 1.11.0 → 1.13.0, AppCompat 1.7.1 → 1.8.0, Browser 1.9.0 → 1.10.0, Core 1.17.0 → 1.19.1 |
+| Интерфейс и изображения | Material 1.13.0 → 1.14.0, Glide 4.16.0 → 5.0.10 |
+| Сеть | Smack 4.4.8 → 4.5.0, OkHttp 4.12.0 → 5.5.1, UnifiedPush 3.0.10 → 3.3.6 |
+| Остальное | Commons IO 2.21.0 → 2.22.0, Commons Lang 3.20.0 → 3.22.0, Mockito 5.21.0 → 5.25.0, Robolectric 4.16.1 → 4.18.1 |
+| Встроенные компоненты | TextDrawable и maskededittext совпадают с upstream. У Emojicon нет тегов, точная ревизия исходной копии неизвестна. У otr4j закреплён 309d39c, upstream HEAD 3d157e7. |
+
+Версии Gradle-зависимостей сохранены в кандидате. Переход на новые Smack, OkHttp, Glide и UnifiedPush требует отдельных проверок соединения, вложений, эскизов и фоновых уведомлений. Встроенный otr4j сохранён до сквозной проверки обновлённого OTR. [Google Maven](https://maven.google.com/) · [Maven Central](https://central.sonatype.com/) · [otr4j](https://github.com/redsolution/otr4j)
+
 ### Проверка перед 0.5.0 · 3 декабря 2026
 
 Сравнение прямых координат Gradle выполнено по метаданным Google Maven и Maven Central. Для Go проверен граф командой `go list -mod=readonly -u -m all`. Для встроенных библиотек проверены ревизии и теги upstream. Версии в этой сборке закреплены. Переход на новые версии требует проверки совместимости и затронутых сценариев.

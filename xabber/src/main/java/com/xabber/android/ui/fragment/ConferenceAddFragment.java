@@ -103,8 +103,11 @@ public class ConferenceAddFragment extends Fragment {
             return "";
         }
         String nickname = AccountManager.getInstance().getNickName(account);
+        if (nickname == null || nickname.isEmpty()) {
+            return "";
+        }
         String name = XmppStringUtils.parseLocalpart(nickname);
-        if ("".equals(name)) {
+        if (name == null || name.isEmpty()) {
             return nickname;
         } else {
             return name;
@@ -123,7 +126,7 @@ public class ConferenceAddFragment extends Fragment {
 
         String password = passwordView.getText().toString();
         final boolean join = true;
-        MUCManager.getInstance().createRoom(account, conferenceJid, nick, password, join);
+        MUCManager.getInstance().createRoom(account, conferenceJid, nick, password, join, true);
 
         // add conference to bookmarks
         BookmarksManager.getInstance().addConferenceToBookmarks(account,

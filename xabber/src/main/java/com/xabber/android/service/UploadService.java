@@ -164,7 +164,7 @@ public class UploadService extends ForegroundTransferService {
                     && (activeUpload == null || !activeUpload.guard.isBlocked())) {
                 if (messageId != null) setErrorForMessage(messageId, exception.getMessage());
                 publishError(messageId, exception.getMessage());
-            } else reportFailure(messageId);
+            } else reportFailure(messageId, exception);
         } finally {
             activeCall = null;
             activeUpload = null;
@@ -223,7 +223,7 @@ public class UploadService extends ForegroundTransferService {
                 } catch (IOException | SecurityException exception) {
                     for (File copied : copiedFiles) copied.delete();
                     if (activeUpload.guard.isBlocked()) {
-                        reportFailure(messageId);
+                        reportFailure(messageId, exception);
                         return;
                     }
                     String error = exception instanceof UploadSizeException
@@ -296,6 +296,7 @@ public class UploadService extends ForegroundTransferService {
         }
         if (activeUpload.protectedUpload) {
             File file = new File(filePaths.get(0));
+            checkReadableFile(file);
             checkLocalSize(file.length());
             uploadProtectedFile(accountItem, user, file, uploadJid, fileMessageId);
             return;
@@ -313,7 +314,7 @@ public class UploadService extends ForegroundTransferService {
 
             try {
                 File uncompressedFile = new File(filePath);
-                if (!uncompressedFile.isFile()) throw new IOException("Attachment is unavailable");
+                checkReadableFile(uncompressedFile);
                 checkLocalSize(uncompressedFile.length());
                 final File file;
 
@@ -342,14 +343,13 @@ public class UploadService extends ForegroundTransferService {
 
             } catch (Exception e) {
                 if (activeUpload.guard.isBlocked()) {
-                    reportFailure(fileMessageId);
+                    reportFailure(fileMessageId, e);
                     return;
                 }
                 notUploadedFilesPaths.add(filePath);
                 notUploadedFiles.add(new File(filePath));
                 // A library exception may contain a signed URL, bearer token or stanza.
-                errors.add(e instanceof UploadSizeException ? e.getMessage()
-                        : getString(R.string.upload_failed));
+                errors.add(describeUploadFailure(e, false));
             }
 
             publishProgress(fileMessageId, uploadedFilesUrls.size(), filePaths.size());
@@ -445,6 +445,33 @@ public class UploadService extends ForegroundTransferService {
         UploadSizeException(String message) { super(message); }
     }
 
+    private static final class MissingAttachmentException extends IOException {
+    }
+
+    private void checkReadableFile(File file) throws MissingAttachmentException {
+        if (!file.isFile() || !file.canRead()) throw new MissingAttachmentException();
+    }
+
+    private String describeUploadFailure(Exception exception, boolean encrypted) {
+        if (exception instanceof UploadSizeException) return exception.getMessage();
+        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+            if (cause instanceof MissingAttachmentException
+                    || cause instanceof java.io.FileNotFoundException) {
+                return getString(R.string.upload_file_missing);
+            }
+            if (cause instanceof java.net.SocketTimeoutException
+                    || cause instanceof SmackException.NoResponseException) {
+                return getString(R.string.upload_timeout);
+            }
+            if (cause instanceof java.net.UnknownHostException
+                    || cause instanceof java.net.ConnectException
+                    || cause instanceof SmackException.NotConnectedException) {
+                return getString(R.string.upload_connection_unavailable);
+            }
+        }
+        return getString(encrypted ? R.string.ng_upload_attachment_failed : R.string.upload_failed);
+    }
+
     private void checkLocalSize(long size) throws UploadSizeException {
         if (size > AttachmentStorage.MAX_ATTACHMENT_BYTES) {
             String limit = android.text.format.Formatter.formatFileSize(this, AttachmentStorage.MAX_ATTACHMENT_BYTES);
@@ -537,12 +564,12 @@ public class UploadService extends ForegroundTransferService {
         if (!transfer.protectedUpload) transfer.guard.check();
     }
 
-    private void reportFailure(String messageId) {
+    private void reportFailure(String messageId, Exception exception) {
         ActiveUpload transfer = activeUpload;
         boolean encrypted = transfer != null && (transfer.protectedUpload || transfer.guard.isBlocked());
-        String error = getString(transfer != null && transfer.guard.isBlocked() && !transfer.protectedUpload
-                ? R.string.ng_upload_encrypted
-                : encrypted ? R.string.ng_upload_attachment_failed : R.string.upload_failed);
+        String error = transfer != null && transfer.guard.isBlocked() && !transfer.protectedUpload
+                ? getString(R.string.ng_upload_encrypted)
+                : describeUploadFailure(exception, encrypted);
         if (messageId != null && !Application.getInstance().isClosing()) {
             try (Realm realm = MessageDatabaseManager.getInstance().getNewBackgroundRealm()) {
                 realm.executeTransaction(transaction -> {
@@ -602,9 +629,9 @@ public class UploadService extends ForegroundTransferService {
         StringBuilder stringBuilder = new StringBuilder();
         int i = 0;
         for (String file : files) {
-            stringBuilder.append(file.substring(file.lastIndexOf("/")).substring(1));
+            stringBuilder.append(new File(file).getName());
             stringBuilder.append(":\n");
-            stringBuilder.append(errors.size() > i ? errors.get(i) : "no description");
+            stringBuilder.append(errors.get(i));
             stringBuilder.append("\n\n");
             i++;
         }
