@@ -37,6 +37,8 @@ public final class OmemoDevicesActivity extends ManagedActivity {
     private boolean modernPeerEmpty;
     private LinearLayout modernDevices;
     private LinearLayout legacyDevices;
+    private TextView protocolDescription;
+    private boolean openPqOnLoad;
     private LinearLayout pqDevices;
     private TabLayout protocolTabs;
     private boolean ownScreen;
@@ -115,6 +117,8 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         LinearLayout overview = card(content);
+        protocolDescription = text("", 14);
+        overview.addView(protocolDescription);
         overview.addView(text(getString(ownScreen ? R.string.omemo_my_devices_explanation : R.string.omemo_explanation), 14));
         status = text(getString(R.string.omemo_loading), 14);
         overview.addView(status);
@@ -132,6 +136,7 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         content.addView(pqDevices);
         protocolTabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override public void onTabSelected(TabLayout.Tab tab) {
+                openPqOnLoad = false;
                 showProtocol(tab.getPosition());
                 scroll.scrollTo(0, 0);
             }
@@ -139,14 +144,21 @@ public final class OmemoDevicesActivity extends ManagedActivity {
             @Override public void onTabUnselected(TabLayout.Tab tab) { }
             @Override public void onTabReselected(TabLayout.Tab tab) { }
         });
-        int initialTab = state != null && state.getInt("omemoProtocolTab") == LEGACY_TAB ? LEGACY_TAB : MODERN_TAB;
+        int savedTab = state == null ? MODERN_TAB : state.getInt("omemoProtocolTab", MODERN_TAB);
+        int initialTab = savedTab == LEGACY_TAB ? LEGACY_TAB : MODERN_TAB;
         protocolTabs.selectTab(protocolTabs.getTabAt(initialTab));
         showProtocol(initialTab);
+        openPqOnLoad = state == null ? getIntent().getBooleanExtra(SHOW_PQ, false) : savedTab == PQ_TAB;
         setContentView(root);
         refresh();
     }
 
     private void showProtocol(int tab) {
+        protocolDescription.setText(switch (tab) {
+            case PQ_TAB -> R.string.omemo_pq_description;
+            case LEGACY_TAB -> R.string.omemo_legacy_description;
+            default -> R.string.omemo_modern_description;
+        });
         modernDevices.setVisibility(tab == MODERN_TAB ? View.VISIBLE : View.GONE);
         legacyDevices.setVisibility(tab == LEGACY_TAB ? View.VISIBLE : View.GONE);
         pqDevices.setVisibility(tab == PQ_TAB ? View.VISIBLE : View.GONE);
@@ -155,7 +167,6 @@ public final class OmemoDevicesActivity extends ManagedActivity {
     private void setPqTabEnabled(boolean enabled) {
         var tab = protocolTabs.getTabAt(PQ_TAB);
         if (tab == null) return;
-        if (!enabled && tab.isSelected()) protocolTabs.selectTab(protocolTabs.getTabAt(MODERN_TAB));
         tab.view.setEnabled(enabled);
         tab.view.setAlpha(enabled ? 1f : 0.45f);
     }
@@ -165,7 +176,10 @@ public final class OmemoDevicesActivity extends ManagedActivity {
             var sessions = OmemoSessions.getInstance();
             var entries = ownScreen ? java.util.List.<OmemoSessions.MonoclesFingerprint>of()
                     : sessions.monoclesFingerprints(account, user);
-            if (!ownScreen && entries.isEmpty()) return;
+            if (!ownScreen && entries.isEmpty()) {
+                show(this::showPqUnavailable);
+                return;
+            }
             var local = sessions.localMonoclesFingerprint(account);
             show(() -> {
                 var own = card(pqDevices);
@@ -178,8 +192,7 @@ public final class OmemoDevicesActivity extends ManagedActivity {
                     own.addView(publish);
                     addShareButton(own, getString(R.string.ng_monocles_pq) + "\n"
                             + account.getFullJid().asBareJid() + "\n" + groupedFingerprint(local.fingerprint()));
-                    setPqTabEnabled(true);
-                    if (getIntent().getBooleanExtra(SHOW_PQ, false)) protocolTabs.selectTab(protocolTabs.getTabAt(PQ_TAB));
+                    showPqAvailable();
                     return;
                 }
                 sectionTitle(pqDevices, R.string.ng_monocles_contact_devices, entries.size());
@@ -188,13 +201,24 @@ public final class OmemoDevicesActivity extends ManagedActivity {
                     device.addView(text(Integer.toString(entry.device()), 18));
                     fingerprint(device, entry.fingerprint());
                 }
-                setPqTabEnabled(true);
+                showPqAvailable();
             });
         } catch (InterruptedException interrupted) {
             throw interrupted;
         } catch (Exception unavailable) {
-            // The profile is usable only with a verified Monocles PQ bundle.
+            show(this::showPqUnavailable);
         }
+    }
+
+    private void showPqAvailable() {
+        setPqTabEnabled(true);
+        if (openPqOnLoad) protocolTabs.selectTab(protocolTabs.getTabAt(PQ_TAB));
+    }
+
+    private void showPqUnavailable() {
+        openPqOnLoad = false;
+        setPqTabEnabled(false);
+        pqDevices.addView(text(getString(R.string.ng_monocles_unavailable), 14));
     }
 
     private void publishOwnPqDevice(AppCompatButton publish) {
@@ -270,7 +294,6 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         modernDevices.removeAllViews();
         legacyDevices.removeAllViews();
         pqDevices.removeAllViews();
-        setPqTabEnabled(false);
         worker.execute(()->{
             try {
                 String ownFingerprint = OmemoSessions.getInstance().localModernFingerprint(account);
@@ -292,6 +315,8 @@ public final class OmemoDevicesActivity extends ManagedActivity {
                 loadPqDevices();
                 OmemoSessions.Snapshot snapshot = OmemoSessions.getInstance().devices(account, user);
                 show(() -> render(snapshot));
+            } catch (OmemoSessions.LegacyDeviceLoadException e) {
+                show(() -> legacyDevices.addView(text(getString(legacyErrorMessage(e.status())), 14)));
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             } catch (Exception | LinkageError e) {
@@ -344,26 +369,47 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         }
     }
     private void render(OmemoSessions.Snapshot snapshot){
-        LinearLayout own=card(legacyDevices);own.addView(text(getString(R.string.omemo_legacy_current_device, snapshot.deviceId), 18));fingerprint(own,snapshot.fingerprint);
+        LinearLayout own = card(legacyDevices);
+        own.addView(text(getString(R.string.omemo_legacy_current_device, snapshot.deviceId()), 18));
+        fingerprint(own, snapshot.fingerprint());
         own.addView(text(getString(R.string.omemo_compare_own),14));
-        String contact = legacyContactUri(account.getFullJid().asBareJid().toString(), snapshot.deviceId, snapshot.fingerprint);
+        String contact = legacyContactUri(account.getFullJid().asBareJid().toString(), snapshot.deviceId(), snapshot.fingerprint());
         if (contact != null) addShareButton(own, contact);
-        var ownEntries = new java.util.ArrayList<OmemoSessions.Device>();
-        var peerEntries = new java.util.ArrayList<OmemoSessions.Device>();
-        for (var device : snapshot.devices) {
-            (account.getFullJid().asBareJid().equals(device.address.getJid()) ? ownEntries : peerEntries).add(device);
-        }
-        sectionTitle(legacyDevices, R.string.omemo_legacy_own_devices, ownEntries.size());
-        showDeviceSummary(legacyDevices, ownEntries);
-        renderDevices(legacyDevices, ownEntries);
-        if (ownEntries.isEmpty()) legacyDevices.addView(text(getString(R.string.omemo_no_own_devices), 14));
+        renderLegacyList(snapshot.own(), R.string.omemo_legacy_own_devices, R.string.omemo_no_own_devices);
         if (!ownScreen) {
-            sectionTitle(legacyDevices, R.string.omemo_legacy_contact_devices, peerEntries.size());
-            showDeviceSummary(legacyDevices, peerEntries);
-            renderDevices(legacyDevices, peerEntries);
-            if (modernPeerEmpty && !peerEntries.isEmpty()) showLegacySuggestion();
-            if (peerEntries.isEmpty()) legacyDevices.addView(text(getString(R.string.omemo_no_devices), 14));
+            renderLegacyList(snapshot.peer(), R.string.omemo_legacy_contact_devices, R.string.omemo_no_devices);
+            if (modernPeerEmpty && !snapshot.peer().devices().isEmpty()) showLegacySuggestion();
         }
+    }
+
+    private void renderLegacyList(OmemoSessions.LegacyDeviceCheck check, int heading, int empty) {
+        var error = check.error();
+        sectionTitle(legacyDevices, heading,
+                error == null ? check.devices().size() + check.unavailable().size() : -1);
+        if (error != null) {
+            legacyDevices.addView(text(getString(legacyErrorMessage(error)), 14));
+            return;
+        }
+        showDeviceSummary(legacyDevices, check.devices());
+        renderDevices(legacyDevices, check.devices());
+        for (int id : check.unavailable()) {
+            LinearLayout unavailable = card(legacyDevices);
+            unavailable.addView(text(getString(R.string.omemo_device_id, id), 18));
+            unavailable.addView(text(getString(R.string.omemo_bundle_unavailable), 14));
+        }
+        if (check.devices().isEmpty() && check.unavailable().isEmpty()) {
+            legacyDevices.addView(text(getString(empty), 14));
+        }
+    }
+
+    private static int legacyErrorMessage(OmemoSessions.LegacyListStatus status) {
+        return switch (status) {
+            case ACCESS_DENIED -> R.string.omemo_legacy_access_denied;
+            case OFFLINE -> R.string.omemo_legacy_offline;
+            case TIMEOUT -> R.string.omemo_legacy_timeout;
+            case REQUEST_FAILED -> R.string.omemo_legacy_refresh_error;
+            case INITIALIZATION_FAILED -> R.string.omemo_legacy_initialization_error;
+        };
     }
     private void showDeviceSummary(LinearLayout parent, java.util.List<OmemoSessions.Device> entries) {
         if (entries.isEmpty()) return;

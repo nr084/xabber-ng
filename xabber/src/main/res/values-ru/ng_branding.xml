@@ -197,7 +197,7 @@
     <string name="ng_attach_voice">Голос</string>
     <string name="ng_error_xmpp_stream">Не удалось открыть соединение XMPP. Проверьте адрес сервера, порт и режим TLS.</string>
     <string name="ng_account_encryption_policy">Шифрование личных чатов</string>
-    <string name="ng_chat_omemo_policy">Требовать шифрование в этом чате</string>
+    <string name="ng_chat_omemo_policy">Требования шифрования в этом чате</string>
     <string name="ng_require_omemo">Требовать OMEMO</string>
     <string name="ng_require_omemo2">Требовать OMEMO 2</string>
     <string name="ng_account_encryption_changed">Сообщение нельзя отправить с выбранной политикой шифрования аккаунта. Проверьте настройки шифрования чата.</string>

@@ -13,9 +13,12 @@ import com.xabber.android.data.security.StorageSecurityException;
 import com.xabber.xmpp.security.MessageTrust;
 import org.jivesoftware.smack.AbstractConnectionListener;
 import org.jivesoftware.smack.XMPPConnection;
+import org.jivesoftware.smack.SmackException;
+import org.jivesoftware.smack.XMPPException;
 import org.jivesoftware.smack.packet.Message;
 import org.jivesoftware.smack.packet.StandardExtensionElement;
 import org.jivesoftware.smack.packet.Stanza;
+import org.jivesoftware.smack.packet.StanzaError;
 import org.jivesoftware.smackx.carbons.packet.CarbonExtension;
 import org.jivesoftware.smackx.delay.packet.DelayInformation;
 import org.jivesoftware.smackx.eme.element.ExplicitMessageEncryptionElement;
@@ -672,25 +675,75 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
     }
 
     public Snapshot devices(AccountJid account, UserJid user) throws Exception {
-        Session session = session(account); session.initialize();
-        List<Device> devices = new ArrayList<>();
+        Session session;
+        try {
+            session = session(account);
+        } catch (IOException offline) {
+            throw new LegacyDeviceLoadException(LegacyListStatus.OFFLINE, offline);
+        }
+        try {
+            session.initialize();
+        } catch (InterruptedException interrupted) {
+            throw interrupted;
+        } catch (Exception failure) {
+            LegacyListStatus status = legacyListStatus(failure);
+            throw new LegacyDeviceLoadException(
+                    status == null || status == LegacyListStatus.REQUEST_FAILED
+                            ? LegacyListStatus.INITIALIZATION_FAILED : status, failure);
+        }
         synchronized (session.manager) {
             BareJid peer = user.getJid().asBareJid();
-            session.manager.requestDeviceListUpdateFor(peer);
-            session.manager.requestDeviceListUpdateFor(session.manager.getOwnJid());
-            addDevices(session,peer,devices);
-            if (!peer.equals(session.manager.getOwnJid())) addDevices(session,session.manager.getOwnJid(),devices);
-            return new Snapshot(session.manager.getDeviceId(),session.manager.getOwnFingerprint().toString(),devices);
+            BareJid own = session.manager.getOwnJid();
+            LegacyDeviceCheck ownCheck = checkLegacyDevices(session, own);
+            LegacyDeviceCheck peerCheck = own.equals(peer) ? ownCheck : checkLegacyDevices(session, peer);
+            return new Snapshot(session.manager.getDeviceId(), session.manager.getOwnFingerprint().toString(),
+                    ownCheck, peerCheck);
         }
+    }
+
+    private static LegacyDeviceCheck checkLegacyDevices(Session session, BareJid jid) throws InterruptedException {
+        List<Device> devices = new ArrayList<>();
+        List<Integer> unavailable = new ArrayList<>();
+        try {
+            session.manager.requestDeviceListUpdateFor(jid);
+            addDevices(session, jid, devices, unavailable);
+            return new LegacyDeviceCheck(devices, unavailable, null);
+        } catch (InterruptedException interrupted) {
+            throw interrupted;
+        } catch (Exception failure) {
+            return new LegacyDeviceCheck(List.of(), List.of(), legacyListStatus(failure));
+        }
+    }
+
+    static LegacyListStatus legacyListStatus(Exception failure) {
+        if (failure instanceof XMPPException.XMPPErrorException xmpp) {
+            return switch (xmpp.getStanzaError().getCondition()) {
+                case item_not_found -> null;
+                case forbidden, not_authorized, subscription_required -> LegacyListStatus.ACCESS_DENIED;
+                default -> LegacyListStatus.REQUEST_FAILED;
+            };
+        }
+        if (failure instanceof SmackException.NotConnectedException) return LegacyListStatus.OFFLINE;
+        if (failure instanceof SmackException.NoResponseException) return LegacyListStatus.TIMEOUT;
+        return LegacyListStatus.REQUEST_FAILED;
     }
     private static OmemoFingerprint cachedFingerprint(Session session,OmemoDevice device) throws Exception {
         try { return INSTANCE.store().getFingerprint(session.manager.getOwnDevice(),device); }
         catch (org.jivesoftware.smackx.omemo.exceptions.NoIdentityKeyException missing) { return null; }
     }
-    private static void addDevices(Session session, BareJid jid, List<Device> target) throws Exception {
+    private static void addDevices(Session session, BareJid jid, List<Device> target,
+                                   List<Integer> unavailable) throws Exception {
         for (OmemoDevice device : session.manager.getDevicesOf(jid)) {
             if (device.equals(session.manager.getOwnDevice())) continue;
-            OmemoFingerprint published=OmemoIdentityResolver.fetch(session.connection,device);
+            OmemoFingerprint published;
+            try {
+                published = OmemoIdentityResolver.fetch(session.connection, device);
+            } catch (InterruptedException interrupted) {
+                throw interrupted;
+            } catch (Exception failure) {
+                unavailable.add(device.getDeviceId());
+                continue;
+            }
             OmemoFingerprint stored=cachedFingerprint(session,device);
             boolean changed=stored!=null&&!stored.equals(published);
             if(changed) {
@@ -729,10 +782,24 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
             session.trust.setTrust(device.address,device.fingerprint,TrustState.trusted);
         }
     }
-    public static final class Snapshot {
-        public final int deviceId; public final String fingerprint; public final List<Device> devices;
-        Snapshot(int deviceId,String fingerprint,List<Device> devices) { this.deviceId=deviceId; this.fingerprint=fingerprint; this.devices=Collections.unmodifiableList(devices); }
+    public enum LegacyListStatus { ACCESS_DENIED, OFFLINE, TIMEOUT, REQUEST_FAILED, INITIALIZATION_FAILED }
+
+    public static final class LegacyDeviceLoadException extends IOException {
+        private final LegacyListStatus status;
+
+        LegacyDeviceLoadException(LegacyListStatus status, Exception cause) {
+            super(cause);
+            this.status = status;
+        }
+
+        public LegacyListStatus status() {
+            return status;
+        }
     }
+
+    public record LegacyDeviceCheck(List<Device> devices, List<Integer> unavailable, LegacyListStatus error) { }
+
+    public record Snapshot(int deviceId, String fingerprint, LegacyDeviceCheck own, LegacyDeviceCheck peer) { }
     public static final class Device {
         public final OmemoDevice address; public final OmemoFingerprint fingerprint; public final TrustState trust; public final boolean changed;
         private final byte[] modernKey;

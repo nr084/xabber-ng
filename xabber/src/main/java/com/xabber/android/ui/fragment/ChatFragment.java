@@ -407,6 +407,12 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     private void openAttachmentPicker() {
+        var sessions = OmemoSessions.getInstance();
+        var protocol = sessions.outgoingProtocol(account, user);
+        if (protocol == SettingsManager.RequiredChatEncryption.monocles_pq) {
+            showPqAttachmentUnavailable();
+            return;
+        }
         if (pendingReplyId != null && !allowsPlainReactions()) {
             Toast.makeText(requireContext(), R.string.ng_reply_encrypted, Toast.LENGTH_LONG).show();
             return;
@@ -419,11 +425,15 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         UserJid peer = user;
         attachButton.setEnabled(false);
         Application.getInstance().runInBackgroundUserRequest(() -> {
-            int error = OmemoSessions.getInstance().attachmentReadinessError(owner, peer);
+            int error = sessions.attachmentReadinessError(owner, peer);
             Application.getInstance().runOnUiThread(() -> {
                 if (!isAdded() || getView() == null) return;
                 attachButton.setEnabled(true);
                 if (!isResumed() || !owner.equals(account) || !peer.equals(user)) return;
+                if (sessions.outgoingProtocol(owner, peer) == SettingsManager.RequiredChatEncryption.monocles_pq) {
+                    showPqAttachmentUnavailable();
+                    return;
+                }
                 if (error == 0) {
                     modernComposerProtocol = true;
                     updateComposerSecurity();
@@ -438,6 +448,13 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 }
             });
         });
+    }
+
+    private void showPqAttachmentUnavailable() {
+        new AlertDialog.Builder(requireContext())
+                .setMessage(R.string.ng_monocles_attachments_unavailable)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
     private boolean onSendButtonTouch(android.view.MotionEvent event) {
@@ -1011,8 +1028,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 OmemoSessions.ChatRequirement.MONOCLES_PQ, OmemoSessions.ChatRequirement.OMEMO_2,
                 OmemoSessions.ChatRequirement.OMEMO,
                 OmemoSessions.ChatRequirement.OFF};
-        CharSequence[] labels = {getText(R.string.ng_monocles_pq), getText(R.string.ng_require_omemo2),
-                getText(R.string.ng_require_omemo),
+        CharSequence[] labels = {getText(R.string.ng_monocles_pq), getText(R.string.ng_composer_modern),
+                getText(R.string.ng_composer_legacy),
                 getText(R.string.omemo_disable)};
         int selected = java.util.Arrays.asList(options).indexOf(
                 current == OmemoSessions.ChatRequirement.DEFAULT ? OmemoSessions.ChatRequirement.OFF : current);

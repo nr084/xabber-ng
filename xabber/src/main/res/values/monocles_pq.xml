@@ -1,4 +1,5 @@
 <resources>
+    <string name="ng_monocles_attachments_unavailable">OMEMO2-PQ currently protects text messages only. To send an encrypted file, choose OMEMO 2 if your account settings and contact support it.</string>
     <color name="ng_security_pq">#008137</color>
     <color name="ng_security_pq_dark">#55F66B</color>
     <color name="ng_security_omemo2">#0064D8</color>
@@ -9,7 +10,7 @@
     <string name="ng_monocles_verify">Compare these device fingerprints with your contact over a trusted channel. Confirm only if every fingerprint matches.</string>
     <string name="ng_monocles_enable">Confirm and enable</string>
     <string name="ng_monocles_unavailable">OMEMO2-PQ is unavailable or the device verification could not be completed.</string>
-    <string name="ng_monocles_own">This device (%1$d)</string>
+    <string name="ng_monocles_own">OMEMO2-PQ · This device · %1$d</string>
     <string name="ng_monocles_contact_devices">Contact devices</string>
     <string name="ng_monocles_copy_own">Copy my fingerprint</string>
     <string name="ng_monocles_publish_detail">This contact has not published compatible devices. You can publish this device’s public OMEMO2-PQ keys so the contact can find it. This does not change chat encryption.</string>

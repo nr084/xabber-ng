@@ -290,15 +290,15 @@ public class NotificationManager implements OnInitializedListener, OnAccountChan
     }
 
     private void updatePersistentNotification() {
-        if (XabberService.getInstance() == null) return;
+        var service = XabberService.getInstance();
+        if (service != null) service.changeForeground();
+    }
+
+    public Notification getPersistentNotification() {
         if (!persistentNotificationLanguageTags.equals(
                 application.getResources().getConfiguration().getLocales().toLanguageTags())) {
             initPersistentNotification();
         }
-
-        // we do not want to show persistent notification if there are no enabled accounts
-        XabberService.getInstance().changeForeground();
-        if (!XabberService.getInstance().needForeground()) return;
 
         Collection<AccountItem> accounts = AccountManager.getInstance().getAllAccountItems();
         int waiting = 0;
@@ -307,6 +307,10 @@ public class NotificationManager implements OnInitializedListener, OnAccountChan
 
         for (AccountItem account : accounts) {
             if (!account.isEnabled()) continue;
+            if (account.getConnection().isConnected() && account.getConnection().isAuthenticated()) {
+                connected++;
+                continue;
+            }
             ConnectionState state = account.getState();
 
             switch (state) {
@@ -348,7 +352,7 @@ public class NotificationManager implements OnInitializedListener, OnAccountChan
         persistentNotificationBuilder.setContentIntent(PendingIntent.getActivity(application, 0, persistentIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
 
-        notify(PERSISTENT_NOTIFICATION_ID, persistentNotificationBuilder.build());
+        return persistentNotificationBuilder.build();
     }
 
     private String getConnectionState(int waiting, int connecting, int connected, int accountCount) {
@@ -468,10 +472,6 @@ public class NotificationManager implements OnInitializedListener, OnAccountChan
         handler.removeCallbacks(this);
         //updateMessageNotification(null);
         updatePersistentNotification();
-    }
-
-    public Notification getPersistentNotification() {
-        return persistentNotificationBuilder.build();
     }
 
     @Override

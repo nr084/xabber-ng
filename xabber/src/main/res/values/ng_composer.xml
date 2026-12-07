@@ -42,7 +42,7 @@
     <string name="ng_edit_save">Save edit</string>
     <string name="ng_emoji_keyboard">Keyboard</string>
     <string name="omemo_policy_on">Require OMEMO · On</string>
-    <string name="ng_chat_omemo_policy">Require encryption in this chat</string>
+    <string name="ng_chat_omemo_policy">Encryption requirements for this chat</string>
     <string name="ng_require_omemo">Require OMEMO</string>
     <string name="ng_require_omemo2">Require OMEMO 2</string>
     <string name="omemo_policy_off">Require OMEMO · Off</string>

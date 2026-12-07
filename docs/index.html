@@ -21,8 +21,8 @@
       <h1 id="ru-title">Xabber вернулся<span>.</span></h1>
       <p>Личные чаты и комнаты на выбранном вами XMPP-сервере. Свободный клиент с открытым исходным кодом.</p>
       <div class="actions">
-        <a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.8.0/xabber-ng-0.8.0-apk.apk">Скачать APK 0.8.0</a>
-        <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.0">Все варианты APK</a>
+        <a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.8.1/xabber-ng-0.8.1-apk.apk">Скачать APK 0.8.1</a>
+        <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.1">Все варианты APK</a>
         <a href="#ru-comparison">Сравнение с классическим Xabber</a>
       </div>
       <small>Android 8.0 и новее</small>
@@ -104,15 +104,17 @@
         <p class="requirements">Для сервера с ручными настройками подключения можно выбрать STARTTLS или прямой TLS. Используйте режим и порт, указанные провайдером.</p>
       </article>
     </div>
-    <p class="comparison-links"><a href="https://github.com/nr084/xabber-ng/blob/main/docs/PROTOCOL.md">Матрица XMPP</a> <a href="https://github.com/nr084/xabber-ng/blob/main/docs/QA_REPORT.md">Проверенные клиенты и ограничения</a> <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.0">Примечания к выпуску</a></p>
+    <p class="comparison-links"><a href="https://github.com/nr084/xabber-ng/blob/main/docs/PROTOCOL.md">Матрица XMPP</a> <a href="https://github.com/nr084/xabber-ng/blob/main/docs/QA_REPORT.md">Проверенные клиенты и ограничения</a> <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.1">Примечания к выпуску</a></p>
   </div>
   <div class="section">
-    <h2>✨ Что появилось в 0.7.8</h2>
+    <h2>✨ Что нового в 0.8.1</h2>
+    <p>🔐 Три вкладки настроек OMEMO объясняют режимы шифрования и сохраняют выбор после обновления. Если список раннего OMEMO недоступен, приложение уточняет причину. Шторка Android показывает текущее состояние подключения.</p>
+    <h3>Что появилось в 0.7.8</h3>
     <p>🔐 В карточке аккаунта один список «Шифрование личных чатов». Можно сохранить настройки отдельных бесед или потребовать OMEMO 2, OMEMO либо OTR для всего аккаунта.</p>
     <p>👥 Лёгкий оттенок строки показывает, к какому аккаунту относится контакт. При выборе отдельного аккаунта контакты в группах больше не повторяются среди недавних чатов, а форма добавления подставляет этот аккаунт.</p>
     <p>📎 Ошибка отправки объясняет, что произошло с вложением, и предлагает повторить отправку. В конференциях автоматический возврат больше не выглядит в истории как ручной вход.</p>
     <div class="gallery">
-      <figure><a href="assets/account-encryption-0.8.0-ru.png"><img src="assets/account-encryption-0.8.0-ru.png" loading="lazy" alt="Режимы шифрования учётной записи"></a><figcaption>Шифрование учётной записи</figcaption></figure>
+      <figure><a href="assets/account-encryption-0.8.1-ru.png"><img src="assets/account-encryption-0.8.1-ru.png" loading="lazy" alt="Режимы шифрования учётной записи"></a><figcaption>Шифрование учётной записи</figcaption></figure>
     </div>
     <div class="gallery call-gallery">
       <figure><a href="assets/call-0.7.2-audio-ru.png"><img src="assets/call-0.7.2-audio-ru.png" loading="lazy" width="1080" height="2400" alt="Активный аудиозвонок с выбором устройства звука, громкой связью и красной кнопкой завершения"></a><figcaption>Аудиозвонок</figcaption></figure>
@@ -135,7 +137,7 @@
         </dl>
         <p>В разделе «Оповещения → Звонки» можно оставить системную мелодию или выбрать другую для каждого вида входящего звонка. Например, мелодия видеозвонка может отличаться от мелодии аудиозвонка.</p>
         <h3>🔐 OMEMO2-PQ · Постквантовое шифрование</h3>
-        <p><strong>OMEMO2-PQ</strong> добавляет постквантовую защиту личных текстовых сообщений между совместимыми устройствами. Такой режим помогает защитить переписку, даже если зашифрованные сообщения сохранят сейчас и попытаются расшифровать на квантовом компьютере в будущем. Нажмите на замок в чате, выберите «Проверить поддержку OMEMO2-PQ» и сверьте отпечатки с собеседником по доверенному каналу. После подтверждения в чате появится ярко-зелёный замок OMEMO2-PQ. Синий замок обозначает стандартный OMEMO 2. Свой отпечаток и публикация открытых ключей доступны в карточке аккаунта через «Шифрование сообщений → OMEMO2-PQ» и в первой вкладке «Моих устройств OMEMO». PQ означает Post-Quantum. ML-KEM-1024 участвует в согласовании ключа, а ML-DSA-87 вместе с классической подписью подтверждает подлинность ключей устройства. Двусторонний обмен текстом с Monocles Chat 2.3.1 проверен на подписанном APK 0.8.0.</p>
+        <p><strong>OMEMO2-PQ</strong> добавляет постквантовую защиту личных текстовых сообщений между совместимыми устройствами. Такой режим помогает защитить переписку, даже если зашифрованные сообщения сохранят сейчас и попытаются расшифровать на квантовом компьютере в будущем. Нажмите на замок в чате, выберите «Проверить поддержку OMEMO2-PQ» и сверьте отпечатки с собеседником по доверенному каналу. После подтверждения в чате появится ярко-зелёный замок OMEMO2-PQ. Синий замок обозначает стандартный OMEMO 2. Свой отпечаток и публикация открытых ключей доступны в карточке аккаунта через «Шифрование сообщений → Настройки OMEMO» на вкладке OMEMO2-PQ. PQ означает Post-Quantum. ML-KEM-1024 участвует в согласовании ключа, а ML-DSA-87 вместе с классической подписью подтверждает подлинность ключей устройства. Двусторонний обмен текстом с Monocles Chat 2.3.1 проверен на подписанном APK 0.8.0.</p>
         <p>Общий список показывает контакты и конференции по группам или единой лентой. «Все чаты» открывает переписку отдельно. В личном чате можно выбрать обязательный OMEMO или OMEMO 2. В «Настройках OMEMO» видно, какие отпечатки уже проверены и у каких устройств не удалось проверить ключи. Если у собеседника есть только ранний OMEMO, приложение предложит выбрать его для этого чата.</p>
       </div>
       <figure><a href="assets/video-call-quality-0.8.0-ru.png"><img src="assets/video-call-quality-0.8.0-ru.png" loading="lazy" width="1080" height="2400" alt="Видеозвонок с зелёной оценкой связи и кнопкой качества видео"></a></figure>
@@ -169,8 +171,8 @@
       <h1 id="en-title">Xabber is back<span>.</span></h1>
       <p>Direct messages and rooms on the XMPP server you choose. Free and open source.</p>
       <div class="actions">
-        <a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.8.0/xabber-ng-0.8.0-apk.apk">Download APK 0.8.0</a>
-        <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.0">All APK variants</a>
+        <a class="download" href="https://github.com/nr084/xabber-ng/releases/download/v0.8.1/xabber-ng-0.8.1-apk.apk">Download APK 0.8.1</a>
+        <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.1">All APK variants</a>
         <a href="#en-comparison">Compare with classic Xabber</a>
       </div>
       <small>Android 8.0 or later</small>
@@ -252,15 +254,17 @@
         <p class="requirements">When configuring a server manually, you can select STARTTLS or Direct TLS. Use the mode and port specified by your provider.</p>
       </article>
     </div>
-    <p class="comparison-links"><a href="https://github.com/nr084/xabber-ng/blob/main/docs/PROTOCOL.md">XMPP capability matrix</a> <a href="https://github.com/nr084/xabber-ng/blob/main/docs/QA_REPORT.md">Tested clients and limitations</a> <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.0">Release notes</a></p>
+    <p class="comparison-links"><a href="https://github.com/nr084/xabber-ng/blob/main/docs/PROTOCOL.md">XMPP capability matrix</a> <a href="https://github.com/nr084/xabber-ng/blob/main/docs/QA_REPORT.md">Tested clients and limitations</a> <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.1">Release notes</a></p>
   </div>
   <div class="section">
-    <h2>✨ Introduced in 0.7.8</h2>
+    <h2>✨ New in 0.8.1</h2>
+    <p>🔐 OMEMO settings explain all three modes and keep your tab open when refreshing. The app gives more specific messages for legacy OMEMO device lists. The Android notification shows the current connection status.</p>
+    <h3>Introduced in 0.7.8</h3>
     <p>🔐 An account’s Private chat encryption menu lets you keep per-chat settings or require OMEMO 2, OMEMO, or OTR across the account.</p>
     <p>👥 A subtle row tint shows which account a contact belongs to. In the single-account view, contacts already in groups no longer appear again in recent chats, and the add-contact form preselects that account.</p>
     <p>📎 The upload error explains what went wrong and offers a retry. Automatic room re-entry no longer appears in the chat history as a manual join.</p>
     <div class="gallery">
-      <figure><a href="assets/account-encryption-0.8.0-en.png"><img src="assets/account-encryption-0.8.0-en.png" loading="lazy" alt="Account encryption options"></a><figcaption>Account encryption</figcaption></figure>
+      <figure><a href="assets/account-encryption-0.8.1-en.png"><img src="assets/account-encryption-0.8.1-en.png" loading="lazy" alt="Account encryption options"></a><figcaption>Account encryption</figcaption></figure>
     </div>
     <div class="gallery call-gallery">
       <figure><a href="assets/call-0.7.2-audio-en.png"><img src="assets/call-0.7.2-audio-en.png" loading="lazy" width="1080" height="2400" alt="Active audio call with audio device selection, speakerphone, and a red hang-up button"></a><figcaption>Audio call</figcaption></figure>
@@ -281,7 +285,7 @@
         </dl>
         <p>Under Notifications → Calls, keep the system ringtone or pick a different one for each type of incoming call. For example, video calls can ring differently from audio calls.</p>
         <h3>🔐 OMEMO2-PQ · Post-quantum encryption</h3>
-        <p><strong>OMEMO2-PQ</strong> adds post-quantum protection to direct text chats between compatible devices. It helps protect messages that could be recorded today and targeted by a future quantum computer. Tap the lock in a chat, choose “Check OMEMO2-PQ support”, and compare fingerprints with your contact over a trusted channel. Once confirmed, the chat shows a bright green OMEMO2-PQ lock. The blue lock indicates standard OMEMO 2. To view your fingerprint or publish your public keys, open Message encryption → OMEMO2-PQ in the account card or the first tab in My OMEMO devices. PQ stands for Post-Quantum. ML-KEM-1024 helps establish the shared key, while ML-DSA-87 works alongside a classical signature to authenticate device keys. Two-way text messaging with Monocles Chat 2.3.1 passed on the signed 0.8.0 APK.</p>
+        <p><strong>OMEMO2-PQ</strong> adds post-quantum protection to direct text chats between compatible devices. It helps protect messages that could be recorded today and targeted by a future quantum computer. Tap the lock in a chat, choose “Check OMEMO2-PQ support”, and compare fingerprints with your contact over a trusted channel. Once confirmed, the chat shows a bright green OMEMO2-PQ lock. The blue lock indicates standard OMEMO 2. To view your fingerprint or publish your public keys, open Message encryption → OMEMO settings in the account card and choose the OMEMO2-PQ tab. PQ stands for Post-Quantum. ML-KEM-1024 helps establish the shared key, while ML-DSA-87 works alongside a classical signature to authenticate device keys. Two-way text messaging with Monocles Chat 2.3.1 passed on the signed 0.8.0 APK.</p>
         <p>The combined list shows contacts and rooms in groups or in one flat list. All chats opens message history separately. A direct chat can require OMEMO or OMEMO 2. OMEMO settings show which fingerprints are verified and which devices have keys that could not be checked. If the contact only supports legacy OMEMO, the app offers to select it for that chat.</p>
       </div>
       <figure><a href="assets/video-call-quality-0.8.0-en.png"><img src="assets/video-call-quality-0.8.0-en.png" loading="lazy" width="1080" height="2400" alt="Video call with a green connection indicator and video quality control"></a></figure>

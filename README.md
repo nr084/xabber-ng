@@ -3,8 +3,8 @@
 <h1 align="center">Xabber NG</h1>
 <p align="center">Свободный XMPP-клиент для Android. Xabber вернулся.</p>
 <p align="center">
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.0/xabber-ng-0.8.0-apk.apk"><strong>Скачать APK 0.8.0</strong></a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.0">Все варианты APK</a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.1/xabber-ng-0.8.1-apk.apk"><strong>Скачать APK 0.8.1</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.1">Все варианты APK</a> ·
   <a href="https://nr084.github.io/xabber-ng/">Сайт и скриншоты</a> ·
   <a href="README.en.md">English</a>
 </p>
@@ -35,10 +35,14 @@ Xabber NG продолжает классический Android-клиент Red
 <a href="docs/assets/contacts-0.7.4-ru.png"><img width="176" src="docs/assets/contacts-0.7.4-ru.png" alt="Контакты"></a>
 <a href="docs/assets/call-0.7.2-audio-ru.png"><img width="176" src="docs/assets/call-0.7.2-audio-ru.png" alt="Аудиовызов"></a>
 <a href="docs/assets/video-call-quality-0.8.0-ru.png"><img width="176" src="docs/assets/video-call-quality-0.8.0-ru.png" alt="Видеовызов"></a>
-<a href="docs/assets/account-encryption-0.8.0-ru.png"><img width="176" src="docs/assets/account-encryption-0.8.0-ru.png" alt="Шифрование учётной записи"></a>
+<a href="docs/assets/account-encryption-0.8.1-ru.png"><img width="176" src="docs/assets/account-encryption-0.8.1-ru.png" alt="Шифрование учётной записи"></a>
 </p>
 
-## Что нового в 0.8.0
+## Что нового в 0.8.1
+
+В настройках OMEMO теперь есть пояснение для каждого режима, а при обновлении сохраняется выбранная вкладка. Приложение отдельно показывает ошибки списков раннего OMEMO и обновляет статус подключения в шторке Android. [Описание выпуска 0.8.1](docs/RELEASE_0.8.1.md).
+
+## Что появилось в 0.8.0
 
 В 0.8.0 появились оценка связи во время звонка, выбор качества исходящего видео, отдельные мелодии для входящих аудио- и видеозвонков, общий список контактов без повторов и выбор версии OMEMO для отдельного чата. [Описание выпуска 0.8.0](docs/RELEASE_0.8.0.md).
 

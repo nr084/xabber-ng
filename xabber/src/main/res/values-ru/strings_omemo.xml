@@ -2,7 +2,7 @@
 <resources>
     <string name="omemo_title">Устройства OMEMO</string>
     <string name="omemo_close">Закрыть</string>
-    <string name="omemo_explanation">OMEMO и OMEMO 2 защищают текст личной переписки сквозным шифрованием. Перед подтверждением сверьте отпечаток каждого активного устройства с собеседником по другому доверенному каналу связи.</string>
+    <string name="omemo_explanation">Перед подтверждением сверьте отпечатки устройств по доверенному каналу связи.</string>
     <string name="omemo_required">Требовать OMEMO в этом чате</string>
     <string name="omemo_loading">Проверяем устройства…</string>
     <string name="omemo_refresh">Обновить список устройств</string>
@@ -33,6 +33,7 @@
     <string name="omemo_modern_contact_devices">OMEMO 2 · Устройства собеседника</string>
     <string name="omemo_no_own_devices">У этой учётной записи нет других устройств в списке.</string>
     <string name="omemo_legacy_refresh_error">Не удалось загрузить устройства ранней версии OMEMO.</string>
+    <string name="omemo_legacy_initialization_error">Не удалось подготовить ключи раннего OMEMO для этой учётной записи. Переподключите её и попробуйте снова.</string>
     <string name="omemo_send_no_target">Нет другого устройства OMEMO, которое может получить сообщение.</string>
     <string name="omemo_send_race">Во время шифрования изменился ключ устройства. Сверьте новый отпечаток и повторите отправку.</string>
     <string name="omemo_send_interrupt">Шифрование прервано. Повторите отправку сообщения.</string>
@@ -41,9 +42,9 @@
     <string name="omemo_own_unverified_prefix">[OMEMO: ваше другое устройство не проверено]</string>
     <string name="omemo_send_verify_devices">Отправка приостановлена. Проверьте отпечатки устройств OMEMO с этими номерами: %1$s.</string>
     <string name="omemo_share_contact">Поделиться моим контактом с отпечатком</string>
-    <string name="omemo_my_devices">Мои устройства OMEMO</string>
+    <string name="omemo_my_devices">Настройки OMEMO</string>
     <string name="omemo_my_devices_summary">Отпечатки, доверие и исключение старых устройств</string>
-    <string name="omemo_my_devices_explanation">У одного телефона может быть два идентификатора — для OMEMO 2 и раннего OMEMO. Это списки опубликованных ключей. Записи старых установок могут оставаться после выхода из аккаунта.</string>
+    <string name="omemo_my_devices_explanation">У одного телефона в одной учётной записи может быть до трёх идентификаторов и отпечатков: по одному для OMEMO2-PQ, OMEMO 2 и OMEMO. Записи старых установок могут оставаться после выхода из аккаунта.</string>
     <string name="omemo_modern_current_device">OMEMO 2 · Это устройство · %1$d</string>
     <string name="omemo_legacy_own_devices">OMEMO · Мои другие устройства</string>
     <string name="omemo_legacy_contact_devices">OMEMO · Устройства собеседника</string>
@@ -60,4 +61,10 @@
     <string name="omemo_choose_legacy">Использовать OMEMO в этом чате</string>
     <string name="omemo_choose_legacy_confirm">Для этого чата будет требоваться ранний OMEMO. Сверьте отпечатки устройств на вкладке OMEMO.</string>
     <string name="omemo_bundle_unavailable">Не удалось проверить опубликованные ключи этого устройства. Обновите список, чтобы повторить проверку.</string>
+    <string name="omemo_pq_description">OMEMO2-PQ защищает текст личных сообщений с помощью постквантового шифрования. Для обмена этот режим должен поддерживаться у обоих собеседников.</string>
+    <string name="omemo_modern_description">OMEMO 2 использует сквозное шифрование для текста личных сообщений. Этот режим также защищает поддерживаемые вложения.</string>
+    <string name="omemo_legacy_description">Ранний OMEMO защищает текст личных сообщений сквозным шифрованием. Используйте его, если собеседник поддерживает только раннюю версию OMEMO.</string>
+    <string name="omemo_legacy_access_denied">Сервер отказал в доступе к списку устройств раннего OMEMO. Для списка собеседника может потребоваться взаимная подписка на присутствие.</string>
+    <string name="omemo_legacy_offline">Подключите учётную запись, чтобы загрузить список устройств раннего OMEMO.</string>
+    <string name="omemo_legacy_timeout">Сервер не ответил на запрос списка устройств раннего OMEMO. Попробуйте обновить список.</string>
 </resources>

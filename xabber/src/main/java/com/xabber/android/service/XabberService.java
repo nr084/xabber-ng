@@ -77,6 +77,7 @@ public class XabberService extends Service {
             stopSelf(startId);
             return START_NOT_STICKY;
         }
+        changeForeground();
         return START_STICKY;
     }
 

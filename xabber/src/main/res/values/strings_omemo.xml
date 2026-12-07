@@ -2,7 +2,7 @@
 <resources>
     <string name="omemo_title">OMEMO devices</string>
     <string name="omemo_close">Close</string>
-    <string name="omemo_explanation">Protect one-to-one text messages with OMEMO or OMEMO 2. Compare each active device fingerprint with your contact over another trusted channel before verifying it.</string>
+    <string name="omemo_explanation">Compare device fingerprints over a trusted channel before verifying them.</string>
     <string name="omemo_required">Require OMEMO in this chat</string>
     <string name="omemo_loading">Checking devices…</string>
     <string name="omemo_refresh">Refresh device list</string>
@@ -33,6 +33,7 @@
     <string name="omemo_modern_contact_devices">OMEMO 2 · Contact devices</string>
     <string name="omemo_no_own_devices">No other devices found for this account.</string>
     <string name="omemo_legacy_refresh_error">Could not load legacy OMEMO devices.</string>
+    <string name="omemo_legacy_initialization_error">Could not prepare this account’s legacy OMEMO keys. Reconnect the account and try again.</string>
     <string name="omemo_send_no_target">No other OMEMO device can receive this message.</string>
     <string name="omemo_send_race">A device identity changed during encryption. Verify its current fingerprint; the message was not sent.</string>
     <string name="omemo_send_interrupt">OMEMO operation interrupted. Message was not sent.</string>
@@ -41,9 +42,9 @@
     <string name="omemo_own_unverified_prefix">[OMEMO: your other device is unverified]</string>
     <string name="omemo_send_verify_devices">Sending paused. Check the fingerprints of OMEMO devices with these IDs: %1$s.</string>
     <string name="omemo_share_contact">Share my contact with fingerprint</string>
-    <string name="omemo_my_devices">My OMEMO devices</string>
+    <string name="omemo_my_devices">OMEMO settings</string>
     <string name="omemo_my_devices_summary">View fingerprints, manage trust and remove old devices</string>
-    <string name="omemo_my_devices_explanation">The same phone can have a separate ID for OMEMO 2 and for legacy OMEMO. These are published encryption keys. Older installations can remain in the lists after signing out.</string>
+    <string name="omemo_my_devices_explanation">One phone can have up to three device IDs and fingerprints per account, one each for OMEMO2-PQ, OMEMO 2, and OMEMO. Entries from older installations can remain after you sign out.</string>
     <string name="omemo_modern_current_device">OMEMO 2 · This device · %1$d</string>
     <string name="omemo_legacy_own_devices">OMEMO · My other devices</string>
     <string name="omemo_legacy_contact_devices">OMEMO · Contact devices</string>
@@ -60,4 +61,10 @@
     <string name="omemo_choose_legacy">Use OMEMO in this chat</string>
     <string name="omemo_choose_legacy_confirm">This changes the required mode for this chat to legacy OMEMO. Verify the device fingerprints on the OMEMO tab.</string>
     <string name="omemo_bundle_unavailable">Could not verify the keys published by this device. Refresh the list to try again.</string>
+    <string name="omemo_pq_description">OMEMO2-PQ uses post-quantum end-to-end encryption for direct text messages. Both contacts need to support this mode to use it.</string>
+    <string name="omemo_modern_description">OMEMO 2 uses end-to-end encryption for direct text messages. It can also protect supported attachments.</string>
+    <string name="omemo_legacy_description">Legacy OMEMO uses end-to-end encryption for direct text messages. Use it when your contact only supports the older version of OMEMO.</string>
+    <string name="omemo_legacy_access_denied">The server denied access to the legacy OMEMO device list. Viewing a contact’s list may require a mutual presence subscription.</string>
+    <string name="omemo_legacy_offline">Connect your account to load the legacy OMEMO device list.</string>
+    <string name="omemo_legacy_timeout">The server did not respond to the legacy OMEMO device list request. Try refreshing the list.</string>
 </resources>

@@ -3,8 +3,8 @@
 <h1 align="center">Xabber NG</h1>
 <p align="center">Free and open-source XMPP for Android. Xabber is back.</p>
 <p align="center">
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.0/xabber-ng-0.8.0-apk.apk"><strong>Download APK 0.8.0</strong></a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.0">All APK variants</a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.1/xabber-ng-0.8.1-apk.apk"><strong>Download APK 0.8.1</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.1">All APK variants</a> ·
   <a href="https://nr084.github.io/xabber-ng/#en">Website and screenshots</a> ·
   <a href="README.md">Русский</a>
 </p>
@@ -35,10 +35,14 @@ OMEMO2-PQ was tested for direct text chats between Xabber NG 0.8.0 and Monocles 
 <a href="docs/assets/contacts-0.7.4-en.png"><img width="176" src="docs/assets/contacts-0.7.4-en.png" alt="Contacts"></a>
 <a href="docs/assets/call-0.7.2-audio-en.png"><img width="176" src="docs/assets/call-0.7.2-audio-en.png" alt="Audio call"></a>
 <a href="docs/assets/video-call-quality-0.8.0-en.png"><img width="176" src="docs/assets/video-call-quality-0.8.0-en.png" alt="Video call"></a>
-<a href="docs/assets/account-encryption-0.8.0-en.png"><img width="176" src="docs/assets/account-encryption-0.8.0-en.png" alt="Account encryption"></a>
+<a href="docs/assets/account-encryption-0.8.1-en.png"><img width="176" src="docs/assets/account-encryption-0.8.1-en.png" alt="Account encryption"></a>
 </p>
 
-## New in 0.8.0
+## New in 0.8.1
+
+OMEMO settings explain each mode and preserve the selected tab during refresh. The app shows separate errors for legacy device lists and updates the Android connection notification. [0.8.1 release notes](docs/RELEASE_0.8.1.md).
+
+## Introduced in 0.8.0
 
 Version 0.8.0 adds a call connection indicator, outgoing video quality controls, separate ringtones for incoming audio and video calls, a combined contacts list without duplicate entries, and a per-chat OMEMO version setting. [0.8.0 release notes](docs/RELEASE_0.8.0.md).
 
