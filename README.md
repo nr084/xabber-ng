@@ -35,7 +35,7 @@ Xabber NG продолжает классический Android-клиент Red
 <a href="docs/assets/contacts-0.7.4-ru.png"><img width="176" src="docs/assets/contacts-0.7.4-ru.png" alt="Контакты"></a>
 <a href="docs/assets/call-0.7.2-audio-ru.png"><img width="176" src="docs/assets/call-0.7.2-audio-ru.png" alt="Аудиовызов"></a>
 <a href="docs/assets/video-call-quality-0.8.0-ru.png"><img width="176" src="docs/assets/video-call-quality-0.8.0-ru.png" alt="Видеовызов"></a>
-<a href="docs/assets/account-encryption-0.8.1-ru.png"><img width="176" src="docs/assets/account-encryption-0.8.1-ru.png" alt="Шифрование учётной записи"></a>
+<a href="docs/assets/message-encryption-0.8.2-ru.png"><img width="176" src="docs/assets/message-encryption-0.8.2-ru.png" alt="Шифрование учётной записи"></a>
 </p>
 
 ## Установка и обновления

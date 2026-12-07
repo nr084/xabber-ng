@@ -37,7 +37,7 @@ Rename contacts directly from the list. When an account is selected, the app pre
 <a href="docs/assets/contacts-0.7.4-en.png"><img width="176" src="docs/assets/contacts-0.7.4-en.png" alt="Contacts"></a>
 <a href="docs/assets/call-0.7.2-audio-en.png"><img width="176" src="docs/assets/call-0.7.2-audio-en.png" alt="Audio call"></a>
 <a href="docs/assets/video-call-quality-0.8.0-en.png"><img width="176" src="docs/assets/video-call-quality-0.8.0-en.png" alt="Video call"></a>
-<a href="docs/assets/account-encryption-0.8.1-en.png"><img width="176" src="docs/assets/account-encryption-0.8.1-en.png" alt="Account encryption"></a>
+<a href="docs/assets/message-encryption-0.8.2-en.png"><img width="176" src="docs/assets/message-encryption-0.8.2-en.png" alt="Account encryption"></a>
 </p>
 
 For end-to-end file transfers, select standard OMEMO 2. OMEMO2-PQ, legacy OMEMO and OTR protect private text in Xabber NG.
