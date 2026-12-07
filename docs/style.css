@@ -41,6 +41,16 @@ small { display: block; color: var(--muted); margin-top: .65rem; }
 .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem; }
 figure { margin: 0; padding: .6rem; border-radius: .9rem; border: 1px solid var(--line); background: var(--panel); }
 figure img { width: 100%; max-height: 30rem; object-fit: contain; display: block; border-radius: .55rem; }
+.release-preview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12rem, 17rem); gap: 1.5rem; align-items: start; }
+.release-preview h3 { margin: 0 0 .45rem; }
+.release-preview p, .release-preview dd { color: var(--muted); }
+.release-preview dl { margin: 1rem 0 1.5rem; }
+.release-preview dt { font-weight: 650; }
+.release-preview dd { margin: 0 0 .65rem; }
+@media (max-width: 640px) {
+  .release-preview { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .release-preview figure { width: min(100%, 17rem); justify-self: center; }
+}
 .call-gallery { max-width: 54rem; }
 .call-gallery img { height: auto; }
 figcaption { padding: .5rem; color: var(--muted); }
