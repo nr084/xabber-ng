@@ -2,7 +2,7 @@
 
 ## Что нового
 
-- **Стикеры.** Удерживайте кнопку эмодзи, чтобы открыть наборы «Настроение» и «Космос». Панель учитывает тему приложения. Одиночные стикеры используют XEP-0449 и HTTP Upload. Двусторонний обмен изображениями с независимым клиентом ещё не подтверждён.
+- **Стикеры.** Удерживайте кнопку эмодзи, чтобы открыть шесть наборов: «Настроение», «Космос», «Животные», «Праздники», «Еда» и «Приветствия». Полоса наборов прокручивается по горизонтали. Панель учитывает тему приложения. Одиночные стикеры используют XEP-0449 и HTTP Upload. Двусторонний обмен изображениями с независимым клиентом ещё не подтверждён.
 - **Параметры отправки.** Удерживайте «Отправить», чтобы выбрать исчезающее сообщение с таймером от 30 секунд до суток. XEP-0466 экспериментален. Сервер или приложение собеседника могут сохранить копию. Стикеры и исчезающие сообщения отправляются в личных чатах без сквозного шифрования.
 - **Голосовые.** Запись запускается удержанием скрепки. Смахивание влево и отпускание раньше трёх секунд отменяют запись.
 - **Фото и стикеры в чате.** Превью и заглушки вписываются в границы пузыря. Сетка вложений подстраивается под ширину чата, вокруг изображения остаётся тонкая рамка.
@@ -13,7 +13,7 @@
 
 ## What's new
 
-- **Stickers.** Hold the emoji button to open the Mood and Space packs. The picker follows the app theme. Individual stickers use XEP-0449 and HTTP Upload. Two-way image exchange with an independent client is pending.
+- **Stickers.** Hold the emoji button to open six packs: Mood, Space, Animals, Celebrations, Food and Greetings. Scroll the pack bar horizontally. The picker follows the app theme. Individual stickers use XEP-0449 and HTTP Upload. Two-way image exchange with an independent client is pending.
 - **Send options.** Hold Send to choose a disappearing message with a timer from 30 seconds to one day. XEP-0466 is experimental. The server or the recipient’s client may retain a copy. Stickers and disappearing messages can be sent in direct chats without end-to-end encryption.
 - **Voice messages.** Hold the attachment button to record. Swipe left or release before three seconds to cancel.
 - **Photos and stickers in chat.** Previews and placeholders fit inside the message bubble. Image grids adapt to chat width, leaving a thin border around the preview.

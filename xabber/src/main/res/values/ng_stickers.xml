@@ -4,6 +4,10 @@
     <string name="ng_sticker">Sticker</string>
     <string name="ng_stickers_mood">Mood</string>
     <string name="ng_stickers_space">Space</string>
+    <string name="ng_stickers_animals">Animals</string>
+    <string name="ng_stickers_celebrations">Celebrations</string>
+    <string name="ng_stickers_food">Food</string>
+    <string name="ng_stickers_greetings">Greetings</string>
     <string name="ng_stickers_unavailable">Stickers can be sent in individual chats without end-to-end encryption.</string>
     <string name="ng_sticker_provider">Upload this sticker through your XMPP provider?</string>
     <string name="ng_sticker_create_failed">Could not prepare the sticker.</string>

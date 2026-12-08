@@ -31,14 +31,34 @@ import java.util.function.Consumer;
 
 public final class StickerPickerDialog extends BottomSheetDialog {
     private static final int[][] TAB_STATES = {{android.R.attr.state_selected}, {}};
-    private static final String[][] PACKS = {
-            {"👋", "👍", "🎉", "💛", "😎", "🙌"},
-            {"🚀", "🪐", "🌙", "🌟", "🛸", "☄️"}
+    private static final Pack[] PACKS = {
+            new Pack(R.string.ng_stickers_mood, new Sticker[]{
+                    new Sticker("😊", 0xFF6950A1), new Sticker("👍", 0xFF326D8C),
+                    new Sticker("😂", 0xFF963A69), new Sticker("💛", 0xFF97630E),
+                    new Sticker("😎", 0xFF315783), new Sticker("🙌", 0xFF386A52)}),
+            new Pack(R.string.ng_stickers_space, new Sticker[]{
+                    new Sticker("🚀", 0xFF433E90), new Sticker("🪐", 0xFF8A4F69),
+                    new Sticker("🌙", 0xFF3B5D9C), new Sticker("🌟", 0xFF8D561B),
+                    new Sticker("🛸", 0xFF306B68), new Sticker("☄️", 0xFF944B3D)}),
+            new Pack(R.string.ng_stickers_animals, new Sticker[]{
+                    new Sticker("🐱", 0xFF884C44), new Sticker("🐶", 0xFF376A72),
+                    new Sticker("🦊", 0xFF92482E), new Sticker("🐼", 0xFF535982),
+                    new Sticker("🐸", 0xFF416747), new Sticker("🐧", 0xFF395E8C)}),
+            new Pack(R.string.ng_stickers_celebrations, new Sticker[]{
+                    new Sticker("🎉", 0xFF963A69), new Sticker("🎂", 0xFF75609A),
+                    new Sticker("🎁", 0xFF964555), new Sticker("🎈", 0xFF385985),
+                    new Sticker("🎆", 0xFF675092), new Sticker("🥳", 0xFF826128)}),
+            new Pack(R.string.ng_stickers_food, new Sticker[]{
+                    new Sticker("🍕", 0xFF88412C), new Sticker("🍔", 0xFF684B35),
+                    new Sticker("🍓", 0xFF903955), new Sticker("🍩", 0xFF725B91),
+                    new Sticker("🍉", 0xFF397352), new Sticker("☕", 0xFF6D4D3D)}),
+            new Pack(R.string.ng_stickers_greetings, new Sticker[]{
+                    new Sticker("👋", 0xFF6950A1), new Sticker("🤝", 0xFF386A52),
+                    new Sticker("🙏", 0xFF835372), new Sticker("🫶", 0xFF943E62),
+                    new Sticker("✌️", 0xFF326D8C), new Sticker("👊", 0xFF3E568B)})
     };
-    private static final int[][] PALETTES = {
-            {0xFF6950A1, 0xFF326D8C, 0xFF963A69, 0xFF97630E, 0xFF315783, 0xFF386A52},
-            {0xFF433E90, 0xFF8A4F69, 0xFF3B5D9C, 0xFF8D561B, 0xFF306B68, 0xFF944B3D}
-    };
+
+    private record Pack(int name, Sticker[] stickers) {}
 
     public StickerPickerDialog(Context context, Consumer<Sticker> selected) {
         super(context, SettingsManager.interfaceTheme() == SettingsManager.InterfaceTheme.dark
@@ -82,11 +102,11 @@ public final class StickerPickerDialog extends BottomSheetDialog {
         content.addView(header);
 
         TabLayout packs = new TabLayout(themed);
+        packs.setTabMode(TabLayout.MODE_SCROLLABLE);
         packs.setBackground(rounded(track, 16));
         packs.setSelectedTabIndicatorHeight(0);
         packs.setTabRippleColor(ColorStateList.valueOf(0x187F91AC));
-        packs.addTab(makePackTab(packs, R.string.ng_stickers_mood, subdued, active, activeText));
-        packs.addTab(makePackTab(packs, R.string.ng_stickers_space, subdued, active, activeText));
+        for (Pack pack : PACKS) packs.addTab(makePackTab(packs, pack.name(), subdued, active, activeText));
         content.addView(packs, new LinearLayout.LayoutParams(-1, dp(48)));
 
         GridLayout grid = new GridLayout(themed);
@@ -94,11 +114,13 @@ public final class StickerPickerDialog extends BottomSheetDialog {
         grid.setPadding(0, dp(8), 0, 0);
         content.addView(grid, new LinearLayout.LayoutParams(-1, -2));
         packs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
-            @Override public void onTabSelected(TabLayout.Tab tab) { populate(grid, tab.getPosition(), selected); }
+            @Override public void onTabSelected(TabLayout.Tab tab) {
+                populate(grid, PACKS[tab.getPosition()].stickers(), selected);
+            }
             @Override public void onTabUnselected(TabLayout.Tab tab) {}
             @Override public void onTabReselected(TabLayout.Tab tab) {}
         });
-        populate(grid, 0, selected);
+        populate(grid, PACKS[0].stickers(), selected);
         NestedScrollView scroll = new NestedScrollView(themed);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.addView(content);
@@ -126,7 +148,9 @@ public final class StickerPickerDialog extends BottomSheetDialog {
         label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         label.setTextSize(14);
         label.setGravity(Gravity.CENTER);
-        label.setLayoutParams(new ViewGroup.LayoutParams(-1, dp(38)));
+        label.setSingleLine(true);
+        label.setPadding(dp(13), 0, dp(13), 0);
+        label.setLayoutParams(new ViewGroup.LayoutParams(-2, dp(38)));
         var selector = new StateListDrawable();
         selector.addState(TAB_STATES[0], new InsetDrawable(rounded(active, 12), dp(3), 0, dp(3), 0));
         selector.addState(TAB_STATES[1], rounded(Color.TRANSPARENT, 12));
@@ -145,10 +169,10 @@ public final class StickerPickerDialog extends BottomSheetDialog {
         return Utils.dipToPx(value, getContext());
     }
 
-    private void populate(GridLayout grid, int pack, Consumer<Sticker> selected) {
+    private void populate(GridLayout grid, Sticker[] stickers, Consumer<Sticker> selected) {
         grid.removeAllViews();
-        for (int index = 0; index < PACKS[pack].length; index++) {
-            Sticker sticker = new Sticker(PACKS[pack][index], PALETTES[pack][index]);
+        for (int index = 0; index < stickers.length; index++) {
+            Sticker sticker = stickers[index];
             ImageButton button = new ImageButton(grid.getContext());
             button.setImageBitmap(sticker.render());
             button.setScaleType(ImageButton.ScaleType.FIT_CENTER);

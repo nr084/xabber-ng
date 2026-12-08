@@ -4,6 +4,10 @@
     <string name="ng_sticker">Стикер</string>
     <string name="ng_stickers_mood">Настроение</string>
     <string name="ng_stickers_space">Космос</string>
+    <string name="ng_stickers_animals">Животные</string>
+    <string name="ng_stickers_celebrations">Праздники</string>
+    <string name="ng_stickers_food">Еда</string>
+    <string name="ng_stickers_greetings">Приветствия</string>
     <string name="ng_stickers_unavailable">Стикеры можно отправлять в личных чатах без сквозного шифрования.</string>
     <string name="ng_sticker_provider">Загрузить стикер через вашего XMPP-провайдера?</string>
     <string name="ng_sticker_create_failed">Не удалось подготовить стикер.</string>
