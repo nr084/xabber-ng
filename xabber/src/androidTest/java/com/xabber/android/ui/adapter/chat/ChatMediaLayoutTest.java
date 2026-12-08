@@ -117,6 +117,57 @@ public class ChatMediaLayoutTest {
     }
 
     @Test
+    public void artworkHidesTheStickerBubbleAndRecycledPhotoRestoresIt() throws Exception {
+        var instrumentation = InstrumentationRegistry.getInstrumentation();
+        var target = instrumentation.getTargetContext();
+        var file = java.io.File.createTempFile("sticker-preview", ".png", target.getCacheDir());
+        var row = new java.util.concurrent.atomic.AtomicReference<View>();
+        var holder = new java.util.concurrent.atomic.AtomicReference<FileMessageVH>();
+        var item = new com.xabber.android.data.database.messagerealm.MessageItem();
+        var image = new com.xabber.android.data.database.messagerealm.Attachment();
+        try {
+            var bitmap = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888);
+            try (var stream = new java.io.FileOutputStream(file)) {
+                bitmap.setPixel(24, 24, Color.MAGENTA);
+                assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream));
+            } finally {
+                bitmap.recycle();
+            }
+            image.setFilePath(file.getPath());
+            image.setIsImage(true);
+            item.setAttachments(new io.realm.RealmList<>(image));
+            item.setSticker(true);
+            instrumentation.runOnMainSync(() -> {
+                var context = new ContextThemeWrapper(target, R.style.ThemeDark);
+                row.set(LayoutInflater.from(context).inflate(R.layout.item_message_noflex, null));
+                View bubble = row.get().findViewById(R.id.message_balloon);
+                bubble.setBackgroundResource(R.drawable.ng_bubble_middle);
+                holder.set(new FileMessageVH(row.get(), null, null, null, R.style.ThemeDark));
+                holder.get().setupImageOrFile(item, context);
+                assertEquals(255, bubble.getBackground().getAlpha());
+            });
+            var loaded = new java.util.concurrent.atomic.AtomicBoolean();
+            for (int attempt = 0; attempt < 30 && !loaded.get(); attempt++) {
+                instrumentation.runOnMainSync(() -> loaded.set(
+                        row.get().findViewById(R.id.message_balloon).getBackground().getAlpha() == 0));
+                if (!loaded.get()) Thread.sleep(100);
+            }
+            assertTrue("The background should disappear after the sticker artwork loads", loaded.get());
+            instrumentation.runOnMainSync(() -> {
+                View preview = row.get().findViewById(R.id.message_image);
+                assertEquals(null, preview.getBackground());
+                assertEquals(View.GONE, row.get().findViewById(R.id.message_text).getVisibility());
+                item.setSticker(false);
+                holder.get().setupImageOrFile(item, row.get().getContext());
+                assertEquals(255, row.get().findViewById(R.id.message_balloon).getBackground().getAlpha());
+                assertTrue(row.get().findViewById(R.id.imageGridContainer).getClipToOutline());
+            });
+        } finally {
+            file.delete();
+        }
+    }
+
+    @Test
     public void previewAndAlbumStayWithinRoundedBubbleAtNarrowAndWideWidths() {
         var instrumentation = InstrumentationRegistry.getInstrumentation();
         instrumentation.runOnMainSync(() -> {

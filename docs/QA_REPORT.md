@@ -1339,3 +1339,5 @@ GitHub Releases показывает единственный публичный
 
 - Единый прогон компиляции Java и Android-ресурсов прошёл. В прогон вошли список контактов, выбор группы, встроенный QR-сканер, режимы звука, просмотр фото, диагностика подключения и окно записи из вложений. APK не собирали. Визуальную и сетевую приёмку этих изменений запланировать одним пакетом.
 - Встроенные «О-оу» и «Пузырьки» синтезированы для проекта. Для сканирования используется ZXing Android Embedded 4.3.0. [Версия библиотеки](https://github.com/journeyapps/zxing-android-embedded/releases/tag/v4.3.0)
+
+- 0.8.4: 8 targeted Android tests passed on API 37 after the sticker rendering change, including transparent artwork, placeholder framing, recycled rows and the six-pack picker.

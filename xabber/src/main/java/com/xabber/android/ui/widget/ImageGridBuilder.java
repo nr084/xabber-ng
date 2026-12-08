@@ -14,6 +14,11 @@ import com.xabber.android.data.SettingsManager;
 import com.xabber.android.R;
 import com.xabber.android.data.database.messagerealm.Attachment;
 import com.bumptech.glide.RequestBuilder;
+import com.bumptech.glide.load.DataSource;
+import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.request.RequestListener;
+import com.bumptech.glide.request.target.Target;
+import androidx.annotation.Nullable;
 
 import io.realm.RealmList;
 
@@ -85,8 +90,28 @@ public class ImageGridBuilder {
     }
 
     public static void bindSinglePreview(ImageView imageView, String path, String url, boolean protectedPhoto) {
+        bindSinglePreview(imageView, path, url, protectedPhoto, null);
+    }
+
+    public static void bindSinglePreview(ImageView imageView, String path, String url, boolean protectedPhoto,
+                                         @Nullable Runnable artworkReady) {
         int maxSize = imageView.getResources().getDimensionPixelSize(R.dimen.max_chat_image_size);
-        imageRequest(Glide.with(imageView).asDrawable(), path, url, protectedPhoto)
+        var request = Glide.with(imageView).asDrawable();
+        if (artworkReady != null) {
+            request.addListener(new RequestListener<Drawable>() {
+                @Override public boolean onLoadFailed(GlideException failure, Object model,
+                                                      Target<Drawable> target, boolean first) {
+                    return false;
+                }
+
+                @Override public boolean onResourceReady(Drawable artwork, Object model, Target<Drawable> target,
+                                                        DataSource source, boolean first) {
+                    androidx.core.content.ContextCompat.getMainExecutor(imageView.getContext()).execute(artworkReady);
+                    return false;
+                }
+            });
+        }
+        imageRequest(request, path, url, protectedPhoto)
                 .override(maxSize, maxSize)
                 .fitCenter()
                 .placeholder(R.drawable.ic_recent_image_placeholder)

@@ -1,6 +1,7 @@
 package com.xabber.android.ui.adapter.chat;
 
 import android.content.Context;
+import android.graphics.drawable.Drawable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import android.view.View;
@@ -35,6 +36,8 @@ public class FileMessageVH extends MessageVH
     final TextView messageFileInfo;
     final ProgressBar progressBar;
     final ImageView messageImage;
+    private final Drawable previewOutline;
+    private Object previewBinding;
     final View fileLayout;
     final RecyclerView rvFileList;
     final FrameLayout imageGridContainer;
@@ -57,6 +60,7 @@ public class FileMessageVH extends MessageVH
         this.listener = listener;
 
         messageImage = itemView.findViewById(R.id.message_image);
+        previewOutline = messageImage.getBackground();
         fileLayout = itemView.findViewById(R.id.fileLayout);
         rvFileList = itemView.findViewById(R.id.rvFileList);
         imageGridContainer = itemView.findViewById(R.id.imageGridContainer);
@@ -80,6 +84,9 @@ public class FileMessageVH extends MessageVH
     }
 
     protected void setupImageOrFile(MessageItem messageItem, Context context) {
+        Object binding = new Object();
+        previewBinding = binding;
+        resetPreviewFrame();
         fileLayout.setVisibility(View.GONE);
         messageImage.setVisibility(View.GONE);
         imageGridContainer.removeAllViews();
@@ -92,7 +99,12 @@ public class FileMessageVH extends MessageVH
         ((com.xabber.android.ui.widget.ChatPhotoPreview) messageImage).setPreviewBox(inlineSticker ? side : 0);
         if (inlineSticker) {
             Attachment image = messageItem.getAttachments().first();
-            ImageGridBuilder.bindSinglePreview(messageImage, image.getFilePath(), image.getFileUrl(), false);
+            Runnable artworkReady = messageItem.haveForwardedMessages() || messageItem.getReplyId() != null
+                    ? null : () -> {
+                        if (previewBinding == binding) showStickerArtwork();
+                    };
+            ImageGridBuilder.bindSinglePreview(messageImage, image.getFilePath(), image.getFileUrl(),
+                    false, artworkReady);
             messageImage.setVisibility(View.VISIBLE);
         } else if (messageItem.haveAttachments()) {
             setUpImage(messageItem.getAttachments());
@@ -100,6 +112,21 @@ public class FileMessageVH extends MessageVH
         } else if (messageItem.isImage()) {
             prepareImage(messageItem);
         }
+    }
+
+    private void resetPreviewFrame() {
+        Drawable bubble = messageBalloon.getBackground();
+        if (bubble != null) bubble.mutate().setAlpha(255);
+        messageImage.setBackground(previewOutline);
+        messageImage.setClipToOutline(true);
+    }
+
+    private void showStickerArtwork() {
+        Drawable bubble = messageBalloon.getBackground();
+        if (bubble != null) bubble.mutate().setAlpha(0);
+        messageImage.setBackground(null);
+        messageImage.setClipToOutline(false);
+        messageText.setVisibility(View.GONE);
     }
 
     protected void setMessageContentPadding(boolean forwarded, boolean tail, boolean outgoing,
