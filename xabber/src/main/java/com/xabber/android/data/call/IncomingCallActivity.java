@@ -68,12 +68,20 @@ public final class IncomingCallActivity extends Activity {
                 finish(); return;
             }
             org.jxmpp.jid.FullJid caller = JidCreate.entityFullFrom(parts.get(1));
+            UserJid contact = UserJid.from(caller.asBareJid());
+            if (com.xabber.android.data.extension.omemo.OmemoSessions.getInstance().isRequired(
+                    account.getAccount(), contact)) {
+                sendBroadcast(new android.content.Intent(this, DeclineCallReceiver.class).setData(getIntent().getData()));
+                android.widget.Toast.makeText(this, R.string.ng_call_encryption_message, android.widget.Toast.LENGTH_LONG).show();
+                finish();
+                return;
+            }
             boolean video = getIntent().getBooleanExtra("video", false);
             CallScreen dialog = new CallScreen(this, video ? R.string.ng_incoming_video : R.string.ng_incoming_audio,
-                    RosterManager.getInstance().getName(account.getAccount(), UserJid.from(caller.asBareJid())),
+                    RosterManager.getInstance().getName(account.getAccount(), contact),
                     R.string.ng_call_connecting_media);
             dialog.monitorConnection(media);
-            com.xabber.android.ui.dialog.CallControls controls = new com.xabber.android.ui.dialog.CallControls(dialog, this::finish);
+            com.xabber.android.ui.dialog.CallControls controls = new com.xabber.android.ui.dialog.CallControls(dialog, this::finish, media::setMicrophoneMuted);
             dialog.setCanceledOnTouchOutside(false);
             dialog.setOnDismissListener(ignored -> controls.close());
             dialog.setOnCancelListener(ignored -> finish());
@@ -81,7 +89,7 @@ public final class IncomingCallActivity extends Activity {
                     ? new com.xabber.android.ui.dialog.CallCameraControls() : null;
             if (camera != null) camera.prepare(dialog, media, controls);
             dialog.show();
-            if (!video) controls.enableProximity();
+            controls.activate(!video);
             callDialog = dialog;
             if (camera != null) camera.activate(dialog, media);
             started = true;

@@ -80,6 +80,7 @@ public class UploadService extends ForegroundTransferService {
     public static final String KEY_REPLY_ID = "reply_id";
     public static final String KEY_REPLY_TO = "reply_to";
     public static final String KEY_REPLY_CAPTION = "reply_caption";
+    public static final String KEY_STICKER_DESCRIPTION = "sticker_description";
 
     public static final int UPDATE_PROGRESS_CODE = 2232;
     public static final int ERROR_CODE = 2233;
@@ -143,7 +144,14 @@ public class UploadService extends ForegroundTransferService {
                 return;
             }
             activeUpload = new ActiveUpload(account, user, existMessageId,
-                    intent.getLongExtra(KEY_POLICY_EPOCH, -1), intent.getBooleanExtra(KEY_PROTECTED, false), reply);
+                    intent.getLongExtra(KEY_POLICY_EPOCH, -1), intent.getBooleanExtra(KEY_PROTECTED, false),
+                    reply, intent.getStringExtra(KEY_STICKER_DESCRIPTION));
+            if (activeUpload.stickerDescription != null && (filePaths == null || filePaths.size() != 1
+                    || activeUpload.protectedUpload
+                    || !com.xabber.android.data.extension.filetransfer.JingleAttachmentSender.permitted(account, user))) {
+                publishError(existMessageId, getString(R.string.ng_stickers_unavailable));
+                return;
+            }
             if (reply != null && activeUpload.protectedUpload) {
                 publishError(existMessageId, getString(R.string.ng_reply_encrypted));
                 return;
@@ -289,8 +297,14 @@ public class UploadService extends ForegroundTransferService {
             for (String filePath : filePaths) {
                 files.add(new File(filePath));
             }
-            fileMessageId = MessageManager.getInstance().createFileMessage(account, user, files, null,
-                    activeUpload.protectedUpload, activeUpload.reply);
+            if (activeUpload.stickerDescription != null) {
+                var chat = MessageManager.getInstance().getOrCreateChat(account, user);
+                chat.openChat();
+                fileMessageId = chat.newFileMessage(files, null, false, null, activeUpload.stickerDescription);
+            } else {
+                fileMessageId = MessageManager.getInstance().createFileMessage(account, user, files, null,
+                        activeUpload.protectedUpload, activeUpload.reply);
+            }
         } else fileMessageId = existMessageId; // use existing fileMessage
         activeUpload.messageId = fileMessageId;
         checkUploadPolicy(fileMessageId, true);
@@ -333,7 +347,8 @@ public class UploadService extends ForegroundTransferService {
                 final File file;
 
                 // compress file if image
-                if (FileManager.fileIsImage(uncompressedFile) && SettingsManager.connectionCompressImage()) {
+                if (activeUpload.stickerDescription == null && FileManager.fileIsImage(uncompressedFile)
+                        && SettingsManager.connectionCompressImage()) {
                     file = ImageCompressor.compressImage(uncompressedFile, getCompressedDirPath());
                     if (file == null)
                         throw new Exception("Compress image failed");
@@ -595,6 +610,10 @@ public class UploadService extends ForegroundTransferService {
             }
         }
         if (!transfer.protectedUpload) transfer.guard.check();
+        if (transfer.stickerDescription != null
+                && !com.xabber.android.data.extension.filetransfer.JingleAttachmentSender.permitted(transfer.account, transfer.user)) {
+            throw new IOException(getString(R.string.ng_stickers_unavailable));
+        }
     }
 
     private void reportFailure(String messageId, Exception exception) {
@@ -629,14 +648,16 @@ public class UploadService extends ForegroundTransferService {
         final PlaintextUploadGuard guard;
         final boolean protectedUpload;
         final com.xabber.android.data.message.AttachmentReply reply;
+        final String stickerDescription;
         volatile String messageId;
         ActiveUpload(AccountJid account, UserJid user, String messageId, long requestedEpoch, boolean protectedUpload,
-                     com.xabber.android.data.message.AttachmentReply reply) {
+                     com.xabber.android.data.message.AttachmentReply reply, String stickerDescription) {
             this.account = account;
             this.user = user;
             this.messageId = messageId;
             this.protectedUpload = protectedUpload;
             this.reply = reply;
+            this.stickerDescription = stickerDescription;
             guard = new PlaintextUploadGuard(() -> requestedEpoch != policyEpoch(account, user)
                     || OmemoSessions.getInstance().isRequired(account, user));
         }

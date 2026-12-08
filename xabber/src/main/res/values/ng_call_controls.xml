@@ -28,4 +28,8 @@
     <string name="ng_room_moderate_failed">The room did not accept the moderation request</string>
     <string name="ng_push_server_support">Server supports push (XEP-0357)</string>
     <string name="ng_call_end_label">End call</string>
+    <string name="ng_call_mic">Mic</string>
+    <string name="ng_call_mic_muted">Mic off</string>
+    <string name="ng_call_encryption_title">Call unavailable</string>
+    <string name="ng_call_encryption_message">This chat requires OMEMO. Xabber calls use Jingle and are separate from OMEMO. To place a call, change the chat or account’s encryption requirement.</string>
 </resources>

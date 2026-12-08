@@ -6,7 +6,11 @@ import android.app.NotificationManager;
 import android.content.Context;
 import android.net.Uri;
 import com.xabber.android.R;
+import com.xabber.android.data.NetworkException;
+import com.xabber.android.data.connection.StanzaSender;
 import com.xabber.android.data.entity.AccountJid;
+import com.xabber.android.data.entity.UserJid;
+import com.xabber.android.data.extension.omemo.OmemoSessions;
 import org.jivesoftware.smack.packet.ExtensionElement;
 import org.jivesoftware.smack.packet.Message;
 import org.jivesoftware.smack.packet.StandardExtensionElement;
@@ -40,7 +44,16 @@ public final class IncomingCallNotification {
         long remaining = archivedAt == null ? JingleInvitation.remainingRingTime(message, now)
                 : JingleInvitation.remainingRingTime(archivedAt, now);
         if (remaining <= 0) return true;
-        if (!allowIncoming || !manager.areNotificationsEnabled()) return true;
+        if (!allowIncoming) return true;
+        try {
+            if (OmemoSessions.getInstance().isRequired(account, UserJid.from(call.caller.asBareJid()))) {
+                if (archivedAt == null) StanzaSender.sendStanza(account, JingleInvitation.reject(call.caller, call.sessionId));
+                return true;
+            }
+        } catch (UserJid.UserJidCreateException | NetworkException failure) {
+            return true;
+        }
+        if (!manager.areNotificationsEnabled()) return true;
         NotificationChannel channel = CallRingtoneChannels.get(context, call.video);
         if (channel.getImportance() == NotificationManager.IMPORTANCE_NONE) return true;
         String tag = tag(account, message, call.sessionId);

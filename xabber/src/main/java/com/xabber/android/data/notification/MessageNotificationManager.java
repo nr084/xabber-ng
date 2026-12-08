@@ -362,6 +362,10 @@ public class MessageNotificationManager implements OnLoadListener {
     }
 
     private String getNotificationText(MessageItem message) {
+        if (message.getEphemeralSeconds() > 0) {
+            return Application.getInstance().getString(com.xabber.android.R.string.ng_ephemeral_notification);
+        }
+        if (message.isSticker()) return context.getString(R.string.ng_sticker);
         String text = message.getText().trim();
         if (message.haveAttachments() && message.getAttachments().size() > 0) {
             Attachment attachment = message.getAttachments().get(0);

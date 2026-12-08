@@ -947,6 +947,7 @@ public class AccountManager implements OnLoadListener, OnUnloadListener, OnWipeL
         } else if (getAccount(account) != null) {
             SettingsManager.rememberStatusText(account, mode, text);
             setStatus(account, mode, text);
+            if (mode.isOnline() && !getAccount(account).isEnabled()) setEnabled(account, true);
         }
     }
 

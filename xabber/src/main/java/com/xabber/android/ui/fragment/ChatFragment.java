@@ -263,10 +263,11 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         sendButton.setColorFilter(ColorManager.getInstance().getAccountPainter().getGreyMain());
 
         View emojiButton = view.findViewById(R.id.button_emoji);
+        emojiButton.setContentDescription(getString(R.string.ng_emoji_and_stickers));
         emojiPanel = view.findViewById(R.id.ng_emoji_panel);
         emojiButton.setOnClickListener(anchor -> toggleEmojiPanel());
         emojiButton.setOnLongClickListener(anchor -> {
-            openKeyboard();
+            openStickerPicker();
             return true;
         });
         editBanner = view.findViewById(R.id.ng_edit_banner);
@@ -338,12 +339,17 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         });
 
         sendButton.setOnClickListener(v -> {
-            if (!isInputEmpty) sendMessage();
+            if (!isInputEmpty && voiceStartTime == 0) sendMessage();
+        });
+        sendButton.setOnLongClickListener(v -> {
+            if (isInputEmpty || editingMessageId != null || voiceStartTime != 0) return false;
+            showSendOptions();
+            return true;
         });
         voiceRecordingRow = view.findViewById(R.id.ng_voice_recording_row);
         voiceRecordingTime = view.findViewById(R.id.ng_voice_recording_time);
-        sendButton.setOnTouchListener((button, event) -> onSendButtonTouch(event));
-        sendButton.setOnLongClickListener(v -> {
+        attachButton.setOnTouchListener((button, event) -> onAttachmentButtonTouch(event));
+        attachButton.setOnLongClickListener(v -> {
             if (editingMessageId != null) return false;
             if (voicePointer == -1) {
                 onVoiceClick();
@@ -457,7 +463,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 .show();
     }
 
-    private boolean onSendButtonTouch(android.view.MotionEvent event) {
+    private boolean onAttachmentButtonTouch(android.view.MotionEvent event) {
         switch (event.getActionMasked()) {
             case android.view.MotionEvent.ACTION_DOWN:
                 voicePointer = event.getPointerId(0);
@@ -473,8 +479,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             case android.view.MotionEvent.ACTION_UP:
                 if (voiceGestureConsumed) {
                     endHeldVoiceRecording(event.getActionMasked() == android.view.MotionEvent.ACTION_UP);
-                    sendButton.setPressed(false);
-                    sendButton.cancelLongPress();
+                    attachButton.setPressed(false);
+                    attachButton.cancelLongPress();
                     voicePointer = -1;
                     voiceGestureConsumed = false;
                     return true;
@@ -494,8 +500,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         inputView.setAlpha(0f);
         inputView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         requireView().findViewById(R.id.button_emoji).setVisibility(View.GONE);
-        attachButton.setVisibility(View.GONE);
-        sendButton.getParent().requestDisallowInterceptTouchEvent(true);
+        attachButton.getParent().requestDisallowInterceptTouchEvent(true);
         animateVoiceIcon(R.drawable.ng_voice_mic, true);
         refreshVoiceTime();
     }
@@ -516,7 +521,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         inputView.setAlpha(1f);
         inputView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
         requireView().findViewById(R.id.button_emoji).setVisibility(View.VISIBLE);
-        sendButton.getParent().requestDisallowInterceptTouchEvent(false);
+        attachButton.getParent().requestDisallowInterceptTouchEvent(false);
         animateVoiceIcon(R.drawable.ic_send, false);
         finishVoiceCapture(released && longEnough);
     }
@@ -555,21 +560,71 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         content.setOrientation(LinearLayout.VERTICAL);
         content.setBackgroundColor(ColorManager.getInstance().getChatInputBackgroundColor());
 
-        var toolbar = new androidx.appcompat.widget.Toolbar(context);
-        toolbar.getMenu().add(R.string.ng_emoji_keyboard)
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS | MenuItem.SHOW_AS_ACTION_WITH_TEXT);
-        toolbar.setOnMenuItemClickListener(item -> {
-            openKeyboard();
-            return true;
-        });
+        var footer = new LinearLayout(context);
+        footer.setGravity(android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL);
+        footer.setPadding(Utils.dipToPx(12f, context), 0, Utils.dipToPx(12f, context), 0);
+        var keyboard = new androidx.appcompat.widget.AppCompatButton(context, null,
+                androidx.appcompat.R.attr.borderlessButtonStyle);
+        keyboard.setText(R.string.ng_emoji_keyboard);
+        keyboard.setAllCaps(false);
+        keyboard.setMinHeight(Utils.dipToPx(48f, context));
+        keyboard.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_keyboard_black_24dp, 0, 0, 0);
+        keyboard.setCompoundDrawableTintList(keyboard.getTextColors());
+        keyboard.setCompoundDrawablePadding(Utils.dipToPx(8f, context));
+        keyboard.setOnClickListener(view -> openKeyboard());
+        footer.addView(keyboard, new LinearLayout.LayoutParams(-2, -2));
         var picker = new androidx.emoji2.emojipicker.EmojiPickerView(context, null);
         int height = Math.min(Utils.dipToPx(300f, context),
                 Math.max(Utils.dipToPx(116f, context), requireView().getHeight() / 2));
         content.addView(picker, new LinearLayout.LayoutParams(-1, height));
         picker.setOnEmojiPickedListener(item -> setInputTextAtCursor(item.getEmoji()));
-        content.addView(toolbar, new LinearLayout.LayoutParams(-1, -2));
+        content.addView(footer, new LinearLayout.LayoutParams(-1, -2));
         emojiPanel.addView(content);
         emojiPanel.setVisibility(View.VISIBLE);
+    }
+
+    private com.xabber.android.ui.dialog.StickerPickerDialog stickerPicker;
+
+    private void openStickerPicker() {
+        if (stickerPicker != null && stickerPicker.isShowing()) return;
+        hideEmojiPanel();
+        ChatActivity.hideKeyboard(requireActivity());
+        stickerPicker = new com.xabber.android.ui.dialog.StickerPickerDialog(requireContext(), sticker -> {
+            if (!isAdded() || getView() == null) return;
+            if (!supportsOmemo(getChat()) || !allowsPlainReactions()) {
+                Toast.makeText(requireContext(), R.string.ng_stickers_unavailable, Toast.LENGTH_LONG).show();
+                return;
+            }
+            AccountJid owner = account;
+            UserJid recipient = user;
+            Context context = requireContext().getApplicationContext();
+            Application.getInstance().runInBackgroundUserRequest(() -> {
+                try {
+                    java.io.File file = sticker.writeTo(context.getCacheDir());
+                    new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                        if (!isAdded() || getView() == null || !owner.equals(account) || !recipient.equals(user)) {
+                            file.delete();
+                            return;
+                        }
+                        HttpFileUploadManager.getInstance().uploadSticker(owner, recipient,
+                                java.util.Collections.singletonList(file.getPath()), sticker.glyph(), null,
+                                requireActivity());
+                    });
+                } catch (java.io.IOException error) {
+                    new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+                            Toast.makeText(context, R.string.ng_sticker_create_failed, Toast.LENGTH_SHORT).show());
+                }
+            });
+        });
+        stickerPicker.show();
+    }
+
+    @Override public void onDestroyView() {
+        if (stickerPicker != null) {
+            stickerPicker.dismiss();
+            stickerPicker = null;
+        }
+        super.onDestroyView();
     }
 
     private void hideEmojiPanel() {
@@ -1166,8 +1221,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         } else {
             sendButton.setColorFilter(ColorManager.getInstance().getAccountPainter().getAccountSendButtonColor(account));
         }
-        attachButton.setVisibility(editingMessageId == null && (isInputEmpty || pendingReplyId != null)
-                ? View.VISIBLE : View.GONE);
+        attachButton.setVisibility(editingMessageId == null ? View.VISIBLE : View.GONE);
     }
 
     @Override
@@ -1213,6 +1267,56 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     private void sendMessage() {
+        sendMessage(0);
+    }
+
+    private boolean canSendEphemeralText() {
+        return isAdded() && editingMessageId == null && pendingReplyId == null
+                && (forwardIds == null || forwardIds.isEmpty()) && !inputView.getText().toString().trim().isEmpty()
+                && supportsOmemo(getChat()) && allowsPlainReactions()
+                && OTRManager.getInstance().getSecurityLevel(account, user) == SecurityLevel.plain;
+    }
+
+    private void showSendOptions() {
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.ng_send_options)
+                .setItems(new CharSequence[]{getText(R.string.chat_send), getText(R.string.ng_ephemeral_send)},
+                        (dialog, option) -> {
+                            if (option == 0) sendMessage();
+                            else showEphemeralOptions();
+                        })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void showEphemeralOptions() {
+        if (!canSendEphemeralText()) {
+            new AlertDialog.Builder(requireContext()).setMessage(R.string.ng_ephemeral_unavailable)
+                    .setPositiveButton(android.R.string.ok, null).show();
+            return;
+        }
+        long[] durations = {30, 300, 3600, 86400};
+        CharSequence[] labels = {getText(R.string.ng_ephemeral_30_seconds), getText(R.string.ng_ephemeral_5_minutes),
+                getText(R.string.ng_ephemeral_1_hour), getText(R.string.ng_ephemeral_1_day)};
+        int[] selected = {0};
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.ng_ephemeral_send)
+                .setSingleChoiceItems(labels, 0, (dialog, position) -> selected[0] = position)
+                .setPositiveButton(android.R.string.ok, (dialog, button) ->
+                        new AlertDialog.Builder(requireContext())
+                                .setMessage(getString(R.string.ng_ephemeral_warning, labels[selected[0]]))
+                                .setPositiveButton(R.string.chat_send,
+                                        (confirmation, action) -> sendMessage(durations[selected[0]]))
+                                .setNegativeButton(android.R.string.cancel, null).show())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void sendMessage(long ephemeralSeconds) {
+        if (ephemeralSeconds > 0 && !canSendEphemeralText()) {
+            Toast.makeText(requireContext(), R.string.ng_ephemeral_unavailable, Toast.LENGTH_LONG).show();
+            return;
+        }
         updateComposerSecurity();
         String text = inputView.getText().toString().trim();
         if (editingMessageId != null) {
@@ -1233,7 +1337,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         } else if (forwardIds != null && !forwardIds.isEmpty()) {
             sendForwardMessage(forwardIds, text);
         } else if (!text.isEmpty()) {
-            sendMessage(text);
+            MessageManager.getInstance().sendMessage(account, user, text, null, null, ephemeralSeconds);
+            setFirstUnreadMessageId(null);
         } else {
             return;
         }
@@ -1245,11 +1350,6 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 && SettingsManager.chatsHideKeyboard() == SettingsManager.ChatsHideKeyboard.landscape)) {
             ChatActivity.hideKeyboard(getActivity());
         }
-    }
-
-    private void sendMessage(String text) {
-        MessageManager.getInstance().sendMessage(account, user, text);
-        setFirstUnreadMessageId(null);
     }
 
 

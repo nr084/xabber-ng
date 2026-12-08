@@ -113,6 +113,23 @@ public class MessageItem extends RealmObject {
     private boolean edited;
     private long editedAt;
     private boolean retracted;
+    private long ephemeralSeconds;
+    private long ephemeralDeadline;
+    private boolean sticker;
+
+    public boolean isSticker() { return sticker; }
+    public void setSticker(boolean sticker) { this.sticker = sticker; }
+
+    public long getEphemeralSeconds() { return ephemeralSeconds; }
+    public void setEphemeralSeconds(long seconds) { ephemeralSeconds = seconds; }
+    public long getEphemeralDeadline() { return ephemeralDeadline; }
+    public void setEphemeralDeadline(long deadline) { ephemeralDeadline = deadline; }
+
+    public void expireEphemeralText() {
+        retractText();
+        ephemeralSeconds = 0;
+        ephemeralDeadline = -1;
+    }
 
     public boolean isRetracted() { return retracted; }
 
@@ -329,6 +346,8 @@ public class MessageItem extends RealmObject {
     }
 
     public String getText() {
+        if (ephemeralDeadline < 0) return com.xabber.android.data.Application.getInstance()
+                .getString(com.xabber.android.R.string.ng_ephemeral_expired);
         if (retracted) return com.xabber.android.data.Application.getInstance()
                 .getString(com.xabber.android.R.string.ng_message_retracted);
         return text;

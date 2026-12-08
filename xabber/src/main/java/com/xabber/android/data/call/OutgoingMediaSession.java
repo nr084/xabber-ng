@@ -43,6 +43,7 @@ public final class OutgoingMediaSession implements AutoCloseable {
     private PeerConnection peer;
     private AudioSource source;
     private AudioTrack microphone;
+    private boolean microphoneMuted;
     private CameraVideoCapturer camera;
     private SurfaceTextureHelper captureThread;
     private VideoSource videoSource;
@@ -54,6 +55,13 @@ public final class OutgoingMediaSession implements AutoCloseable {
     private EglBase egl;
     private VideoSink remoteSink;
     private VideoTrack remoteVideo;
+
+    public void setMicrophoneMuted(boolean muted) {
+        submit(() -> {
+            microphoneMuted = muted;
+            if (microphone != null) microphone.setEnabled(!muted);
+        });
+    }
 
     public void setRemoteVideoSink(VideoSink sink) {
         submit(() -> {
@@ -234,6 +242,7 @@ public final class OutgoingMediaSession implements AutoCloseable {
                 if (peer == null) throw new IllegalStateException("Could not create peer connection");
                 source = factory.createAudioSource(new MediaConstraints());
                 microphone = factory.createAudioTrack("microphone", source);
+                microphone.setEnabled(!microphoneMuted);
                 peer.addTrack(microphone);
                 if (video) startCamera(context);
                 terminate = reason -> {

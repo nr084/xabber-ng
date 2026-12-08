@@ -1,0 +1,11 @@
+<resources>
+    <string name="ng_stickers">Стикеры</string>
+    <string name="ng_close_stickers">Закрыть стикеры</string>
+    <string name="ng_sticker">Стикер</string>
+    <string name="ng_stickers_mood">Настроение</string>
+    <string name="ng_stickers_space">Космос</string>
+    <string name="ng_stickers_unavailable">Стикеры можно отправлять в личных чатах без сквозного шифрования.</string>
+    <string name="ng_sticker_provider">Загрузить стикер через вашего XMPP-провайдера?</string>
+    <string name="ng_sticker_create_failed">Не удалось подготовить стикер.</string>
+    <string name="ng_emoji_and_stickers">Эмодзи. Удерживайте для выбора стикеров.</string>
+</resources>

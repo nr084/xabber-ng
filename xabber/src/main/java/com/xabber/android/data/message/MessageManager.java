@@ -26,6 +26,7 @@ import com.xabber.android.R;
 import com.xabber.android.data.Application;
 import com.xabber.android.data.NetworkException;
 import com.xabber.android.data.OnLoadListener;
+import com.xabber.android.data.OnCloseListener;
 import com.xabber.android.data.SettingsManager;
 import com.xabber.android.data.SettingsManager.ChatsShowStatusChange;
 import com.xabber.android.data.account.AccountItem;
@@ -98,7 +99,7 @@ import io.realm.RealmResults;
  *
  * @author alexander.ivanov
  */
-public class MessageManager implements OnLoadListener, OnPacketListener, OnDisconnectListener,
+public class MessageManager implements OnLoadListener, OnCloseListener, OnPacketListener, OnDisconnectListener,
         OnAccountRemovedListener, OnAccountDisabledListener, OnRosterReceivedListener,
         OnStatusChangeListener {
 
@@ -167,6 +168,14 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
         realm.close();
 
         NotificationManager.getInstance().registerNotificationProvider(mucPrivateChatRequestProvider);
+        ephemeralMessages.start();
+    }
+
+    private final EphemeralMessages ephemeralMessages = new EphemeralMessages();
+
+    @Override
+    public void onClose() {
+        ephemeralMessages.stop();
     }
 
     /**
@@ -277,14 +286,20 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
     }
 
     public void sendMessage(AccountJid account, UserJid user, String text, String replyId, String replyTo) {
+        sendMessage(account, user, text, replyId, replyTo, 0);
+    }
+
+    public void sendMessage(AccountJid account, UserJid user, String text, String replyId, String replyTo,
+                            long ephemeralSeconds) {
         AbstractChat chat = getOrCreateChat(account, user);
-        sendMessage(text, chat, replyId, replyTo);
+        sendMessage(text, chat, replyId, replyTo, ephemeralSeconds);
 
         // stop grace period
         AccountManager.getInstance().stopGracePeriod(account);
     }
 
-    private void sendMessage(final String text, final AbstractChat chat, String replyId, String replyTo) {
+    private void sendMessage(final String text, final AbstractChat chat, String replyId, String replyTo,
+                             long ephemeralSeconds) {
         // Capture intent at the user action, before Realm's asynchronous queue.
         final boolean requiredAtSend = chat.getType() == Message.Type.chat && !chat.isPrivateMucChat()
                 && !chat.isGroupchat() && OmemoSessions.getInstance().isRequired(chat.getAccount(),chat.getUser());
@@ -297,6 +312,7 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
                 if (newMessageItem == null) return;
                 newMessageItem.setReplyId(replyId);
                 newMessageItem.setReplyTo(replyTo);
+                newMessageItem.setEphemeralSeconds(ephemeralSeconds);
                 newMessageItem.setOmemoRequired(newMessageItem.isOmemoRequired() || requiredAtSend);
                 realm.copyToRealm(newMessageItem);
             }
@@ -364,7 +380,7 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
                         attachment.setFileUrl(urls.get(attachment.getFilePath()));
                     }
 
-                    if (messageItem.getReplyId() == null) messageItem.setText("");
+                    if (messageItem.getReplyId() == null && !messageItem.isSticker()) messageItem.setText("");
                     messageItem.setSent(false);
                     messageItem.setInProgress(false);
                     messageItem.setError(false);
@@ -887,12 +903,17 @@ public class MessageManager implements OnLoadListener, OnPacketListener, OnDisco
             // forwarding
             if (forwardIds != null) newMessageItem.setForwardedIds(forwardIds);
             newMessageItem.setOriginalStanza(originalStanza);
+            newMessageItem.setSticker(StickerMessage.isSticker(message));
             newMessageItem.setOriginalFrom(originalFrom);
 
             // attachments
             RealmList<Attachment> attachments = HttpFileUploadManager.parseFileMessage(message);
             if (attachments.size() > 0)
                 newMessageItem.setAttachments(attachments);
+            if (!newMessageItem.isEncrypted() && !newMessageItem.haveAttachments()
+                    && !newMessageItem.haveForwardedMessages()) {
+                newMessageItem.setEphemeralSeconds(EphemeralMessages.readTimer(message));
+            }
 
             // groupchat
             RefUser groupchatUser = ReferencesManager.getGroupchatUserFromReferences(message);

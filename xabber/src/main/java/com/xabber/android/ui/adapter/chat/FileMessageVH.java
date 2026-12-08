@@ -39,6 +39,7 @@ public class FileMessageVH extends MessageVH
     final FrameLayout imageGridContainer;
     final ProgressBar uploadProgressBar;
     final ImageButton ivCancelUpload;
+    private final android.graphics.drawable.Drawable photoOutline;
 
     public interface FileListener {
         void onImageClick(int messagePosition, int attachmentPosition, String messageUID);
@@ -56,6 +57,7 @@ public class FileMessageVH extends MessageVH
         this.listener = listener;
 
         messageImage = itemView.findViewById(R.id.message_image);
+        photoOutline = messageImage == null ? null : messageImage.getBackground();
         fileLayout = itemView.findViewById(R.id.fileLayout);
         rvFileList = itemView.findViewById(R.id.rvFileList);
         imageGridContainer = itemView.findViewById(R.id.imageGridContainer);
@@ -82,7 +84,21 @@ public class FileMessageVH extends MessageVH
         imageGridContainer.removeAllViews();
         imageGridContainer.setVisibility(View.GONE);
 
-        if (messageItem.haveAttachments()) {
+        boolean inlineSticker = messageItem.isSticker() && messageItem.haveAttachments()
+                && messageItem.getAttachments().size() == 1 && messageItem.getAttachments().first().isImage()
+                && messageItem.getAttachments().first().getProtectedSource() == null;
+        var size = messageImage.getLayoutParams();
+        int side = Math.round(132 * context.getResources().getDisplayMetrics().density);
+        size.width = inlineSticker ? side : android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+        size.height = inlineSticker ? side : android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+        messageImage.setLayoutParams(size);
+        messageImage.setBackground(inlineSticker ? null : photoOutline);
+        messageImage.setClipToOutline(!inlineSticker);
+        if (inlineSticker) {
+            Attachment image = messageItem.getAttachments().first();
+            ImageGridBuilder.bindSinglePreview(messageImage, image.getFilePath(), image.getFileUrl(), false);
+            messageImage.setVisibility(View.VISIBLE);
+        } else if (messageItem.haveAttachments()) {
             setUpImage(messageItem.getAttachments());
             setUpFile(messageItem.getAttachments(), context);
         } else if (messageItem.isImage()) {

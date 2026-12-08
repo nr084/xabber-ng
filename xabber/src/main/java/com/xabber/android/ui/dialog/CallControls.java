@@ -26,6 +26,7 @@ public final class CallControls implements AutoCloseable {
     private final LinearLayout panel;
     private boolean routeChanged;
     private final ToggleButton speaker;
+    private android.media.AudioDeviceCallback devicesListener;
     private final PowerManager.WakeLock proximity;
     private boolean proximityEnabled;
     private boolean modeChanged;
@@ -33,7 +34,7 @@ public final class CallControls implements AutoCloseable {
     private AlertDialog deviceDialog;
 
     @SuppressWarnings("deprecation")
-    public CallControls(CallScreen screen, Runnable hangUp) {
+    public CallControls(CallScreen screen, Runnable hangUp, java.util.function.Consumer<Boolean> microphoneMuted) {
         Context context = screen.getContext();
         audio = context.getSystemService(AudioManager.class);
         previousMode = audio.getMode();
@@ -64,11 +65,21 @@ public final class CallControls implements AutoCloseable {
             updateProximity();
         });
 
+        ToggleButton microphone = new ToggleButton(context);
+        microphone.setTextOff(context.getString(R.string.ng_call_mic));
+        microphone.setTextOn(context.getString(R.string.ng_call_mic_muted));
+        styleControl(microphone, R.drawable.ng_call_microphone);
+        microphone.setOnCheckedChangeListener((button, muted) -> {
+            microphoneMuted.accept(muted);
+            setControlIcon(microphone, muted ? R.drawable.ng_call_microphone_off : R.drawable.ng_call_microphone);
+        });
+        addControl(row, microphone);
+
         Button route = new Button(context);
         route.setText(R.string.ng_call_audio_device);
         styleControl(route, R.drawable.ng_call_audio_device);
         route.setOnClickListener(v -> chooseAudioDevice());
-        route.setVisibility(Build.VERSION.SDK_INT >= 31 ? View.VISIBLE : View.INVISIBLE);
+        route.setVisibility(Build.VERSION.SDK_INT >= 31 ? View.VISIBLE : View.GONE);
         addControl(row, route);
 
         Button end = new Button(context);
@@ -92,7 +103,7 @@ public final class CallControls implements AutoCloseable {
 
     void addControl(LinearLayout row, View control) {
         float fontScale = panel.getResources().getConfiguration().fontScale;
-        int height = dp(76 + Math.round(32 * Math.max(0, fontScale - 1)));
+        int height = dp(70 + Math.round(32 * Math.max(0, fontScale - 1)));
         var size = new LinearLayout.LayoutParams(0, height, 1);
         size.setMarginStart(dp(4));
         size.setMarginEnd(dp(4));
@@ -105,6 +116,7 @@ public final class CallControls implements AutoCloseable {
 
     @android.annotation.TargetApi(31)
     private void chooseAudioDevice() {
+        if (deviceDialog != null) deviceDialog.dismiss();
         var devices = audio.getAvailableCommunicationDevices();
         if (devices.isEmpty()) return;
         var context = panel.getContext();
@@ -120,7 +132,7 @@ public final class CallControls implements AutoCloseable {
             };
             if (current != null && current.getId() == device.getId()) selected = i;
         }
-        deviceDialog = new AlertDialog.Builder(context).setTitle(R.string.ng_call_audio_device)
+        deviceDialog = new AlertDialog.Builder(context, R.style.NgPlatformAlertDialog_Dark).setTitle(R.string.ng_call_audio_device)
                 .setSingleChoiceItems(labels, selected, (dialog, index) -> {
                     useCommunicationMode();
                     AudioDeviceInfo device = devices.get(index);
@@ -138,14 +150,34 @@ public final class CallControls implements AutoCloseable {
                 }).show();
     }
 
-    public void enableProximity() {
-        if (proximityEnabled || proximity == null) return;
-        proximityEnabled = true;
+    public void activate(boolean useProximity) {
+        proximityEnabled = useProximity;
         useCommunicationMode();
-        if (Build.VERSION.SDK_INT >= 31) {
-            AudioManager.OnCommunicationDeviceChangedListener listener = device -> updateProximity();
+        if (Build.VERSION.SDK_INT >= 31 && communicationListener == null) {
+            AudioManager.OnCommunicationDeviceChangedListener listener = device -> syncRoute();
             audio.addOnCommunicationDeviceChangedListener(panel.getContext().getMainExecutor(), listener);
             communicationListener = listener;
+            devicesListener = new android.media.AudioDeviceCallback() {
+                @Override public void onAudioDevicesAdded(AudioDeviceInfo[] devices) { refreshDevicePicker(); }
+                @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] devices) { refreshDevicePicker(); }
+            };
+            audio.registerAudioDeviceCallback(devicesListener,
+                    new android.os.Handler(android.os.Looper.getMainLooper()));
+            syncRoute();
+        }
+        updateProximity();
+    }
+
+    private void refreshDevicePicker() {
+        syncRoute();
+        if (deviceDialog != null && deviceDialog.isShowing()) chooseAudioDevice();
+    }
+
+    private void syncRoute() {
+        if (Build.VERSION.SDK_INT >= 31) {
+            AudioDeviceInfo device = audio.getCommunicationDevice();
+            speaker.setChecked(device != null && device.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER);
+            setControlIcon(speaker, speaker.isChecked() ? R.drawable.ng_call_speaker_on : R.drawable.ng_call_speaker);
         }
         updateProximity();
     }
@@ -185,7 +217,7 @@ public final class CallControls implements AutoCloseable {
         button.setTextColor(new ColorStateList(
                 new int[][]{new int[]{-android.R.attr.state_enabled}, new int[0]},
                 new int[]{0xFF9BA4B2, Color.WHITE}));
-        button.setTextSize(13);
+        button.setTextSize(12);
         button.setMaxLines(2);
         button.setEllipsize(android.text.TextUtils.TruncateAt.END);
         button.setGravity(Gravity.CENTER);
@@ -206,7 +238,7 @@ public final class CallControls implements AutoCloseable {
     private static GradientDrawable roundedControl(int color, float density) {
         var shape = new GradientDrawable();
         shape.setColor(color);
-        shape.setCornerRadius(20 * density);
+        shape.setCornerRadius(18 * density);
         return shape;
     }
 
@@ -248,6 +280,10 @@ public final class CallControls implements AutoCloseable {
             deviceDialog = null;
         }
         proximityEnabled = false;
+        if (devicesListener != null) {
+            audio.unregisterAudioDeviceCallback(devicesListener);
+            devicesListener = null;
+        }
         if (Build.VERSION.SDK_INT >= 31 && communicationListener != null) {
             audio.removeOnCommunicationDeviceChangedListener(
                     (AudioManager.OnCommunicationDeviceChangedListener) communicationListener);

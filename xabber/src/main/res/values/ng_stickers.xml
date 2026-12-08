@@ -1,0 +1,11 @@
+<resources>
+    <string name="ng_stickers">Stickers</string>
+    <string name="ng_close_stickers">Close stickers</string>
+    <string name="ng_sticker">Sticker</string>
+    <string name="ng_stickers_mood">Mood</string>
+    <string name="ng_stickers_space">Space</string>
+    <string name="ng_stickers_unavailable">Stickers can be sent in individual chats without end-to-end encryption.</string>
+    <string name="ng_sticker_provider">Upload this sticker through your XMPP provider?</string>
+    <string name="ng_sticker_create_failed">Could not prepare the sticker.</string>
+    <string name="ng_emoji_and_stickers">Emoji. Hold for stickers.</string>
+</resources>

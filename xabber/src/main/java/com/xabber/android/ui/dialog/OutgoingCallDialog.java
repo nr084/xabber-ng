@@ -18,7 +18,20 @@ import org.jxmpp.jid.EntityBareJid;
 public final class OutgoingCallDialog {
     private OutgoingCallDialog() {}
 
+    public static boolean isBlockedByEncryption(Activity activity, AccountJid account, UserJid user) {
+        if (!com.xabber.android.data.extension.omemo.OmemoSessions.getInstance().isRequired(account, user)) {
+            return false;
+        }
+        new androidx.appcompat.app.AlertDialog.Builder(activity)
+                .setTitle(R.string.ng_call_encryption_title)
+                .setMessage(R.string.ng_call_encryption_message)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+        return true;
+    }
+
     public static void start(Activity activity, AccountJid account, UserJid user, boolean video) {
+        if (isBlockedByEncryption(activity, account, user)) return;
         EntityBareJid peer = user.getJid().asEntityBareJidIfPossible();
         if (peer == null) return;
         Message offer = JingleInvitation.propose(peer, true, video);
@@ -33,14 +46,14 @@ public final class OutgoingCallDialog {
         }
         CallScreen dialog = new CallScreen(activity, video ? R.string.ng_video_call : R.string.ng_audio_call,
                 RosterManager.getInstance().getName(account, user), R.string.ng_call_dialing);
-        CallControls controls = new CallControls(dialog, dialog::dismiss);
+        var media = new com.xabber.android.data.call.OutgoingMediaSession();
+        CallControls controls = new CallControls(dialog, dialog::dismiss, media::setMicrophoneMuted);
         dialog.setCanceledOnTouchOutside(false);
         CallCameraControls camera = video ? new CallCameraControls() : null;
         Handler handler = new Handler(Looper.getMainLooper());
         CallRingback ringback = new CallRingback(handler);
         java.util.concurrent.atomic.AtomicReference<org.jxmpp.jid.FullJid> responder =
                 new java.util.concurrent.atomic.AtomicReference<>();
-        com.xabber.android.data.call.OutgoingMediaSession media = new com.xabber.android.data.call.OutgoingMediaSession();
         dialog.monitorConnection(media);
         java.util.concurrent.atomic.AtomicReference<JingleReason> reason = new java.util.concurrent.atomic.AtomicReference<>(JingleReason.Success);
         Runnable timeout = () -> {
@@ -74,7 +87,7 @@ public final class OutgoingCallDialog {
                 if (responder.get() != null && (!ended || !responder.get().equals(response.getFrom()))) return;
                 if (accepted) {
                     ringback.close();
-                    if (!video) controls.enableProximity();
+                    controls.activate(!video);
                     responder.set(response.getFrom().asEntityFullJidIfPossible());
                     handler.removeCallbacks(timeout);
                     handler.postDelayed(timeout, 60_000);
@@ -128,6 +141,8 @@ public final class OutgoingCallDialog {
         try {
             StanzaSender.sendStanza(connection, offer);
         } catch (NetworkException unavailable) {
+            controls.close();
+            media.close(null);
             connection.removeConnectionListener(disconnect);
             connection.removeSyncStanzaListener(responses);
             com.xabber.android.data.Application.getInstance().onError(unavailable);

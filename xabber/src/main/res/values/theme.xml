@@ -210,6 +210,8 @@
         <item name="android:colorBackground">@color/ng_light_surface</item>
         <item name="android:colorAccent">@color/ng_primary</item>
         <item name="buttonBarPositiveButtonStyle">@style/NgAlertAction.Light</item>
+        <item name="buttonBarNegativeButtonStyle">@style/NgAlertSecondaryAction</item>
+        <item name="buttonBarNeutralButtonStyle">@style/NgAlertSecondaryAction</item>
     </style>
 
     <style name="NgAlertDialog.Dark" parent="ThemeOverlay.AppCompat.Dialog.Alert">
@@ -217,6 +219,8 @@
         <item name="android:colorBackground">@color/ng_dark_surface</item>
         <item name="android:colorAccent">@color/ng_accent_dark</item>
         <item name="buttonBarPositiveButtonStyle">@style/NgAlertAction.Dark</item>
+        <item name="buttonBarNegativeButtonStyle">@style/NgAlertSecondaryAction</item>
+        <item name="buttonBarNeutralButtonStyle">@style/NgAlertSecondaryAction</item>
     </style>
 
     <style name="NgPlatformAlertDialog.Light" parent="android:style/Theme.Material.Light.Dialog.Alert">
@@ -224,6 +228,8 @@
         <item name="android:colorBackground">@color/ng_light_surface</item>
         <item name="android:colorAccent">@color/ng_primary</item>
         <item name="android:buttonBarPositiveButtonStyle">@style/NgAlertAction.Light</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/NgAlertSecondaryAction</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/NgAlertSecondaryAction</item>
     </style>
 
     <style name="NgPlatformAlertDialog.Dark" parent="android:style/Theme.Material.Dialog.Alert">
@@ -231,6 +237,15 @@
         <item name="android:colorBackground">@color/ng_dark_surface</item>
         <item name="android:colorAccent">@color/ng_accent_dark</item>
         <item name="android:buttonBarPositiveButtonStyle">@style/NgAlertAction.Dark</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/NgAlertSecondaryAction</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/NgAlertSecondaryAction</item>
+    </style>
+
+    <style name="NgAlertSecondaryAction" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:textAllCaps">false</item>
     </style>
 
     <style name="NgAlertAction" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
@@ -279,5 +294,26 @@
         <item name="colorSurface">@color/ng_dark_surface</item>
         <item name="android:navigationBarColor">@color/ng_dark_surface</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+    </style>
+
+    <style name="NgStickerSheet.Light" parent="NgAttachmentSheet.Light">
+        <item name="bottomSheetStyle">@style/NgStickerSheetSurface</item>
+    </style>
+
+    <style name="NgStickerSheet.Dark" parent="NgAttachmentSheet.Dark">
+        <item name="bottomSheetStyle">@style/NgStickerSheetSurface</item>
+    </style>
+
+    <style name="NgStickerSheetSurface" parent="Widget.MaterialComponents.BottomSheet.Modal">
+        <item name="backgroundTint">?attr/colorSurface</item>
+        <item name="shapeAppearanceOverlay">@style/NgStickerSheetCorners</item>
+    </style>
+
+    <style name="NgStickerSheetCorners">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">28dp</item>
+        <item name="cornerSizeTopRight">28dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
     </style>
 </resources>

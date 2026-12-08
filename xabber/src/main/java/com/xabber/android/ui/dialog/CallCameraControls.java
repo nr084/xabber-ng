@@ -41,7 +41,7 @@ public final class CallCameraControls {
         quality = new Button(context);
         toggle.setText(R.string.ng_camera_off);
         swap.setText(R.string.ng_camera_switch);
-        quality.setText(R.string.ng_video_quality);
+        quality.setText(R.string.ng_video_quality_auto);
         CallControls.styleControl(toggle, R.drawable.ng_call_camera);
         CallControls.styleControl(swap, R.drawable.ng_call_camera_switch);
         CallControls.styleControl(quality, R.drawable.ng_call_video_quality);
@@ -93,7 +93,7 @@ public final class CallCameraControls {
                 context.getText(R.string.ng_video_quality_data_saver),
                 context.getText(R.string.ng_video_quality_high)
         };
-        new AlertDialog.Builder(context)
+        new AlertDialog.Builder(context, R.style.NgPlatformAlertDialog_Dark)
                 .setTitle(R.string.ng_video_quality)
                 .setSingleChoiceItems(choices, selectedQuality.ordinal(), (picker, index) -> {
                     picker.dismiss();
@@ -104,6 +104,7 @@ public final class CallCameraControls {
                         if (!dialog.isShowing()) return;
                         if (success) {
                             selectedQuality = choice;
+                            quality.setText(choices[index]);
                             quality.setContentDescription(context.getString(
                                     R.string.ng_video_quality_selected, choices[index]));
                         } else {

@@ -431,6 +431,12 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
             try {
                 Stanza original = org.jivesoftware.smack.util.PacketParserUtils.parseStanza(originalStanza);
                 messageItem.setPacketId(original.getStanzaId());
+                if (original instanceof Message packet) messageItem.setSticker(StickerMessage.isSticker(packet));
+                if (!encrypted && !isPrivateMucChat && !isGroupchat && original instanceof Message packet
+                        && !messageItem.haveAttachments() && !messageItem.haveForwardedMessages()) {
+                    messageItem.setEphemeralSeconds(EphemeralMessages.readTimer(packet));
+                    if (messageItem.getEphemeralSeconds() > 0) messageItem.setRead(read);
+                }
             } catch (Exception ignored) { /* Legacy history can contain incomplete XML. */ }
         }
         messageItem.setOriginalFrom(originalFrom);
@@ -470,6 +476,11 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
 
     public String newFileMessage(final List<File> files, final List<Uri> uris, boolean protectedUpload,
                                  AttachmentReply reply) {
+        return newFileMessage(files, uris, protectedUpload, reply, null);
+    }
+
+    public String newFileMessage(final List<File> files, final List<Uri> uris, boolean protectedUpload,
+                                 AttachmentReply reply, String stickerDescription) {
         final boolean requireOmemo = protectedUpload || OmemoSessions.getInstance().isRequired(account,user);
         Realm realm = MessageDatabaseManager.getInstance().getNewBackgroundRealm();
         final String messageId = UUID.randomUUID().toString();
@@ -485,6 +496,10 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
                 messageItem.setAccount(account);
                 messageItem.setUser(user);
                 messageItem.setText(reply == null || reply.caption() == null ? "" : reply.caption());
+                if (stickerDescription != null) {
+                    messageItem.setSticker(true);
+                    messageItem.setText(stickerDescription);
+                }
                 if (reply != null) {
                     messageItem.setReplyId(reply.id());
                     messageItem.setReplyTo(reply.to());
@@ -709,6 +724,7 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
         return item != null && getType() == Message.Type.chat && !isPrivateMucChat && !isGroupchat
                 && !item.isIncoming() && item.isSent() && !item.isEncrypted() && !item.isOmemoRequired()
                 && !item.haveAttachments() && !item.haveForwardedMessages() && !item.isRetracted()
+                && item.getEphemeralSeconds() == 0
                 && item.getOriginalStanza() != null
                 && !OmemoSessions.getInstance().isRequired(account, user)
                 && SettingsManager.securityOtrMode(account) != SettingsManager.SecurityOtrMode.required
@@ -906,8 +922,21 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
             messageItem.setErrorDescription(Application.getInstance().getString(com.xabber.android.R.string.ng_send_unsupported_omemo));
             return false;
         }
+        boolean ephemeral = messageItem.getEphemeralSeconds() > 0;
+        if (messageItem.isSticker() && (requireOmemo || requireOtr || !personalChat
+                || !com.xabber.android.data.extension.filetransfer.JingleAttachmentSender.permitted(account, user))) {
+            return rejectAccountEncryptionChange(messageItem);
+        }
+        if (ephemeral && (!personalChat || requireOmemo || requireOtr || messageItem.haveAttachments()
+                || messageItem.haveForwardedMessages() || messageItem.getReplyId() != null
+                || OTRManager.getInstance().getSecurityLevel(account, user)
+                != com.xabber.android.data.extension.otr.SecurityLevel.plain)) {
+            return rejectAccountEncryptionChange(messageItem);
+        }
         String text = requireOmemo || encryptionDisabled ? messageItem.getText() : prepareText(messageItem.getText());
         messageItem.setEncrypted(!requireOmemo && OTRManager.getInstance().isEncrypted(text));
+        if ((ephemeral || messageItem.isSticker()) && messageItem.isEncrypted())
+            return rejectAccountEncryptionChange(messageItem);
         if (requireOtr && !messageItem.isEncrypted()) return rejectAccountEncryptionChange(messageItem);
         if (messageItem.getReplyId() != null && (requireOmemo || messageItem.isEncrypted())) {
             messageItem.setError(true);
@@ -951,8 +980,12 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
                     return false;
                 }
             }
-            message = createFileMessagePacket(messageItem.getStanzaId(),
-                    messageItem.getAttachments(), text);
+            if (messageItem.isSticker()) {
+                message = createMessagePacket(text, messageItem.getStanzaId());
+                StickerMessage.addTo(message, messageItem.getAttachments().first(), text);
+            } else {
+                message = createFileMessagePacket(messageItem.getStanzaId(), messageItem.getAttachments(), text);
+            }
 
         } else if (messageItem.haveForwardedMessages()) {
             Realm realm = MessageDatabaseManager.getInstance().getNewBackgroundRealm();
@@ -985,6 +1018,7 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
         }
 
         if (message != null) {
+            if (ephemeral) EphemeralMessages.addTimer(message, messageItem.getEphemeralSeconds());
             if (messageItem.getReplyId() != null) {
                 StandardExtensionElement.Builder reply = StandardExtensionElement.builder("reply", MessageManager.REPLY_NAMESPACE)
                         .addAttribute("id", messageItem.getReplyId());

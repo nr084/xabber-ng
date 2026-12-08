@@ -633,7 +633,8 @@ public class NextMamManager implements OnRosterReceivedListener, OnPacketListene
 
         DelayInformation messageDelay = DelayInformation.from(message);
 
-        String body = message.getBody();
+        String body = com.xabber.android.data.message.StickerMessage.isSticker(message)
+                ? HttpFileUploadManager.bodyIncludingFileMessages(message) : message.getBody();
         boolean archivedTombstone = body == null && message.getType() == Message.Type.chat
                 && message.hasExtension("retracted", com.xabber.android.data.message.MessageRetraction.RETRACT)
                 && message.getStanzaId() != null;
@@ -866,6 +867,8 @@ public class NextMamManager implements OnRosterReceivedListener, OnPacketListene
                 RealmList<ForwardId> forwardIds = chat.parseForwardedMessage(ui, originalMessage, message.getUniqueId());
                 if (forwardIds != null && !forwardIds.isEmpty())
                     message.setForwardedIds(forwardIds);
+                applyArchivedContentMetadata(message, originalMessage,
+                        !chat.isPrivateMucChat() && !chat.isGroupchat(), System.currentTimeMillis());
             }
 
             // notify about new message
@@ -886,6 +889,22 @@ public class NextMamManager implements OnRosterReceivedListener, OnPacketListene
             }
             realm.commitTransaction();
             return localMessage;
+        }
+    }
+
+    static void applyArchivedContentMetadata(MessageItem item, Message stanza, boolean personalChat, long now) {
+        item.setSticker(com.xabber.android.data.message.StickerMessage.isSticker(stanza));
+        if (item.isEncrypted() || item.isRetracted() || !personalChat
+                || item.haveAttachments() || item.haveForwardedMessages()) return;
+        long seconds = com.xabber.android.data.message.EphemeralMessages.readTimer(stanza);
+        if (seconds == 0) return;
+        item.setEphemeralSeconds(seconds);
+        if (item.isIncoming()) {
+            item.setRead(false);
+        } else {
+            long deadline = item.getTimestamp() + seconds * 1000;
+            if (deadline <= now) item.expireEphemeralText();
+            else item.setEphemeralDeadline(deadline);
         }
     }
 

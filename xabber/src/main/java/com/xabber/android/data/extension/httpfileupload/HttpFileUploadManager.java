@@ -30,6 +30,7 @@ import com.xabber.android.data.extension.references.RefFile;
 import com.xabber.android.data.extension.references.RefMedia;
 import com.xabber.android.data.extension.references.ReferencesManager;
 import com.xabber.android.data.log.LogManager;
+import com.xabber.android.data.message.AbstractChat;
 import com.xabber.android.data.message.MessageManager;
 import com.xabber.android.service.UploadService;
 
@@ -124,8 +125,10 @@ public class HttpFileUploadManager implements OnLoadListener, OnAccountRemovedLi
         }
 
         // else, upload files that haven't urls. Then write they in existing message and send
+        else if (messageItem.isSticker()) uploadSticker(messageItem.getAccount(), messageItem.getUser(),
+                notUploadedFilesPaths, messageItem.getText(), messageItem.getUniqueId(), context);
         else uploadFile(messageItem.getAccount(), messageItem.getUser(), notUploadedFilesPaths, null,
-                messageItem.getUniqueId(), context, messageItem.isOmemoRequired());
+                    messageItem.getUniqueId(), context, messageItem.isOmemoRequired());
     }
 
     public void uploadFile(final AccountJid account, final UserJid user,
@@ -248,6 +251,40 @@ public class HttpFileUploadManager implements OnLoadListener, OnAccountRemovedLi
     private boolean startProviderUpload(AccountJid account, UserJid user, List<String> filePaths,
                                         List<Uri> fileUris, String existMessageId, Context context,
                                         boolean protectedUpload, com.xabber.android.data.message.AttachmentReply reply) {
+        return startProviderUpload(account, user, filePaths, fileUris, existMessageId, context,
+                protectedUpload, reply, null);
+    }
+
+    public void uploadSticker(AccountJid account, UserJid user, List<String> paths, String description,
+                              String messageId, Context context) {
+        AbstractChat chat = MessageManager.getInstance().getChat(account, user);
+        if (chat == null || chat.isPrivateMucChat() || chat.isGroupchat()
+                || !JingleAttachmentSender.permitted(account, user)) {
+            android.widget.Toast.makeText(context, R.string.ng_stickers_unavailable,
+                    android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        String mode = android.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                .getString("file_transfer_method", "provider");
+        Runnable upload = () -> startProviderUpload(account, user, paths, null, messageId, context,
+                false, null, description);
+        if ("provider".equals(mode)) upload.run();
+        else if ("ask".equals(mode) || "direct".equals(mode)) {
+            new androidx.appcompat.app.AlertDialog.Builder(context)
+                    .setTitle(R.string.ng_stickers)
+                    .setMessage(R.string.ng_sticker_provider)
+                    .setPositiveButton(R.string.ng_transfer_provider, (dialog, button) -> upload.run())
+                    .setNegativeButton(android.R.string.cancel, null).show();
+        } else {
+            android.widget.Toast.makeText(context, R.string.ng_transfer_disabled,
+                    android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private boolean startProviderUpload(AccountJid account, UserJid user, List<String> filePaths,
+                                        List<Uri> fileUris, String existMessageId, Context context,
+                                        boolean protectedUpload, com.xabber.android.data.message.AttachmentReply reply,
+                                        String stickerDescription) {
         final long policyEpoch = UploadService.policyEpoch(account,user);
         protectedUpload |= OmemoSessions.getInstance().isRequired(account,user);
         if (isUploading) {
@@ -276,6 +313,7 @@ public class HttpFileUploadManager implements OnLoadListener, OnAccountRemovedLi
         intent.putExtra(UploadService.KEY_UPLOAD_SERVER_URL, (CharSequence) uploadServerUrl);
         intent.putExtra(UploadService.KEY_MESSAGE_ID, existMessageId);
         intent.putExtra(UploadService.KEY_POLICY_EPOCH, policyEpoch);
+        intent.putExtra(UploadService.KEY_STICKER_DESCRIPTION, stickerDescription);
         if (reply != null) {
             intent.putExtra(UploadService.KEY_REPLY_ID, reply.id());
             intent.putExtra(UploadService.KEY_REPLY_TO, reply.to());
@@ -374,7 +412,10 @@ public class HttpFileUploadManager implements OnLoadListener, OnAccountRemovedLi
         if (!message.hasExtension("file-sharing", "urn:xmpp:sfs:0")) return text;
         RealmList<Attachment> files = parseFileMessage(message);
         if (files.isEmpty()) return text;
-        if (text == null) return "";
+        if (text == null) {
+            String description = com.xabber.android.data.message.StickerMessage.description(message);
+            return description == null ? "" : description;
+        }
         java.util.Set<String> urls = new java.util.HashSet<>();
         for (Attachment file : files) urls.add(file.getFileUrl());
         String namespace = "urn:xmpp:fallback:0";

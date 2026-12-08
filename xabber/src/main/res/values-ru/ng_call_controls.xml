@@ -28,4 +28,8 @@
     <string name="ng_room_moderate_failed">Комната не приняла запрос модерации</string>
     <string name="ng_push_server_support">Сервер поддерживает push (XEP-0357)</string>
     <string name="ng_call_end_label">Завершить</string>
+    <string name="ng_call_mic">Микрофон</string>
+    <string name="ng_call_mic_muted">Микр. выкл.</string>
+    <string name="ng_call_encryption_title">Звонок недоступен</string>
+    <string name="ng_call_encryption_message">В этом чате требуется OMEMO. Звонки Xabber используют Jingle отдельно от OMEMO. Чтобы позвонить, измените требование шифрования в чате или учётной записи.</string>
 </resources>

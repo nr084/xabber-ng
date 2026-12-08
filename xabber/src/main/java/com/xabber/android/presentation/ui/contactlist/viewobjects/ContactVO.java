@@ -172,7 +172,9 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
         if (lastMessage == null) {
             messageText = statusText;
         } else {
-            if (lastMessage.haveAttachments() || lastMessage.isImage() || lastMessage.getFilePath() != null) {
+            if (lastMessage.isSticker()) {
+                messageText = Application.getInstance().getString(R.string.ng_sticker);
+            } else if (lastMessage.haveAttachments() || lastMessage.isImage() || lastMessage.getFilePath() != null) {
                 int label = R.string.ng_chat_preview_file;
                 if (lastMessage.haveAttachments()) {
                     if (lastMessage.getAttachments().size() > 1) {

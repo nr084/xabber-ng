@@ -1011,6 +1011,9 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
     }
 
     private void startCallWithPermissions(boolean video) {
+        if (com.xabber.android.ui.dialog.OutgoingCallDialog.isBlockedByEncryption(this, account, user)) {
+            return;
+        }
         java.util.List<String> missing = new java.util.ArrayList<>();
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED)
             missing.add(android.Manifest.permission.RECORD_AUDIO);

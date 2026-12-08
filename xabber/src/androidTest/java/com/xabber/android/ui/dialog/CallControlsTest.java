@@ -21,19 +21,25 @@ public class CallControlsTest {
             var context = new ContextThemeWrapper(instrumentation.getTargetContext(), R.style.Theme);
             CallScreen dialog = new CallScreen(context, R.string.ng_audio_call, "QA", R.string.ng_call_dialing);
             AtomicBoolean ended = new AtomicBoolean();
-            try (CallControls controls = new CallControls(dialog, () -> ended.set(true))) {
+            AtomicBoolean muted = new AtomicBoolean();
+            try (CallControls controls = new CallControls(dialog, () -> ended.set(true), muted::set)) {
                 var callRow = (LinearLayout) controls.panel().getChildAt(0);
                 var speaker = (ToggleButton) callRow.getChildAt(0);
                 assertNotNull(speaker.getCompoundDrawables()[1]);
-                var route = (Button) callRow.getChildAt(1);
-                var end = (Button) callRow.getChildAt(2);
+                var microphone = (ToggleButton) callRow.getChildAt(1);
+                microphone.performClick();
+                assertTrue(muted.get());
+                microphone.performClick();
+                assertFalse(muted.get());
+                var route = (Button) callRow.getChildAt(2);
+                var end = (Button) callRow.getChildAt(3);
                 assertEquals(context.getString(R.string.ng_call_end_action), end.getContentDescription());
                 assertNotNull(end.getCompoundDrawables()[1]);
                 assertTrue(end.performClick());
                 assertTrue(ended.get());
                 assertEquals(context.getString(R.string.ng_call_audio_device), route.getText());
                 assertTrue(route.hasOnClickListeners());
-                assertEquals(android.os.Build.VERSION.SDK_INT >= 31 ? View.VISIBLE : View.INVISIBLE,
+                assertEquals(android.os.Build.VERSION.SDK_INT >= 31 ? View.VISIBLE : View.GONE,
                         route.getVisibility());
 
                 var camera = new CallCameraControls();
@@ -54,11 +60,13 @@ public class CallControlsTest {
                         panel.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
                         panel.layout(0, 0, width, panel.getMeasuredHeight());
-                        for (View control : new View[]{route, end, toggle, cameraRow.getChildAt(0)}) {
+                        for (View control : new View[]{microphone, route, end}) {
+                            if (control.getVisibility() == View.GONE) continue;
                             assertEquals(speaker.getHeight(), control.getHeight());
                             assertTrue(Math.abs(speaker.getWidth() - control.getWidth()) <= 1);
                         }
-                        assertEquals(route.getLeft(), toggle.getLeft());
+                        assertEquals(speaker.getHeight(), toggle.getHeight());
+                        assertTrue(Math.abs(cameraRow.getChildAt(0).getWidth() - toggle.getWidth()) <= 1);
                         assertEquals(speaker.getLeft(), cameraRow.getChildAt(0).getLeft());
                         assertSame(callRow, panel.getChildAt(1));
                     }

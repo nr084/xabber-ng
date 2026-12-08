@@ -1,0 +1,12 @@
+<resources>
+    <string name="ng_send_options">Параметры отправки</string>
+    <string name="ng_ephemeral_send">Отправить исчезающее сообщение</string>
+    <string name="ng_ephemeral_expired">Сообщение исчезло</string>
+    <string name="ng_ephemeral_notification">Исчезающее сообщение</string>
+    <string name="ng_ephemeral_unavailable">Таймер доступен для новых текстовых сообщений в личных чатах без сквозного шифрования.</string>
+    <string name="ng_ephemeral_warning">Таймер: %1$s. Приложение собеседника должно поддерживать исчезающие сообщения. Сервер и другие устройства могут сохранить копию.</string>
+    <string name="ng_ephemeral_30_seconds">30 секунд</string>
+    <string name="ng_ephemeral_5_minutes">5 минут</string>
+    <string name="ng_ephemeral_1_hour">1 час</string>
+    <string name="ng_ephemeral_1_day">1 день</string>
+</resources>
