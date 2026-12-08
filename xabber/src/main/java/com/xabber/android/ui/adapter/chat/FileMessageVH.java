@@ -38,6 +38,7 @@ public class FileMessageVH extends MessageVH
     final ImageView messageImage;
     private final Drawable previewOutline;
     private Object previewBinding;
+    private boolean framelessSticker;
     final View fileLayout;
     final RecyclerView rvFileList;
     final FrameLayout imageGridContainer;
@@ -95,14 +96,20 @@ public class FileMessageVH extends MessageVH
         boolean inlineSticker = messageItem.isSticker() && messageItem.haveAttachments()
                 && messageItem.getAttachments().size() == 1 && messageItem.getAttachments().first().isImage()
                 && messageItem.getAttachments().first().getProtectedSource() == null;
+        framelessSticker = inlineSticker && !messageItem.haveForwardedMessages()
+                && messageItem.getReplyId() == null;
+        if (framelessSticker) {
+            messageBalloon.setBackground(null);
+            messageImage.setBackground(null);
+            messageImage.setClipToOutline(false);
+        }
         int side = Math.round(132 * context.getResources().getDisplayMetrics().density);
         ((com.xabber.android.ui.widget.ChatPhotoPreview) messageImage).setPreviewBox(inlineSticker ? side : 0);
         if (inlineSticker) {
             Attachment image = messageItem.getAttachments().first();
-            Runnable artworkReady = messageItem.haveForwardedMessages() || messageItem.getReplyId() != null
-                    ? null : () -> {
-                        if (previewBinding == binding) showStickerArtwork();
-                    };
+            Runnable artworkReady = framelessSticker ? () -> {
+                if (previewBinding == binding) messageText.setVisibility(View.GONE);
+            } : null;
             ImageGridBuilder.bindSinglePreview(messageImage, image.getFilePath(), image.getFileUrl(),
                     false, artworkReady);
             messageImage.setVisibility(View.VISIBLE);
@@ -115,22 +122,14 @@ public class FileMessageVH extends MessageVH
     }
 
     private void resetPreviewFrame() {
-        Drawable bubble = messageBalloon.getBackground();
-        if (bubble != null) bubble.mutate().setAlpha(255);
         messageImage.setBackground(previewOutline);
         messageImage.setClipToOutline(true);
     }
 
-    private void showStickerArtwork() {
-        Drawable bubble = messageBalloon.getBackground();
-        if (bubble != null) bubble.mutate().setAlpha(0);
-        messageImage.setBackground(null);
-        messageImage.setClipToOutline(false);
-        messageText.setVisibility(View.GONE);
-    }
-
     protected void setMessageContentPadding(boolean forwarded, boolean tail, boolean outgoing,
                                             boolean compactMedia, Context context) {
+        // Incoming and outgoing holders install their bubble after binding the preview.
+        if (framelessSticker) messageBalloon.setBackground(null);
         boolean hasPreview = messageImage.getVisibility() == View.VISIBLE
                 || imageGridContainer.getVisibility() == View.VISIBLE;
         float side = compactMedia ? (hasPreview ? 4f : 3f) : 12f;

@@ -1,12 +1,16 @@
 <resources>
     <string name="ng_send_options">Send options</string>
-    <string name="ng_ephemeral_send">Send disappearing message</string>
     <string name="ng_ephemeral_expired">This message has disappeared</string>
     <string name="ng_ephemeral_notification">Disappearing message</string>
     <string name="ng_ephemeral_unavailable">The timer is available for new text messages in individual chats without end-to-end encryption.</string>
-    <string name="ng_ephemeral_warning">Timer: %1$s. The recipient’s app must support disappearing messages. Servers and other devices may keep a copy.</string>
     <string name="ng_ephemeral_30_seconds">30 seconds</string>
     <string name="ng_ephemeral_5_minutes">5 minutes</string>
     <string name="ng_ephemeral_1_hour">1 hour</string>
     <string name="ng_ephemeral_1_day">1 day</string>
+    <string name="ng_send_immediately">Immediately</string>
+    <string name="ng_ephemeral_badge_seconds">30s</string>
+    <string name="ng_ephemeral_badge_minutes">5m</string>
+    <string name="ng_ephemeral_badge_hour">1h</string>
+    <string name="ng_ephemeral_badge_day">1d</string>
+    <string name="ng_send_timer_description">Send disappearing message, %1$s</string>
 </resources>

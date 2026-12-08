@@ -13,7 +13,7 @@ import static org.junit.Assert.*;
 
 public class StickerPickerTest {
     @Test
-    public void switchesBetweenSixPacksAndExportsASticker() throws Exception {
+    public void switchesBetweenEightPacksAndExportsASticker() throws Exception {
         var instrumentation = InstrumentationRegistry.getInstrumentation();
         var context = instrumentation.getTargetContext();
         AtomicReference<StickerPickerDialog.Sticker> selected = new AtomicReference<>();
@@ -24,11 +24,12 @@ public class StickerPickerTest {
             TabLayout tabs = find(content, TabLayout.class);
             GridLayout grid = find(content, GridLayout.class);
             assertEquals(TabLayout.MODE_SCROLLABLE, tabs.getTabMode());
-            assertEquals(6, tabs.getTabCount());
-            String[] firstStickers = {"😊", "🚀", "🐱", "🎉", "🍕", "👋"};
+            assertEquals(8, tabs.getTabCount());
+            assertEquals(4, grid.getColumnCount());
+            String[] firstStickers = {"😊", "🚀", "🐱", "🎉", "🍕", "👋", "⚽", "🎮"};
             for (int position = 0; position < firstStickers.length; position++) {
                 tabs.selectTab(tabs.getTabAt(position));
-                assertEquals(6, grid.getChildCount());
+                assertEquals(12, grid.getChildCount());
                 assertEquals(firstStickers[position], grid.getChildAt(0).getContentDescription());
             }
             tabs.selectTab(tabs.getTabAt(1));

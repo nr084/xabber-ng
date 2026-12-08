@@ -8,7 +8,6 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.view.View;
@@ -30,32 +29,65 @@ import java.io.IOException;
 import java.util.function.Consumer;
 
 public final class StickerPickerDialog extends BottomSheetDialog {
+    private static final int COLUMNS = 4;
     private static final int[][] TAB_STATES = {{android.R.attr.state_selected}, {}};
     private static final Pack[] PACKS = {
             new Pack(R.string.ng_stickers_mood, new Sticker[]{
                     new Sticker("😊", 0xFF6950A1), new Sticker("👍", 0xFF326D8C),
                     new Sticker("😂", 0xFF963A69), new Sticker("💛", 0xFF97630E),
-                    new Sticker("😎", 0xFF315783), new Sticker("🙌", 0xFF386A52)}),
+                    new Sticker("😎", 0xFF315783), new Sticker("🙌", 0xFF386A52),
+                    new Sticker("😍", 0xFF6950A1), new Sticker("🤔", 0xFF326D8C),
+                    new Sticker("😭", 0xFF963A69), new Sticker("🔥", 0xFF97630E),
+                    new Sticker("❤️", 0xFF315783), new Sticker("🤣", 0xFF386A52)}),
             new Pack(R.string.ng_stickers_space, new Sticker[]{
                     new Sticker("🚀", 0xFF433E90), new Sticker("🪐", 0xFF8A4F69),
                     new Sticker("🌙", 0xFF3B5D9C), new Sticker("🌟", 0xFF8D561B),
-                    new Sticker("🛸", 0xFF306B68), new Sticker("☄️", 0xFF944B3D)}),
+                    new Sticker("🛸", 0xFF306B68), new Sticker("☄️", 0xFF944B3D),
+                    new Sticker("👽", 0xFF6950A1), new Sticker("🌍", 0xFF326D8C),
+                    new Sticker("🌌", 0xFF963A69), new Sticker("✨", 0xFF97630E),
+                    new Sticker("🌈", 0xFF315783), new Sticker("☀️", 0xFF386A52)}),
             new Pack(R.string.ng_stickers_animals, new Sticker[]{
                     new Sticker("🐱", 0xFF884C44), new Sticker("🐶", 0xFF376A72),
                     new Sticker("🦊", 0xFF92482E), new Sticker("🐼", 0xFF535982),
-                    new Sticker("🐸", 0xFF416747), new Sticker("🐧", 0xFF395E8C)}),
+                    new Sticker("🐸", 0xFF416747), new Sticker("🐧", 0xFF395E8C),
+                    new Sticker("🐻", 0xFF6950A1), new Sticker("🐰", 0xFF326D8C),
+                    new Sticker("🦄", 0xFF963A69), new Sticker("🐈", 0xFF97630E),
+                    new Sticker("🐢", 0xFF315783), new Sticker("🦖", 0xFF386A52)}),
             new Pack(R.string.ng_stickers_celebrations, new Sticker[]{
                     new Sticker("🎉", 0xFF963A69), new Sticker("🎂", 0xFF75609A),
                     new Sticker("🎁", 0xFF964555), new Sticker("🎈", 0xFF385985),
-                    new Sticker("🎆", 0xFF675092), new Sticker("🥳", 0xFF826128)}),
+                    new Sticker("🎆", 0xFF675092), new Sticker("🥳", 0xFF826128),
+                    new Sticker("🎊", 0xFF6950A1), new Sticker("🏆", 0xFF326D8C),
+                    new Sticker("🎄", 0xFF963A69), new Sticker("🎃", 0xFF97630E),
+                    new Sticker("🪩", 0xFF315783), new Sticker("🎶", 0xFF386A52)}),
             new Pack(R.string.ng_stickers_food, new Sticker[]{
                     new Sticker("🍕", 0xFF88412C), new Sticker("🍔", 0xFF684B35),
                     new Sticker("🍓", 0xFF903955), new Sticker("🍩", 0xFF725B91),
-                    new Sticker("🍉", 0xFF397352), new Sticker("☕", 0xFF6D4D3D)}),
+                    new Sticker("🍉", 0xFF397352), new Sticker("☕", 0xFF6D4D3D),
+                    new Sticker("🍟", 0xFF6950A1), new Sticker("🍦", 0xFF326D8C),
+                    new Sticker("🍿", 0xFF963A69), new Sticker("🍫", 0xFF97630E),
+                    new Sticker("🌮", 0xFF315783), new Sticker("🍰", 0xFF386A52)}),
             new Pack(R.string.ng_stickers_greetings, new Sticker[]{
                     new Sticker("👋", 0xFF6950A1), new Sticker("🤝", 0xFF386A52),
                     new Sticker("🙏", 0xFF835372), new Sticker("🫶", 0xFF943E62),
-                    new Sticker("✌️", 0xFF326D8C), new Sticker("👊", 0xFF3E568B)})
+                    new Sticker("✌️", 0xFF326D8C), new Sticker("👊", 0xFF3E568B),
+                    new Sticker("👏", 0xFF6950A1), new Sticker("👌", 0xFF326D8C),
+                    new Sticker("🤗", 0xFF963A69), new Sticker("💪", 0xFF97630E),
+                    new Sticker("🫡", 0xFF315783), new Sticker("🤞", 0xFF386A52)}),
+            new Pack(R.string.ng_stickers_sports, new Sticker[]{
+                    new Sticker("⚽", 0xFF6950A1), new Sticker("🏀", 0xFF326D8C),
+                    new Sticker("🎾", 0xFF963A69), new Sticker("🏐", 0xFF97630E),
+                    new Sticker("🏓", 0xFF315783), new Sticker("🏸", 0xFF386A52),
+                    new Sticker("🥊", 0xFF6950A1), new Sticker("🛹", 0xFF326D8C),
+                    new Sticker("🎯", 0xFF963A69), new Sticker("🏅", 0xFF97630E),
+                    new Sticker("🏃", 0xFF315783), new Sticker("🚴", 0xFF386A52)}),
+            new Pack(R.string.ng_stickers_games, new Sticker[]{
+                    new Sticker("🎮", 0xFF6950A1), new Sticker("🕹️", 0xFF326D8C),
+                    new Sticker("👾", 0xFF963A69), new Sticker("🎲", 0xFF97630E),
+                    new Sticker("♟️", 0xFF315783), new Sticker("🧩", 0xFF386A52),
+                    new Sticker("🃏", 0xFF6950A1), new Sticker("🎰", 0xFF326D8C),
+                    new Sticker("🪄", 0xFF963A69), new Sticker("🔮", 0xFF97630E),
+                    new Sticker("⚡", 0xFF315783), new Sticker("💎", 0xFF386A52)})
     };
 
     private record Pack(int name, Sticker[] stickers) {}
@@ -110,7 +142,7 @@ public final class StickerPickerDialog extends BottomSheetDialog {
         content.addView(packs, new LinearLayout.LayoutParams(-1, dp(48)));
 
         GridLayout grid = new GridLayout(themed);
-        grid.setColumnCount(3);
+        grid.setColumnCount(COLUMNS);
         grid.setPadding(0, dp(8), 0, 0);
         content.addView(grid, new LinearLayout.LayoutParams(-1, -2));
         packs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
@@ -149,12 +181,12 @@ public final class StickerPickerDialog extends BottomSheetDialog {
         label.setTextSize(14);
         label.setGravity(Gravity.CENTER);
         label.setSingleLine(true);
-        label.setPadding(dp(13), 0, dp(13), 0);
         label.setLayoutParams(new ViewGroup.LayoutParams(-2, dp(38)));
         var selector = new StateListDrawable();
-        selector.addState(TAB_STATES[0], new InsetDrawable(rounded(active, 12), dp(3), 0, dp(3), 0));
+        selector.addState(TAB_STATES[0], rounded(active, 12));
         selector.addState(TAB_STATES[1], rounded(Color.TRANSPARENT, 12));
         label.setBackground(selector);
+        label.setPaddingRelative(dp(14), 0, dp(14), 0);
         return tabs.newTab().setText(name).setCustomView(label);
     }
 
@@ -176,15 +208,15 @@ public final class StickerPickerDialog extends BottomSheetDialog {
             ImageButton button = new ImageButton(grid.getContext());
             button.setImageBitmap(sticker.render());
             button.setScaleType(ImageButton.ScaleType.FIT_CENTER);
-            button.setPadding(dp(9), dp(5), dp(9), dp(5));
+            button.setPadding(dp(3), dp(2), dp(3), dp(2));
             button.setContentDescription(sticker.glyph());
             button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x287F91AC),
                     null, rounded(Color.WHITE, 18)));
             GridLayout.LayoutParams size = new GridLayout.LayoutParams(
-                    GridLayout.spec(index / 3), GridLayout.spec(index % 3, 1f));
+                    GridLayout.spec(index / COLUMNS), GridLayout.spec(index % COLUMNS, 1f));
             size.width = 0;
-            size.height = dp(88);
-            size.setMargins(dp(3), dp(2), dp(3), dp(2));
+            size.height = dp(66);
+            size.setMargins(dp(1), dp(1), dp(1), dp(1));
             grid.addView(button, size);
             button.setOnClickListener(view -> {
                 dismiss();

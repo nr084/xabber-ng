@@ -137,6 +137,15 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
     private EditText inputView;
     private ImageButton sendButton;
+    private TextView sendTimerBadge;
+    private int sendMode;
+
+    private static final long[] SEND_DURATIONS = {0, 30, 300, 3600, 86400};
+    private static final int[] SEND_MODE_LABELS = {R.string.ng_send_immediately,
+            R.string.ng_ephemeral_30_seconds, R.string.ng_ephemeral_5_minutes,
+            R.string.ng_ephemeral_1_hour, R.string.ng_ephemeral_1_day};
+    private static final int[] SEND_TIMER_LABELS = {0, R.string.ng_ephemeral_badge_seconds,
+            R.string.ng_ephemeral_badge_minutes, R.string.ng_ephemeral_badge_hour, R.string.ng_ephemeral_badge_day};
     private View editBanner;
     private View cancelEditButton;
     private android.widget.FrameLayout emojiPanel;
@@ -240,6 +249,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             if (restoredForwardIds != null) forwardIds = restoredForwardIds;
             pendingReplyId = savedInstanceState.getString("pendingReplyId");
             pendingReplyTo = savedInstanceState.getString("pendingReplyTo");
+            sendMode = savedInstanceState.getInt("sendMode");
         }
 
         Bundle args = getArguments();
@@ -260,6 +270,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         btnScrollDown.setOnClickListener(this);
 
         sendButton = (ImageButton) view.findViewById(R.id.button_send_message);
+        sendTimerBadge = view.findViewById(R.id.ng_send_timer_badge);
         sendButton.setColorFilter(ColorManager.getInstance().getAccountPainter().getGreyMain());
 
         View emojiButton = view.findViewById(R.id.button_emoji);
@@ -342,7 +353,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             if (!isInputEmpty && voiceStartTime == 0) sendMessage();
         });
         sendButton.setOnLongClickListener(v -> {
-            if (isInputEmpty || editingMessageId != null || voiceStartTime != 0) return false;
+            if (editingMessageId != null || voiceStartTime != 0) return false;
             showSendOptions();
             return true;
         });
@@ -494,6 +505,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
     private void showHeldVoiceRecording() {
         voiceStartTime = android.os.SystemClock.elapsedRealtime();
+        updateSendTimerBadge();
         hideEmojiPanel();
         voiceRecordingRow.setVisibility(View.VISIBLE);
         voiceRecordingTime.setTextColor(voiceRecordingColor());
@@ -758,6 +770,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     public void setChat(AccountJid accountJid, UserJid userJid) {
         boolean changed = !java.util.Objects.equals(account, accountJid) || !java.util.Objects.equals(user, userJid);
         if (changed) {
+            sendMode = 0;
             finishEditing();
             hideEmojiPanel();
         }
@@ -1267,49 +1280,40 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     private void sendMessage() {
-        sendMessage(0);
+        sendMessage(editingMessageId == null ? SEND_DURATIONS[sendMode] : 0);
     }
 
     private boolean canSendEphemeralText() {
         return isAdded() && editingMessageId == null && pendingReplyId == null
-                && (forwardIds == null || forwardIds.isEmpty()) && !inputView.getText().toString().trim().isEmpty()
+                && (forwardIds == null || forwardIds.isEmpty())
                 && supportsOmemo(getChat()) && allowsPlainReactions()
                 && OTRManager.getInstance().getSecurityLevel(account, user) == SecurityLevel.plain;
     }
 
     private void showSendOptions() {
+        CharSequence[] labels = new CharSequence[SEND_MODE_LABELS.length];
+        for (int option = 0; option < labels.length; option++) labels[option] = getText(SEND_MODE_LABELS[option]);
         new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.ng_send_options)
-                .setItems(new CharSequence[]{getText(R.string.chat_send), getText(R.string.ng_ephemeral_send)},
-                        (dialog, option) -> {
-                            if (option == 0) sendMessage();
-                            else showEphemeralOptions();
-                        })
+                .setSingleChoiceItems(labels, sendMode, (dialog, option) -> {
+                    if (option != 0 && !canSendEphemeralText()) {
+                        ((AlertDialog) dialog).getListView().setItemChecked(sendMode, true);
+                        Toast.makeText(requireContext(), R.string.ng_ephemeral_unavailable, Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    sendMode = option;
+                    updateComposerSecurity();
+                    dialog.dismiss();
+                })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
-    private void showEphemeralOptions() {
-        if (!canSendEphemeralText()) {
-            new AlertDialog.Builder(requireContext()).setMessage(R.string.ng_ephemeral_unavailable)
-                    .setPositiveButton(android.R.string.ok, null).show();
-            return;
-        }
-        long[] durations = {30, 300, 3600, 86400};
-        CharSequence[] labels = {getText(R.string.ng_ephemeral_30_seconds), getText(R.string.ng_ephemeral_5_minutes),
-                getText(R.string.ng_ephemeral_1_hour), getText(R.string.ng_ephemeral_1_day)};
-        int[] selected = {0};
-        new AlertDialog.Builder(requireContext())
-                .setTitle(R.string.ng_ephemeral_send)
-                .setSingleChoiceItems(labels, 0, (dialog, position) -> selected[0] = position)
-                .setPositiveButton(android.R.string.ok, (dialog, button) ->
-                        new AlertDialog.Builder(requireContext())
-                                .setMessage(getString(R.string.ng_ephemeral_warning, labels[selected[0]]))
-                                .setPositiveButton(R.string.chat_send,
-                                        (confirmation, action) -> sendMessage(durations[selected[0]]))
-                                .setNegativeButton(android.R.string.cancel, null).show())
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+    private boolean updateSendTimerBadge() {
+        boolean visible = sendMode != 0 && editingMessageId == null && voiceStartTime == 0;
+        sendTimerBadge.setVisibility(visible ? View.VISIBLE : View.GONE);
+        if (visible) sendTimerBadge.setText(SEND_TIMER_LABELS[sendMode]);
+        return visible;
     }
 
     private void sendMessage(long ephemeralSeconds) {
@@ -1376,6 +1380,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     /** Shows the next-send policy, never a promise that an unsent message is already protected. */
     private void updateComposerSecurity() {
         if (composerSecurityRow == null || !isAdded()) return;
+        boolean timed = updateSendTimerBadge();
         AbstractChat chat = getChat();
         if (chat == null || chat instanceof RoomChat
                 || (!supportsOmemo(chat) && SettingsManager.securityOtrMode(account) == SettingsManager.SecurityOtrMode.disabled)) {
@@ -1453,6 +1458,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         composerSecurityRow.setVisibility(View.VISIBLE);
         if (sendButton != null) sendButton.setContentDescription(getString(
                 editingMessageId == null ? sendDescription : R.string.ng_edit_save));
+        if (timed) sendButton.setContentDescription(getString(R.string.ng_send_timer_description,
+                getString(SEND_MODE_LABELS[sendMode])));
     }
 
     private void onScrollDownClick() {
@@ -1891,6 +1898,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         outState.putStringArrayList("forwardIds", new ArrayList<>(forwardIds));
         outState.putString("pendingReplyId", pendingReplyId);
         outState.putString("pendingReplyTo", pendingReplyTo);
+        outState.putInt("sendMode", sendMode);
         if (editingMessageId != null) {
             outState.putString("editingMessageId", editingMessageId);
             outState.putString("editingMessageText", inputView.getText().toString());

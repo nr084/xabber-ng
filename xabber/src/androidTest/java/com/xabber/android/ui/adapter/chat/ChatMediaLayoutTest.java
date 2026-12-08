@@ -117,7 +117,7 @@ public class ChatMediaLayoutTest {
     }
 
     @Test
-    public void artworkHidesTheStickerBubbleAndRecycledPhotoRestoresIt() throws Exception {
+    public void stickerHasNoFrameWhileLoadingAndRecycledPhotoRestoresIt() throws Exception {
         var instrumentation = InstrumentationRegistry.getInstrumentation();
         var target = instrumentation.getTargetContext();
         var file = java.io.File.createTempFile("sticker-preview", ".png", target.getCacheDir());
@@ -143,21 +143,26 @@ public class ChatMediaLayoutTest {
                 View bubble = row.get().findViewById(R.id.message_balloon);
                 bubble.setBackgroundResource(R.drawable.ng_bubble_middle);
                 holder.set(new FileMessageVH(row.get(), null, null, null, R.style.ThemeDark));
+                row.get().findViewById(R.id.message_text).setVisibility(View.VISIBLE);
                 holder.get().setupImageOrFile(item, context);
-                assertEquals(255, bubble.getBackground().getAlpha());
+                assertEquals(null, bubble.getBackground());
+                bubble.setBackgroundResource(R.drawable.ng_bubble_middle);
+                holder.get().setMessageContentPadding(false, true, true, true, context);
+                assertEquals(null, bubble.getBackground());
             });
             var loaded = new java.util.concurrent.atomic.AtomicBoolean();
             for (int attempt = 0; attempt < 30 && !loaded.get(); attempt++) {
                 instrumentation.runOnMainSync(() -> loaded.set(
-                        row.get().findViewById(R.id.message_balloon).getBackground().getAlpha() == 0));
+                        row.get().findViewById(R.id.message_text).getVisibility() == View.GONE));
                 if (!loaded.get()) Thread.sleep(100);
             }
-            assertTrue("The background should disappear after the sticker artwork loads", loaded.get());
+            assertTrue("The text fallback should disappear after the sticker artwork loads", loaded.get());
             instrumentation.runOnMainSync(() -> {
                 View preview = row.get().findViewById(R.id.message_image);
                 assertEquals(null, preview.getBackground());
                 assertEquals(View.GONE, row.get().findViewById(R.id.message_text).getVisibility());
                 item.setSticker(false);
+                row.get().findViewById(R.id.message_balloon).setBackgroundResource(R.drawable.ng_bubble_middle);
                 holder.get().setupImageOrFile(item, row.get().getContext());
                 assertEquals(255, row.get().findViewById(R.id.message_balloon).getBackground().getAlpha());
                 assertTrue(row.get().findViewById(R.id.imageGridContainer).getClipToOutline());
@@ -199,7 +204,7 @@ public class ChatMediaLayoutTest {
                             row.layout(0, 0, row.getMeasuredWidth(), row.getMeasuredHeight());
                             assertTrue(media.getMeasuredWidth() > 0);
                             assertTrue(media.getMeasuredHeight() > 0);
-                            assertTrue(media.getClipToOutline());
+                            assertEquals(!sticker, media.getClipToOutline());
                             assertTrue(media.getLeft() >= com.xabber.android.utils.Utils.dipToPx(9, context));
                             assertTrue(media.getTop() >= com.xabber.android.utils.Utils.dipToPx(4, context));
                             assertTrue(media.getRight() <= bubble.getWidth() - bubble.getPaddingRight());

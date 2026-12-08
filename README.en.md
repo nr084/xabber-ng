@@ -2,8 +2,8 @@
 
 <h1 align="center">Xabber NG</h1>
 <p align="center">
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.4/xabber-ng-0.8.4-apk.apk"><strong>Download APK 0.8.4</strong></a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.4">All APK variants</a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.5/xabber-ng-0.8.5-apk.apk"><strong>Download APK 0.8.5</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.5">All APK variants</a> ·
   <a href="https://nr084.github.io/xabber-ng/#en">Comparison with screenshots</a> ·
   <a href="README.md">Русский</a>
 </p>
@@ -15,7 +15,7 @@ Xabber NG continues Redsolution’s classic 2.6.6 Android client. It retains XMP
 | Area | Classic Xabber | Xabber NG |
 | --- | --- | --- |
 | 📞 Calls | XMPP direct chats and rooms | Direct Jingle audio and video calls with full-screen controls, microphone mute, speakerphone, audio device selection and camera controls. Check connection quality and choose an outgoing video mode up to 720p. Long-press the call button to choose audio or video. Group invitations open the configured conferencing service. [Video call](docs/assets/video-call-quality-0.8.0-en.png) |
-| 💬 Chats | Direct messages and MUC rooms | Compact chats with avatars, replies that jump to the original message, reactions in plaintext chats, last-message correction, plaintext retraction and moderation in compatible rooms. Delivery receipts and read markers require peer support. Hold the emoji button for six sticker packs or Send for the disappearing-message timer. [Sticker picker](docs/assets/sticker-picker-0.8.4-en.png) |
+| 💬 Chats | Direct messages and MUC rooms | Compact chats with avatars, replies that jump to the original message, reactions in plaintext chats, last-message correction, plaintext retraction and moderation in compatible rooms. Delivery receipts and read markers require peer support. Hold the emoji button for 96 stickers in eight packs. Hold Send to choose a timer and tap it to send. [Sticker picker](docs/assets/sticker-picker-0.8.5-en.png) |
 | 🔐 Encryption | OTR for compatible peers | OMEMO and OMEMO 2 protect direct messages across trusted devices. Standard OMEMO 2 also encrypts attachments. OMEMO 2-PQ adds post-quantum protection for direct text. The account card lets you require a mode for all direct chats of that account. [Encryption modes](docs/assets/message-encryption-0.8.3-en.png) |
 | 📎 Attachments | File and image transfers | Photos from the camera or gallery, documents and voice recordings. HTTP Upload uses your XMPP provider’s service. Jingle is available for compatible peers and files. The current IBB transfer mode has no end-to-end encryption. [Transfer options](docs/assets/transfer-0.7.6-en.png) |
 | 🔄 Devices and rooms | Contacts, rooms and core XMPP presence | Read state and room bookmarks can sync through PEP, bookmarked rooms can auto-join, and compatible servers provide message history and stream resumption. |

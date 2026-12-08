@@ -933,7 +933,12 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
                 != com.xabber.android.data.extension.otr.SecurityLevel.plain)) {
             return rejectAccountEncryptionChange(messageItem);
         }
-        String text = requireOmemo || encryptionDisabled ? messageItem.getText() : prepareText(messageItem.getText());
+        // Opportunistic OTR can append an invisible handshake invitation to plaintext.
+        // Timed messages are only allowed in plaintext and must not advertise OTR.
+        String text = messageItem.getText();
+        if (!ephemeral && !requireOmemo && !encryptionDisabled) {
+            text = prepareText(text);
+        }
         messageItem.setEncrypted(!requireOmemo && OTRManager.getInstance().isEncrypted(text));
         if ((ephemeral || messageItem.isSticker()) && messageItem.isEncrypted())
             return rejectAccountEncryptionChange(messageItem);

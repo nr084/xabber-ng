@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.amulyakhare.textdrawable.util.ColorGenerator;
 import com.xabber.android.R;
+import com.xabber.android.data.SettingsManager;
 import com.xabber.android.data.database.MessageDatabaseManager;
 import com.xabber.android.data.database.messagerealm.MessageItem;
 import com.xabber.android.data.extension.otr.OTRManager;
@@ -110,7 +111,16 @@ public class MessageVH extends BasicMessageVH implements View.OnClickListener, V
         }
 
         // Separate the trailing layout marker from URLs recognized by TextView's auto-linking.
-        if (messageItem.getMarkupText() != null && !messageItem.getMarkupText().isEmpty())
+        if (messageItem.getEphemeralDeadline() < 0) {
+            var expired = new android.text.SpannableString(messageItem.getText());
+            expired.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.ITALIC),
+                    0, expired.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            int gray = SettingsManager.interfaceTheme() == SettingsManager.InterfaceTheme.dark
+                    ? 0xFFB6BCC6 : 0xFF535D6A;
+            expired.setSpan(new android.text.style.ForegroundColorSpan(gray),
+                    0, expired.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            messageText.setText(expired);
+        } else if (messageItem.getMarkupText() != null && !messageItem.getMarkupText().isEmpty())
             messageText.setText(Html.fromHtml(
                     messageItem.getMarkupText().replace("\n", "<br/>").concat(" &zwj;"),
                     null, new ClickTagHandler(extraData.getContext(),
@@ -223,6 +233,7 @@ public class MessageVH extends BasicMessageVH implements View.OnClickListener, V
 
     protected void setUpMessageBalloonBackground(View view, ColorStateList colorList) {
         final Drawable originalBackgroundDrawable = view.getBackground();
+        if (originalBackgroundDrawable == null) return;
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             originalBackgroundDrawable.setTintList(colorList);

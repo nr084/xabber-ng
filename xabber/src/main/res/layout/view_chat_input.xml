@@ -179,6 +179,9 @@
         />
 
 
+    <FrameLayout
+        android:layout_width="48dp"
+        android:layout_height="48dp">
     <ImageButton
         android:id="@+id/button_send_message"
         android:layout_width="48dp"
@@ -189,6 +192,22 @@
         android:src="@drawable/ic_send"
         app:tint="?attr/chat_input_button_color"
         />
+        <TextView
+            android:id="@+id/ng_send_timer_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="3dp"
+            android:layout_marginBottom="3dp"
+            android:background="?attr/chat_input_background"
+            android:importantForAccessibility="no"
+            android:includeFontPadding="false"
+            android:paddingHorizontal="3dp"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </FrameLayout>
     </LinearLayout>
     <FrameLayout
         android:id="@+id/ng_emoji_panel"

@@ -1341,3 +1341,5 @@ GitHub Releases показывает единственный публичный
 - Встроенные «О-оу» и «Пузырьки» синтезированы для проекта. Для сканирования используется ZXing Android Embedded 4.3.0. [Версия библиотеки](https://github.com/journeyapps/zxing-android-embedded/releases/tag/v4.3.0)
 
 - 0.8.4: 8 targeted Android tests passed on API 37 after the sticker rendering change, including transparent artwork, placeholder framing, recycled rows and the six-pack picker.
+
+- Следующая версия, Android 17. Восемь проверок разметки чата и выбора стикеров прошли. В локальном чате подтверждены пять вариантов отправки, сохранение черновика при выборе, сброс таймера пунктом Immediately и отправка коротким нажатием с сохранением выбранного режима.
