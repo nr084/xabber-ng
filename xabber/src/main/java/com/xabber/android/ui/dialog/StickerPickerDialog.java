@@ -27,6 +27,10 @@ public final class StickerPickerDialog extends BottomSheetDialog {
     private static final int COLUMNS = 4;
     private static final int[][] TAB_STATES = {{android.R.attr.state_selected}, {}};
     public StickerPickerDialog(Context context, Consumer<StickerArtwork.Sticker> selected) {
+        this(context, new StickerHistory(context), selected);
+    }
+
+    StickerPickerDialog(Context context, StickerHistory history, Consumer<StickerArtwork.Sticker> selected) {
         super(context, SettingsManager.interfaceTheme() == SettingsManager.InterfaceTheme.dark
                 ? R.style.NgStickerSheet_Dark : R.style.NgStickerSheet_Light);
         Context themed = getContext();
@@ -73,6 +77,7 @@ public final class StickerPickerDialog extends BottomSheetDialog {
         packs.setBackground(rounded(track, 16));
         packs.setSelectedTabIndicatorHeight(0);
         packs.setTabRippleColor(ColorStateList.valueOf(0x187F91AC));
+        packs.addTab(makePackTab(packs, themed.getString(R.string.ng_stickers_recent), subdued, active, activeText));
         for (var pack : catalog) packs.addTab(makePackTab(packs, pack.title(), subdued, active, activeText));
         content.addView(packs, new LinearLayout.LayoutParams(-1, dp(48)));
 
@@ -82,12 +87,14 @@ public final class StickerPickerDialog extends BottomSheetDialog {
         content.addView(grid, new LinearLayout.LayoutParams(-1, -2));
         packs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override public void onTabSelected(TabLayout.Tab tab) {
-                populate(grid, catalog.get(tab.getPosition()).stickers(), selected);
+                int position = tab.getPosition();
+                if (position == 0) populateRecent(grid, catalog, history, selected);
+                else populate(grid, catalog.get(position - 1).stickers(), selected, null);
             }
             @Override public void onTabUnselected(TabLayout.Tab tab) {}
             @Override public void onTabReselected(TabLayout.Tab tab) {}
         });
-        populate(grid, catalog.get(0).stickers(), selected);
+        populateRecent(grid, catalog, history, selected);
         NestedScrollView scroll = new NestedScrollView(themed);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.addView(content);
@@ -136,7 +143,17 @@ public final class StickerPickerDialog extends BottomSheetDialog {
         return Utils.dipToPx(value, getContext());
     }
 
-    private void populate(GridLayout grid, java.util.List<StickerArtwork.Sticker> stickers, Consumer<StickerArtwork.Sticker> selected) {
+    private void populateRecent(GridLayout grid, java.util.List<StickerArtwork.Pack> catalog,
+                                StickerHistory history, Consumer<StickerArtwork.Sticker> selected) {
+        populate(grid, history.ranked(catalog), selected, sticker -> {
+            history.remove(sticker.id());
+            populateRecent(grid, catalog, history, selected);
+        });
+    }
+
+    private void populate(GridLayout grid, java.util.List<StickerArtwork.Sticker> stickers,
+                          Consumer<StickerArtwork.Sticker> selected,
+                          Consumer<StickerArtwork.Sticker> remove) {
         grid.removeAllViews();
         for (int index = 0; index < stickers.size(); index++) {
             var sticker = stickers.get(index);
@@ -153,6 +170,18 @@ public final class StickerPickerDialog extends BottomSheetDialog {
             size.height = dp(66);
             size.setMargins(dp(1), dp(1), dp(1), dp(1));
             grid.addView(button, size);
+            if (remove != null) {
+                button.setOnLongClickListener(anchor -> {
+                    var menu = new androidx.appcompat.widget.PopupMenu(anchor.getContext(), anchor, Gravity.END);
+                    menu.getMenu().add(R.string.ng_stickers_remove_recent);
+                    menu.setOnMenuItemClickListener(item -> {
+                        remove.accept(sticker);
+                        return true;
+                    });
+                    menu.show();
+                    return true;
+                });
+            }
             button.setOnClickListener(view -> {
                 dismiss();
                 selected.accept(sticker);

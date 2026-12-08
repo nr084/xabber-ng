@@ -346,7 +346,10 @@ public class NotificationManager implements OnInitializedListener, OnAccountChan
                 persistentNotificationBuilder.setSmallIcon(R.drawable.ic_stat_offline);
             }
 
-            persistentNotificationBuilder.setContentText(getConnectionState(waiting, connecting, connected, accounts.size()));
+            String status = accounts.size() == 1
+                    ? getSingleAccountState(accounts.iterator().next(), waiting, connecting, connected)
+                    : getConnectionState(waiting, connecting, connected, accounts.size());
+            persistentNotificationBuilder.setContentText(status);
         }
 
         persistentNotificationBuilder.setContentIntent(PendingIntent.getActivity(application, 0, persistentIntent,
@@ -355,12 +358,15 @@ public class NotificationManager implements OnInitializedListener, OnAccountChan
         return persistentNotificationBuilder.build();
     }
 
+    private String getSingleAccountState(AccountItem account, int waiting, int connecting, int connected) {
+        if (!account.isEnabled()) return application.getString(R.string.status_disconnected);
+        if (connected > 0) return application.getString(R.string.ng_single_account_online);
+        if (connecting > 0) return application.getString(R.string.ng_single_account_connecting);
+        if (waiting > 0) return application.getString(R.string.application_state_waiting);
+        return application.getString(R.string.ng_single_account_offline);
+    }
+
     private String getConnectionState(int waiting, int connecting, int connected, int accountCount) {
-
-        if (accountCount == 1 && connecting == 1) {
-            return application.getString(R.string.ng_single_account_connecting);
-        }
-
         String accountQuantity;
         String connectionState;
         if (connected > 0) {

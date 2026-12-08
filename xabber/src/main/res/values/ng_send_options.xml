@@ -13,4 +13,9 @@
     <string name="ng_ephemeral_badge_hour">1h</string>
     <string name="ng_ephemeral_badge_day">1d</string>
     <string name="ng_send_timer_description">Send disappearing message, %1$s</string>
+    <string name="ng_ephemeral_timestamp">%1$s, disappearing message</string>
+    <string name="ng_ephemeral_remaining_seconds">Message will disappear in %1$d sec</string>
+    <string name="ng_ephemeral_remaining_minutes">Message will disappear in %1$d min</string>
+    <string name="ng_ephemeral_remaining_hours">Message will disappear in %1$d hr</string>
+    <string name="ng_ephemeral_remaining_days">Message will disappear in %1$d d</string>
 </resources>

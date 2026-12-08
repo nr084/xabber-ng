@@ -146,8 +146,16 @@ public class MessageVH extends BasicMessageVH implements View.OnClickListener, V
             time += " (" + delay + ")";
         }
 
+        boolean showTimer = messageItem.isIncoming() && messageItem.getEphemeralSeconds() > 0
+                && messageItem.getEphemeralDeadline() >= 0;
+        var timer = showTimer ? messageTime.getContext().getDrawable(R.drawable.ng_ephemeral_timer) : null;
+        if (timer != null) timer.setTint(messageTime.getCurrentTextColor());
+        messageTime.setCompoundDrawablePadding(com.xabber.android.utils.Utils.dipToPx(3, messageTime.getContext()));
+        messageTime.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, timer, null);
         messageTime.setText(messageItem.isEdited()
                 ? messageTime.getContext().getString(R.string.ng_message_edited_time, time) : time);
+        messageTime.setContentDescription(showTimer ? messageTime.getContext().getString(
+                R.string.ng_ephemeral_timestamp, messageTime.getText()) : null);
 
         // setup UNREAD
         if (tvFirstUnread != null)

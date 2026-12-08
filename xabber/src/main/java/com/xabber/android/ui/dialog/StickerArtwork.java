@@ -47,7 +47,7 @@ public final class StickerArtwork {
                 for (int item = 0; item < entries.length(); item++) {
                     var entry = entries.getJSONObject(item);
                     var description = title + " · " + entry.getString(key);
-                    stickers.add(new Sticker(description, entry.getJSONArray("layers")));
+                    stickers.add(new Sticker(entry.getString("id"), description, entry.getJSONArray("layers")));
                 }
                 packs.add(new Pack(title, stickers));
             }
@@ -60,13 +60,17 @@ public final class StickerArtwork {
     record Pack(String title, List<Sticker> stickers) {}
 
     public static final class Sticker {
+        private final String id;
         private final String description;
         private final JSONArray layers;
 
-        private Sticker(String description, JSONArray layers) {
+        private Sticker(String id, String description, JSONArray layers) {
+            this.id = id;
             this.description = description;
             this.layers = layers;
         }
+
+        String id() { return id; }
 
         public String description() {
             return description;
@@ -119,7 +123,7 @@ public final class StickerArtwork {
 
         public File writeTo(File cacheDir) throws IOException {
             Bitmap artwork = render(256);
-            File file = File.createTempFile("sticker-", ".png", cacheDir);
+            File file = File.createTempFile("ng-sticker--" + id + "--", ".png", cacheDir);
             try (var stream = new FileOutputStream(file)) {
                 if (!artwork.compress(Bitmap.CompressFormat.PNG, 100, stream))
                     throw new IOException("Unable to encode sticker");

@@ -138,6 +138,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     private EditText inputView;
     private ImageButton sendButton;
     private TextView sendTimerBadge;
+    private TextView ephemeralNotice;
+    private final Runnable hideEphemeralNotice = () -> ephemeralNotice.setVisibility(View.GONE);
     private int sendMode;
 
     private static final long[] SEND_DURATIONS = {0, 30, 300, 3600, 86400};
@@ -265,6 +267,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
         View view = inflater.inflate(R.layout.fragment_chat, container, false);
 
+        ephemeralNotice = view.findViewById(R.id.ng_ephemeral_notice);
         tvNewReceivedCount = view.findViewById(R.id.tvNewReceivedCount);
         btnScrollDown = view.findViewById(R.id.btnScrollDown);
         btnScrollDown.setOnClickListener(this);
@@ -632,6 +635,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     @Override public void onDestroyView() {
+        ephemeralNotice.removeCallbacks(hideEphemeralNotice);
         if (stickerPicker != null) {
             stickerPicker.dismiss();
             stickerPicker = null;
@@ -1715,9 +1719,38 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 LogManager.w(LOG_TAG, "onMessageClick null message item. Position: " + position);
                 return;
             }
-            showCustomMenu(caller);
+            if (!showEphemeralNotice(clickedMessageItem)) showCustomMenu(caller);
         }
     }
+
+    private boolean showEphemeralNotice(MessageItem item) {
+        long deadline = item.getEphemeralDeadline();
+        if (item.getEphemeralSeconds() <= 0 || deadline < 0) return false;
+        long remaining = deadline == 0 ? item.getEphemeralSeconds()
+                : Math.max(0, (deadline - System.currentTimeMillis() + 999) / 1000);
+        ephemeralNotice.removeCallbacks(hideEphemeralNotice);
+        if (remaining == 0) {
+            ephemeralNotice.setText(R.string.ng_ephemeral_expired);
+        } else {
+            int unit = R.string.ng_ephemeral_remaining_seconds;
+            long scale = 1;
+            if (remaining >= 86400) {
+                unit = R.string.ng_ephemeral_remaining_days;
+                scale = 86400;
+            } else if (remaining >= 3600) {
+                unit = R.string.ng_ephemeral_remaining_hours;
+                scale = 3600;
+            } else if (remaining >= 60) {
+                unit = R.string.ng_ephemeral_remaining_minutes;
+                scale = 60;
+            }
+            ephemeralNotice.setText(getString(unit, (remaining + scale - 1) / scale));
+        }
+        ephemeralNotice.setVisibility(View.VISIBLE);
+        ephemeralNotice.postDelayed(hideEphemeralNotice, 3000);
+        return true;
+    }
+
 
     @Override
     public void onChangeCheckedItems(int checkedItems) {

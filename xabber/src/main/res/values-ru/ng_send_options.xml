@@ -13,4 +13,9 @@
     <string name="ng_ephemeral_badge_hour">1ч</string>
     <string name="ng_ephemeral_badge_day">1д</string>
     <string name="ng_send_timer_description">Отправить исчезающее сообщение, %1$s</string>
+    <string name="ng_ephemeral_timestamp">%1$s, исчезающее сообщение</string>
+    <string name="ng_ephemeral_remaining_seconds">Сообщение исчезнет через %1$d сек</string>
+    <string name="ng_ephemeral_remaining_minutes">Сообщение исчезнет через %1$d мин</string>
+    <string name="ng_ephemeral_remaining_hours">Сообщение исчезнет через %1$d ч</string>
+    <string name="ng_ephemeral_remaining_days">Сообщение исчезнет через %1$d дн</string>
 </resources>

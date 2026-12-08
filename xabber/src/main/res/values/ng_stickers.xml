@@ -14,4 +14,6 @@
     <string name="ng_emoji_and_stickers">Emoji. Hold for stickers.</string>
     <string name="ng_stickers_sports">Sports</string>
     <string name="ng_stickers_games">Games</string>
+    <string name="ng_stickers_recent">Recent</string>
+    <string name="ng_stickers_remove_recent">Remove</string>
 </resources>

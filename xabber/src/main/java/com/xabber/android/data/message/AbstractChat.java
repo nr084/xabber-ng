@@ -1088,6 +1088,10 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
             messageItem.setError(true);
             messageItem.setErrorDescription(Application.getInstance().getString(com.xabber.android.R.string.ng_send_prepare_failed));
         } else {
+            if (messageItem.isSticker() && !messageItem.isSent() && messageItem.haveAttachments()) {
+                com.xabber.android.ui.dialog.StickerHistory.recordSentFile(Application.getInstance(),
+                        messageItem.getAttachments().first().getFilePath());
+            }
             message.setFrom(account.getFullJid());
             messageItem.setOriginalStanza(message.toXML().toString());
             messageItem.setPacketId(message.getStanzaId());

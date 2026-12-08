@@ -22,4 +22,6 @@
     <string name="ng_export_failed">Не удалось экспортировать историю чата. Проверьте выбранное место и повторите попытку.</string>
     <string name="ng_export_name_required">Введите имя файла</string>
     <string name="ng_single_account_connecting">Подключение к XMPP…</string>
+    <string name="ng_single_account_online">В сети</string>
+    <string name="ng_single_account_offline">Не в сети</string>
 </resources>

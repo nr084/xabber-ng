@@ -22,4 +22,6 @@
     <string name="ng_export_failed">Could not export chat history. Check the selected location and try again.</string>
     <string name="ng_export_name_required">Enter a file name</string>
     <string name="ng_single_account_connecting">Connecting to XMPP…</string>
+    <string name="ng_single_account_online">Online</string>
+    <string name="ng_single_account_offline">Offline</string>
 </resources>

@@ -125,7 +125,7 @@ const categories = [
  ['В пути','On the go',18,1], ['Уют','Cozy',6,15]
 ];
 const output = categories.map(([ru,en,...actions])=>({ru,en,stickers:actions.flatMap(action=>
- packs.map(pack=>({ru:poses[action][0]+' · '+pack[0],en:poses[action][1]+' · '+pack[1],layers:art(pack,action)})))}));
+ packs.map(pack=>({id:pack[4]+'-'+action,ru:poses[action][0]+' · '+pack[0],en:poses[action][1]+' · '+pack[1],layers:art(pack,action)})))}));
 const out=path.resolve(__dirname, '../xabber/src/main/assets');
 fs.mkdirSync(out,{recursive:true});
 fs.writeFileSync(out+'/illustrated-stickers.json',JSON.stringify(output));

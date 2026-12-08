@@ -14,4 +14,6 @@
     <string name="ng_emoji_and_stickers">Эмодзи. Удерживайте для выбора стикеров.</string>
     <string name="ng_stickers_sports">Спорт</string>
     <string name="ng_stickers_games">Игры</string>
+    <string name="ng_stickers_recent">Последние</string>
+    <string name="ng_stickers_remove_recent">Удалить</string>
 </resources>

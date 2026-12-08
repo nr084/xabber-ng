@@ -216,3 +216,7 @@ org.robolectric:robolectric:4.16.1 -> 4.18.1
 ### Проверка перед 0.8.5 · 8 декабря 2026
 
 Сборка сохраняет Temurin 27.0.1.1+4, Gradle 9.9.3, AGP 9.5.3, Rust 1.100.1 и Go 1.27.4. Координаты Gradle, Go и third_party не менялись с сегодняшней сверки 0.8.4. Smack 4.5.0 и прочие доступные обновления остаются в таблице аудита для отдельного прогона совместимости. [Temurin](https://github.com/adoptium/temurin27-binaries/releases/latest) · [Gradle](https://docs.gradle.org/current/release-notes.html) · [AGP](https://developer.android.com/build/releases/agp-9-5-0-release-notes) · [Rust](https://blog.rust-lang.org/releases/) · [Go](https://go.dev/dl/)
+
+### Проверка перед 0.8.6 · 8 декабря 2026
+
+Стабильные версии подтверждены по источникам поставщиков. Temurin 27.0.1.1+4, Gradle 9.9.3, AGP 9.5.3, Rust 1.100.1 и Go 1.27.4. Граф Gradle, Go и third_party совпадает со сверкой 0.8.5 от той же даты. Доступные обновления, включая Smack 4.5.0, остаются в таблице аудита для отдельной проверки совместимости. [Temurin](https://github.com/adoptium/temurin27-binaries/releases/latest) · [Gradle](https://services.gradle.org/versions/current) · [AGP](https://developer.android.com/build/releases/agp-9-5-0-release-notes) · [Rust](https://blog.rust-lang.org/releases/) · [Go](https://go.dev/dl/)
