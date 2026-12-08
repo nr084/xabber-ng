@@ -619,7 +619,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                             return;
                         }
                         HttpFileUploadManager.getInstance().uploadSticker(owner, recipient,
-                                java.util.Collections.singletonList(file.getPath()), sticker.glyph(), null,
+                                java.util.Collections.singletonList(file.getPath()), sticker.description(), null,
                                 requireActivity());
                     });
                 } catch (java.io.IOException error) {

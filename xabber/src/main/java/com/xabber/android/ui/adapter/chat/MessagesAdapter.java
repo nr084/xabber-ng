@@ -408,7 +408,8 @@ public class MessagesAdapter extends RealmRecyclerViewAdapter<MessageItem, Basic
     @Override
     public void onImageClick(int messagePosition, int attachmentPosition, String messageUID) {
         if (isCheckMode) addOrRemoveCheckedItem(messagePosition);
-        else fileListener.onImageClick(messagePosition, attachmentPosition, messageUID);
+        else if (!getItem(messagePosition).isSticker())
+            fileListener.onImageClick(messagePosition, attachmentPosition, messageUID);
     }
 
     @Override

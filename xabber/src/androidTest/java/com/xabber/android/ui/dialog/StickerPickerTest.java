@@ -13,10 +13,10 @@ import static org.junit.Assert.*;
 
 public class StickerPickerTest {
     @Test
-    public void switchesBetweenEightPacksAndExportsASticker() throws Exception {
+    public void switchesBetweenIllustratedPacksAndExportsASticker() throws Exception {
         var instrumentation = InstrumentationRegistry.getInstrumentation();
         var context = instrumentation.getTargetContext();
-        AtomicReference<StickerPickerDialog.Sticker> selected = new AtomicReference<>();
+        AtomicReference<StickerArtwork.Sticker> selected = new AtomicReference<>();
         instrumentation.runOnMainSync(() -> {
             var dialog = new StickerPickerDialog(context, selected::set);
             View content = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
@@ -24,19 +24,29 @@ public class StickerPickerTest {
             TabLayout tabs = find(content, TabLayout.class);
             GridLayout grid = find(content, GridLayout.class);
             assertEquals(TabLayout.MODE_SCROLLABLE, tabs.getTabMode());
-            assertEquals(8, tabs.getTabCount());
+            assertEquals(10, tabs.getTabCount());
             assertEquals(4, grid.getColumnCount());
-            String[] firstStickers = {"😊", "🚀", "🐱", "🎉", "🍕", "👋", "⚽", "🎮"};
-            for (int position = 0; position < firstStickers.length; position++) {
+            var catalog = StickerArtwork.load(context);
+            var drawings = new java.util.HashSet<Integer>();
+            for (int position = 0; position < catalog.size(); position++) {
                 tabs.selectTab(tabs.getTabAt(position));
-                assertEquals(12, grid.getChildCount());
-                assertEquals(firstStickers[position], grid.getChildAt(0).getContentDescription());
+                assertEquals(20, grid.getChildCount());
+                for (int index = 0; index < grid.getChildCount(); index++) {
+                    var sticker = catalog.get(position).stickers().get(index);
+                    assertEquals(sticker.description(), grid.getChildAt(index).getContentDescription());
+                    var artwork = sticker.render(64);
+                    assertEquals(0, artwork.getPixel(0, 0));
+                    int[] pixels = new int[64 * 64];
+                    artwork.getPixels(pixels, 0, 64, 0, 0, 64, 64);
+                    assertTrue(drawings.add(java.util.Arrays.hashCode(pixels)));
+                    artwork.recycle();
+                }
             }
+            assertEquals(200, drawings.size());
             tabs.selectTab(tabs.getTabAt(1));
-            assertEquals("🚀", grid.getChildAt(0).getContentDescription());
             assertTrue(grid.getChildAt(0).performClick());
         });
-        assertEquals("🚀", selected.get().glyph());
+        assertEquals(StickerArtwork.load(context).get(1).stickers().get(0).description(), selected.get().description());
         var file = selected.get().writeTo(context.getCacheDir());
         try {
             var bitmap = BitmapFactory.decodeFile(file.getPath());

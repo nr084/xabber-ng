@@ -98,6 +98,9 @@ public class ImageGridBuilder {
         int maxSize = imageView.getResources().getDimensionPixelSize(R.dimen.max_chat_image_size);
         var request = Glide.with(imageView).asDrawable();
         if (artworkReady != null) {
+            // Glide can reuse an equivalent request and keep its previous listener.
+            // A sticker rebind needs a fresh listener for the current row binding.
+            Glide.with(imageView).clear(imageView);
             request.addListener(new RequestListener<Drawable>() {
                 @Override public boolean onLoadFailed(GlideException failure, Object model,
                                                       Target<Drawable> target, boolean first) {

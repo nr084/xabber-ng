@@ -145,6 +145,7 @@ public class ChatMediaLayoutTest {
                 holder.set(new FileMessageVH(row.get(), null, null, null, R.style.ThemeDark));
                 row.get().findViewById(R.id.message_text).setVisibility(View.VISIBLE);
                 holder.get().setupImageOrFile(item, context);
+                holder.get().setupImageOrFile(item, context);
                 assertEquals(null, bubble.getBackground());
                 bubble.setBackgroundResource(R.drawable.ng_bubble_middle);
                 holder.get().setMessageContentPadding(false, true, true, true, context);
