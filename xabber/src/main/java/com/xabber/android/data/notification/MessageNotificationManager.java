@@ -140,7 +140,7 @@ public class MessageNotificationManager implements OnLoadListener {
         AccountJid account = messageItem.getAccount();
         UserJid user = messageItem.getUser();
         String roomAuthor = isMUC ? messageItem.getResource().toString() : null;
-        String text = getNotificationText(messageItem);
+        CharSequence text = getNotificationText(messageItem);
         Runnable receive = () -> {
             String chatTitle = RosterManager.getInstance().getBestContact(account, user).getName();
             Chat chat = getChat(account, user);
@@ -361,7 +361,7 @@ public class MessageNotificationManager implements OnLoadListener {
         return id;
     }
 
-    private String getNotificationText(MessageItem message) {
+    private CharSequence getNotificationText(MessageItem message) {
         if (com.xabber.android.data.message.SpoilerMessage.hint(message.getOriginalStanza()) != null)
             return Application.getInstance().getString(R.string.ng_spoiler);
         if (message.getEphemeralSeconds() > 0) {
@@ -372,14 +372,14 @@ public class MessageNotificationManager implements OnLoadListener {
         if (message.haveAttachments() && message.getAttachments().size() > 0) {
             Attachment attachment = message.getAttachments().get(0);
             FileCategory category = FileCategory.determineFileCategory(attachment.getMimeType());
-            text = FileCategory.getCategoryName(category, false) + attachment.getTitle();
+            return FileCategory.getCategoryName(category, false) + attachment.getTitle();
         }
         if (message.haveForwardedMessages() && message.getForwardedIds().size() > 0 && text.isEmpty()) {
             String forwardText = message.getFirstForwardedMessageText();
             if (forwardText != null && !forwardText.isEmpty()) text = forwardText;
             else text = context.getString(R.string.forwarded_messages_count, message.getForwardedIds().size());
         }
-        return text;
+        return com.xabber.android.ui.adapter.chat.XmppMessageStyling.renderMessage(text, message.getOriginalStanza());
     }
 
     /** REALM */

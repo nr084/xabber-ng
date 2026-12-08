@@ -14,7 +14,7 @@ import androidx.core.app.Person;
 import androidx.core.app.RemoteInput;
 import androidx.core.graphics.drawable.IconCompat;
 import android.text.Spannable;
-import android.text.SpannableString;
+import android.text.SpannableStringBuilder;
 import android.text.style.ForegroundColorSpan;
 
 import com.xabber.android.R;
@@ -271,8 +271,10 @@ public class MessageNotificationCreator {
         return inboxStyle;
     }
 
-    private String createMessageLine(MessageNotificationManager.Message message, boolean isGroupChat, boolean showText) {
-        return (isGroupChat ? message.getAuthor() + ": " : "") + (showText ? message.getMessageText() : messageHidden);
+    private CharSequence createMessageLine(MessageNotificationManager.Message message, boolean isGroupChat, boolean showText) {
+        CharSequence body = showText ? message.getMessageText() : messageHidden;
+        if (!isGroupChat) return body;
+        return new SpannableStringBuilder().append(message.getAuthor()).append(": ").append(body);
     }
 
     private Spannable createChatLine(MessageNotificationManager.Chat chat) {
@@ -281,11 +283,13 @@ public class MessageNotificationCreator {
         CharSequence author = !chat.isGroupChat() && !android.text.TextUtils.isEmpty(chat.getLastMessage().getAuthor())
                 ? chatTitle : chat.getLastMessage().getAuthor();
         CharSequence message = showText ? chat.getLastMessage().getMessageText() : messageHidden;
-        String contactAndMessage = (chat.isGroupChat() ? chatTitle + ": " : "") + author + " " + message;
-        Spannable spannable =  new SpannableString(contactAndMessage);
-        spannable.setSpan(new ForegroundColorSpan(Color.DKGRAY), 0,
-                contactAndMessage.length() - message.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-        return spannable;
+        var line = new SpannableStringBuilder();
+        if (chat.isGroupChat()) line.append(chatTitle).append(": ");
+        line.append(author).append(' ');
+        int prefixEnd = line.length();
+        line.append(message);
+        line.setSpan(new ForegroundColorSpan(Color.DKGRAY), 0, prefixEnd, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return line;
     }
 
     private void addEffects(NotificationCompat.Builder notificationBuilder, String text,

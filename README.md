@@ -2,13 +2,13 @@
 
 <h1 align="center">Xabber NG</h1>
 <p align="center">
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.9/xabber-ng-0.8.9-apk.apk"><strong>Скачать APK 0.8.9</strong></a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.9">Все варианты APK</a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.10/xabber-ng-0.8.10-apk.apk"><strong>Скачать APK 0.8.10</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.10">Все варианты APK</a> ·
   <a href="https://nr084.github.io/xabber-ng/">Сравнение со скриншотами</a> ·
   <a href="README.en.md">English</a>
 </p>
 
-В 0.8.9 исправлен обрыв подключения при обработке входящих сообщений. Обновление доступно через «Проверить обновления» в приложении.
+В 0.8.10 свайп влево по фото без подписи открывает ответ. Чтобы прочитать все сообщения одного аккаунта, откройте его меню ⋯ в списке контактов и выберите «Пометить все сообщения прочитанными». Настройка форматирования текста теперь действует и в уведомлениях Android. Стикеры загружаются без заглушки битой картинки.
 
 ## Как пользоваться новинками 0.8.8
 

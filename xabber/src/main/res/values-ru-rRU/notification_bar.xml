@@ -61,4 +61,5 @@
     <string name="channel_persistent_connection_description">Уведомление о постоянном подключении. Необходимо для получения сообщений</string>
     <string name="channel_events_title">События</string>
     <string name="channel_events_description">Уведомления о событиях, например: приглашение в групповой чат, запрос подписки, запрос OTR</string>
+    <string name="ng_account_mark_all_read">Пометить все сообщения прочитанными</string>
 </resources>

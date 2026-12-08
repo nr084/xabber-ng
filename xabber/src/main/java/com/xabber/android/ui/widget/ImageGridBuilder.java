@@ -88,8 +88,14 @@ public class ImageGridBuilder {
         bindPreview(imageView, path, url, protectedPhoto, R.drawable.ic_recent_image_placeholder);
     }
 
-    public static void bindStickerPreview(ImageView imageView, String path, String url) {
-        bindPreview(imageView, path, url, false, 0);
+    public static void bindStickerPreview(ImageView imageView, String path, String url, int side) {
+        var request = Glide.with(imageView).asDrawable();
+        imageRequest(request, path, url, false)
+                .override(side, side)
+                .fitCenter()
+                .error((Drawable) null)
+                .fallback((Drawable) null)
+                .into(imageView);
     }
 
     private static void bindPreview(ImageView imageView, String path, String url, boolean protectedPhoto,

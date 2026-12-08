@@ -117,7 +117,7 @@ public class FileMessageVH extends MessageVH
         ((com.xabber.android.ui.widget.ChatPhotoPreview) messageImage).setPreviewBox(inlineSticker ? side : 0);
         if (inlineSticker) {
             Attachment image = messageItem.getAttachments().first();
-            ImageGridBuilder.bindStickerPreview(messageImage, image.getFilePath(), image.getFileUrl());
+            ImageGridBuilder.bindStickerPreview(messageImage, image.getFilePath(), image.getFileUrl(), side);
             messageImage.setVisibility(View.VISIBLE);
         } else if (messageItem.haveAttachments()) {
             setUpImage(messageItem.getAttachments());

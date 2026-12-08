@@ -2,13 +2,13 @@
 
 <h1 align="center">Xabber NG</h1>
 <p align="center">
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.9/xabber-ng-0.8.9-apk.apk"><strong>Download APK 0.8.9</strong></a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.9">All APK variants</a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.10/xabber-ng-0.8.10-apk.apk"><strong>Download APK 0.8.10</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.10">All APK variants</a> ·
   <a href="https://nr084.github.io/xabber-ng/#en">Comparison with screenshots</a> ·
   <a href="README.md">Русский</a>
 </p>
 
-Version 0.8.9 fixes a connection drop while processing incoming messages. Use Check for updates in the app to install this release.
+In 0.8.10, swipe left on a photo without a caption to reply. To mark every message in one account as read, open its ⋯ menu in the contact list and choose Mark all messages as read. The text formatting setting now applies to Android notifications. Stickers load without a broken-image placeholder.
 
 ## How to use the new features in 0.8.8
 

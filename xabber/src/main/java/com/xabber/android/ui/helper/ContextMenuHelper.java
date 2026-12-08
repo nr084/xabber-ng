@@ -437,6 +437,13 @@ public class ContextMenuHelper {
             activity.startActivity(StatusEditActivity.createIntent(activity, account));
             return true;
         });
+        menu.findItem(R.id.action_account_mark_all_read).setOnMenuItemClickListener(item -> {
+            for (var chat : MessageManager.getInstance().getChats(account)) {
+                chat.markAsReadAll(true);
+                NotificationManager.getInstance().removeMessageNotification(account, chat.getUser());
+            }
+            return true;
+        });
         menu.findItem(R.id.action_edit_account).setOnMenuItemClickListener(item -> {
             activity.startActivity(AccountActivity.createIntent(activity, account));
             return true;

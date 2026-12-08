@@ -745,9 +745,17 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
     private static boolean canQuote(MessageItem message) {
         return message != null && message.isValid() && !message.isRetracted()
-                && message.getEphemeralSeconds() == 0
-                && !MessageItem.isUploadFileMessage(message) && message.getText() != null
-                && !message.getText().isBlank();
+                && message.getEphemeralSeconds() == 0 && !MessageItem.isUploadFileMessage(message)
+                && ((message.getText() != null && !message.getText().isBlank()) || isPhotoMessage(message));
+    }
+
+    private static boolean isPhotoMessage(MessageItem message) {
+        if (message.isImage()) return true;
+        if (!message.haveAttachments()) return false;
+        for (var attachment : message.getAttachments()) {
+            if (attachment.isImage()) return true;
+        }
+        return false;
     }
 
     private void replyOrQuote(MessageItem message) {
@@ -776,7 +784,9 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     private void quoteMessage(MessageItem message) {
-        setInputTextAtCursor("> " + message.getText() + "\n");
+        String text = message.getText();
+        if (text == null || text.isBlank()) text = getString(R.string.ng_chat_preview_photo);
+        setInputTextAtCursor("> " + text + "\n");
         inputView.requestFocus();
     }
 
