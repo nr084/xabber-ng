@@ -24,8 +24,8 @@ android {
         buildConfigField 'boolean', 'DETECT_APK_ABI', allApkAbis.toString()
         minSdk 26
         targetSdk 37
-        versionCode 80600
-        versionName '0.8.6'
+        versionCode 80700
+        versionName '0.8.7'
         resValue 'string', 'application_package', 'org.xabber.ng'
         buildConfigField 'String', 'BUILD_DATE', '"' + buildDate + '"'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'

@@ -353,7 +353,7 @@ public class MUCManager implements OnLoadListener, OnPacketListener {
         password = roomChat.getPassword();
         requestToWriteRoom(account, room, nickname, password, true);
         AccountItem accountItem = AccountManager.getInstance().getAccount(account);
-        if (accountItem == null) {
+        if (accountItem == null || !accountItem.getConnection().isAuthenticated()) {
             return;
         }
         final MultiUserChat multiUserChat;
@@ -363,6 +363,7 @@ public class MUCManager implements OnLoadListener, OnPacketListener {
             Application.getInstance().onError(R.string.NOT_CONNECTED);
             return;
         }
+        roomChat.rememberHistoryBoundary();
         roomChat.setState(RoomState.joining);
         roomChat.setMultiUserChat(multiUserChat);
         roomChat.setRequested(requested);
@@ -372,6 +373,9 @@ public class MUCManager implements OnLoadListener, OnPacketListener {
                 try {
                     if (roomChat.getMultiUserChat() != multiUserChat) {
                         return;
+                    }
+                    if (multiUserChat.isJoined() && !requested) {
+                        accountItem.getConnection().leaveStaleRoom(multiUserChat);
                     }
                     multiUserChat.join(nickname, password);
                     Application.getInstance().runOnUiThread(new Runnable() {
@@ -383,6 +387,7 @@ public class MUCManager implements OnLoadListener, OnPacketListener {
                             if (roomChat.getState() == RoomState.joining) {
                                 roomChat.setState(RoomState.occupation);
                             }
+                            roomChat.catchUpHistory(multiUserChat);
                             removeAuthorizationError(account, room);
                             try {
                                 RosterManager.onContactChanged(account, UserJid.from(room));

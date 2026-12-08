@@ -1,0 +1,20 @@
+<resources>
+    <string name="ng_spoiler">Spoiler</string>
+    <string name="ng_spoiler_send">Send as spoiler</string>
+    <string name="ng_spoiler_reveal">Spoiler · Tap to reveal</string>
+    <string name="ng_spoiler_reveal_hint">Spoiler · %1$s · Tap to reveal</string>
+    <string name="ng_spoiler_badge">!</string>
+    <string name="ng_channel_search">Find public rooms</string>
+    <string name="ng_channel_query">Name or topic</string>
+    <string name="ng_channel_directory">XMPP directory address</string>
+    <string name="ng_channel_unavailable">The room directory is unavailable</string>
+    <string name="ng_channel_no_results">No rooms found</string>
+    <string name="ng_channel_next">More rooms</string>
+    <string name="ng_message_formatting">Formatting</string>
+    <string name="ng_format_bold">Bold</string>
+    <string name="ng_format_italic">Italic</string>
+    <string name="ng_format_strike">Strikethrough</string>
+    <string name="ng_format_code">Monospace</string>
+    <string name="ng_channel_retry">Retry</string>
+    <string name="ng_room_history_recovering">Restoring history…</string>
+</resources>

@@ -291,15 +291,20 @@ public class MessageManager implements OnLoadListener, OnCloseListener, OnPacket
 
     public void sendMessage(AccountJid account, UserJid user, String text, String replyId, String replyTo,
                             long ephemeralSeconds) {
+        sendMessage(account, user, text, replyId, replyTo, ephemeralSeconds, null);
+    }
+
+    public void sendMessage(AccountJid account, UserJid user, String text, String replyId, String replyTo,
+                            long ephemeralSeconds, String spoilerHint) {
         AbstractChat chat = getOrCreateChat(account, user);
-        sendMessage(text, chat, replyId, replyTo, ephemeralSeconds);
+        sendMessage(text, chat, replyId, replyTo, ephemeralSeconds, spoilerHint);
 
         // stop grace period
         AccountManager.getInstance().stopGracePeriod(account);
     }
 
     private void sendMessage(final String text, final AbstractChat chat, String replyId, String replyTo,
-                             long ephemeralSeconds) {
+                             long ephemeralSeconds, String spoilerHint) {
         // Capture intent at the user action, before Realm's asynchronous queue.
         final boolean requiredAtSend = chat.getType() == Message.Type.chat && !chat.isPrivateMucChat()
                 && !chat.isGroupchat() && OmemoSessions.getInstance().isRequired(chat.getAccount(),chat.getUser());
@@ -313,6 +318,11 @@ public class MessageManager implements OnLoadListener, OnCloseListener, OnPacket
                 newMessageItem.setReplyId(replyId);
                 newMessageItem.setReplyTo(replyTo);
                 newMessageItem.setEphemeralSeconds(ephemeralSeconds);
+                if (spoilerHint != null) {
+                    Message draft = new Message();
+                    draft.addExtension(SpoilerMessage.marker(spoilerHint));
+                    newMessageItem.setOriginalStanza(draft.toXML().toString());
+                }
                 newMessageItem.setOmemoRequired(newMessageItem.isOmemoRequired() || requiredAtSend);
                 realm.copyToRealm(newMessageItem);
             }
@@ -966,6 +976,14 @@ public class MessageManager implements OnLoadListener, OnCloseListener, OnPacket
         createChat(account, companion).onPacket(companion, message, true);
 
     }
+    public void restoreRoomsAfterAuthentication(AccountJid account, org.jivesoftware.smack.XMPPConnection connection, boolean resumed) {
+        for (AbstractChat chat : chats.getNested(account.toString()).values()) {
+            if (chat instanceof com.xabber.android.data.extension.muc.RoomChat room) {
+                room.restoreAfterAuthentication(connection, resumed);
+            }
+        }
+    }
+
     @Override
     public void onRosterReceived(AccountItem accountItem) {
         for (AbstractChat chat : chats.getNested(accountItem.getAccount().toString()).values()) {

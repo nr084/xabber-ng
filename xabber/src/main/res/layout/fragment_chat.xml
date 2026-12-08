@@ -72,6 +72,23 @@
         android:textSize="14sp"
         android:visibility="gone" />
 
+    <TextView
+        android:id="@+id/ng_room_history_notice"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/tvTopDate"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="6dp"
+        android:accessibilityLiveRegion="polite"
+        android:background="?attr/transparent_rounded_background"
+        android:elevation="4dp"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="6dp"
+        android:text="@string/ng_room_history_recovering"
+        android:textColor="@color/white"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
     <ViewStub
         android:id="@+id/stubNotify"
         android:inflatedId="@+id/notifyLayout"

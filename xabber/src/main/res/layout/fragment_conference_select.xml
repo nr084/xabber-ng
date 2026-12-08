@@ -84,6 +84,12 @@
             android:hint="@string/muc_type_conference_name"
             android:singleLine="true" />
 
+        <Button
+            android:id="@+id/ng_channel_search"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/ng_channel_search" />
+
         <ProgressBar
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

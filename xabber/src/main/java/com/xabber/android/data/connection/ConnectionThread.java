@@ -148,6 +148,8 @@ class ConnectionThread {
         ProviderManager.addExtensionProvider(ReferenceElement.ELEMENT,
                 ReferenceElement.NAMESPACE, new ReferencesProvider());
 
+        com.xabber.android.data.extension.muc.ChannelSearch.register();
+        com.xabber.android.data.message.SpoilerMessage.register();
         ProviderManager.addIQProvider("jingle", org.jivesoftware.smackx.jingle.element.Jingle.NAMESPACE,
                 new com.xabber.android.data.call.JingleEnvelopeProvider());
         ProviderManager.addIQProvider("services", com.xabber.android.data.call.ExternalIceServices.NAMESPACE,

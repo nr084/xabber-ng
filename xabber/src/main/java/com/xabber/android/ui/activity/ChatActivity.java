@@ -171,7 +171,6 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
     private Button btnShowcaseGotIt;
 
     boolean showArchived = false;
-    private boolean needScrollToUnread = false;
 
     public boolean isShowArchived() {
         return showArchived;
@@ -410,8 +409,6 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
                 handleShareFileUris(uris);
             }
         }
-
-        needScrollToUnread = intent.getBooleanExtra(EXTRA_NEED_SCROLL_TO_UNREAD, false);
 
         if (intent.getBooleanExtra(EXTRA_OTR_REQUEST, false) ||
                 intent.getBooleanExtra(EXTRA_OTR_PROGRESS, false)) {
@@ -1330,9 +1327,9 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
     }
 
     public boolean needScrollToUnread() {
-        if (needScrollToUnread) {
-            needScrollToUnread = false;
-            return true;
-        } else return false;
+        Intent intent = getIntent();
+        if (!intent.getBooleanExtra(EXTRA_NEED_SCROLL_TO_UNREAD, false)) return false;
+        intent.removeExtra(EXTRA_NEED_SCROLL_TO_UNREAD);
+        return true;
     }
 }

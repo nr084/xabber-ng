@@ -362,6 +362,8 @@ public class MessageNotificationManager implements OnLoadListener {
     }
 
     private String getNotificationText(MessageItem message) {
+        if (com.xabber.android.data.message.SpoilerMessage.hint(message.getOriginalStanza()) != null)
+            return Application.getInstance().getString(R.string.ng_spoiler);
         if (message.getEphemeralSeconds() > 0) {
             return Application.getInstance().getString(com.xabber.android.R.string.ng_ephemeral_notification);
         }

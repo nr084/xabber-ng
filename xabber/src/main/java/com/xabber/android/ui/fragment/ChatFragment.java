@@ -138,16 +138,18 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     private EditText inputView;
     private ImageButton sendButton;
     private TextView sendTimerBadge;
+    private boolean restoreChatPosition;
     private TextView ephemeralNotice;
     private final Runnable hideEphemeralNotice = () -> ephemeralNotice.setVisibility(View.GONE);
     private int sendMode;
 
-    private static final long[] SEND_DURATIONS = {0, 30, 300, 3600, 86400};
+    private static final long[] SEND_DURATIONS = {0, 30, 300, 3600, 86400, 0};
+    private static final int SEND_SPOILER = 5;
     private static final int[] SEND_MODE_LABELS = {R.string.ng_send_immediately,
             R.string.ng_ephemeral_30_seconds, R.string.ng_ephemeral_5_minutes,
-            R.string.ng_ephemeral_1_hour, R.string.ng_ephemeral_1_day};
+            R.string.ng_ephemeral_1_hour, R.string.ng_ephemeral_1_day, R.string.ng_spoiler};
     private static final int[] SEND_TIMER_LABELS = {0, R.string.ng_ephemeral_badge_seconds,
-            R.string.ng_ephemeral_badge_minutes, R.string.ng_ephemeral_badge_hour, R.string.ng_ephemeral_badge_day};
+            R.string.ng_ephemeral_badge_minutes, R.string.ng_ephemeral_badge_hour, R.string.ng_ephemeral_badge_day, R.string.ng_spoiler_badge};
     private View editBanner;
     private View cancelEditButton;
     private android.widget.FrameLayout emojiPanel;
@@ -168,6 +170,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     private ImageView composerSecurityIcon;
     private TextView composerSecurityTitle;
     private View lastHistoryProgressBar;
+    private View roomHistoryNotice;
+    private final Runnable showRoomHistoryNotice = () -> roomHistoryNotice.setVisibility(View.VISIBLE);
     private View previousHistoryProgressBar;
 
     private ViewStub stubNotify;
@@ -251,12 +255,12 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             if (restoredForwardIds != null) forwardIds = restoredForwardIds;
             pendingReplyId = savedInstanceState.getString("pendingReplyId");
             pendingReplyTo = savedInstanceState.getString("pendingReplyTo");
-            sendMode = savedInstanceState.getInt("sendMode");
         }
 
         Bundle args = getArguments();
         account = args.getParcelable(ARGUMENT_ACCOUNT);
         user = args.getParcelable(ARGUMENT_USER);
+        restoreSendMode();
 
         LogManager.i(this, "onCreate " + user);
     }
@@ -274,6 +278,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
         sendButton = (ImageButton) view.findViewById(R.id.button_send_message);
         sendTimerBadge = view.findViewById(R.id.ng_send_timer_badge);
+        restoreChatPosition = true;
         sendButton.setColorFilter(ColorManager.getInstance().getAccountPainter().getGreyMain());
 
         View emojiButton = view.findViewById(R.id.button_emoji);
@@ -297,6 +302,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
 
         lastHistoryProgressBar = view.findViewById(R.id.chat_last_history_progress_bar);
+        roomHistoryNotice = view.findViewById(R.id.ng_room_history_notice);
         previousHistoryProgressBar = view.findViewById(R.id.chat_previous_history_progress_bar);
 
 
@@ -636,6 +642,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
     @Override public void onDestroyView() {
         ephemeralNotice.removeCallbacks(hideEphemeralNotice);
+        roomHistoryNotice.removeCallbacks(showRoomHistoryNotice);
         if (stickerPicker != null) {
             stickerPicker.dismiss();
             stickerPicker = null;
@@ -737,6 +744,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
     private static boolean canQuote(MessageItem message) {
         return message != null && message.isValid() && !message.isRetracted()
+                && message.getEphemeralSeconds() == 0
                 && !MessageItem.isUploadFileMessage(message) && message.getText() != null
                 && !message.getText().isBlank();
     }
@@ -773,14 +781,19 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
     public void setChat(AccountJid accountJid, UserJid userJid) {
         boolean changed = !java.util.Objects.equals(account, accountJid) || !java.util.Objects.equals(user, userJid);
+        if (!changed && realmRecyclerView.getAdapter() == chatMessageAdapter && chatMessageAdapter != null) return;
         if (changed) {
-            sendMode = 0;
+            saveScrollState();
             finishEditing();
             hideEmojiPanel();
         }
         endHeldVoiceRecording(false);
         this.account = accountJid;
         this.user = userJid;
+        if (changed) {
+            restoreSendMode();
+            restoreChatPosition = true;
+        }
 
         AbstractChat abstractChat = getChat();
 
@@ -795,7 +808,12 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
         restoreInputState();
 
+        if (changed && isResumed()) {
+            restoreScrollState(((ChatActivity) requireActivity()).needScrollToUnread());
+            restoreChatPosition = false;
+        }
         if (changed) refreshComposerProtocol();
+        updateRoomHistoryNotice();
         updateContact();
     }
 
@@ -803,6 +821,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     public void onStart() {
         super.onStart();
         EventBus.getDefault().register(this);
+        updateRoomHistoryNotice();
         NextMamManager.getInstance().onChatOpen(getChat());
     }
 
@@ -813,8 +832,12 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         LogManager.i(this, "onResume");
         refreshComposerProtocol();
         updateContact();
-        restoreInputState();
-        restoreScrollState(((ChatActivity)getActivity()).needScrollToUnread());
+        boolean fromNotification = ((ChatActivity) requireActivity()).needScrollToUnread();
+        if (restoreChatPosition) restoreInputState();
+        if (restoreChatPosition || fromNotification) {
+            restoreScrollState(fromNotification);
+            restoreChatPosition = false;
+        }
 
         showHideNotifyIfNeed();
 
@@ -884,6 +907,28 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
     private void setUpInputView(View view) {
         inputView = (EditText) view.findViewById(R.id.chat_input);
+        inputView.setCustomSelectionActionModeCallback(new android.view.ActionMode.Callback() {
+            @Override public boolean onCreateActionMode(android.view.ActionMode mode, Menu menu) {
+                menu.add(Menu.NONE, R.id.ng_format_selection, 0, R.string.ng_message_formatting)
+                        .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+                return true;
+            }
+
+            @Override public boolean onPrepareActionMode(android.view.ActionMode mode, Menu menu) {
+                return false;
+            }
+
+            @Override public boolean onActionItemClicked(android.view.ActionMode mode, MenuItem item) {
+                if (item.getItemId() != R.id.ng_format_selection) return false;
+                int anchor = inputView.getSelectionStart();
+                int focus = inputView.getSelectionEnd();
+                if (anchor < 0 || focus < 0 || anchor == focus) return true;
+                showMessageFormatting(Math.min(anchor, focus), Math.max(anchor, focus));
+                return true;
+            }
+
+            @Override public void onDestroyActionMode(android.view.ActionMode mode) {}
+        });
 
         inputView.setOnKeyListener(new View.OnKeyListener() {
             @Override
@@ -920,6 +965,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     private void afterTextChanged(Editable text) {
+        com.xabber.android.ui.adapter.chat.XmppMessageStyling.preview(text);
         setUpInputViewButtons();
 
         if (skipOnTextChanges) {
@@ -958,6 +1004,22 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         return MessageManager.getInstance().getOrCreateChat(account, user);
     }
 
+
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    public void onEvent(RoomChat.HistoryRecoveryChanged event) {
+        if (event.room() == getChat()) updateRoomHistoryNotice();
+    }
+
+    private void updateRoomHistoryNotice() {
+        roomHistoryNotice.removeCallbacks(showRoomHistoryNotice);
+        if (getChat() instanceof RoomChat room && room.isRecoveringHistory()) {
+            if (roomHistoryNotice.getVisibility() != View.VISIBLE) {
+                roomHistoryNotice.postDelayed(showRoomHistoryNotice, 500);
+            }
+        } else {
+            roomHistoryNotice.setVisibility(View.GONE);
+        }
+    }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onEvent(LastHistoryLoadStartedEvent event) {
@@ -1294,9 +1356,28 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 && OTRManager.getInstance().getSecurityLevel(account, user) == SecurityLevel.plain;
     }
 
+    private android.content.SharedPreferences sendModePreferences() {
+        return requireContext().getSharedPreferences("chat_send_modes", Context.MODE_PRIVATE);
+    }
+
+    private String sendModeKey() {
+        return account + "\n" + user;
+    }
+
+    private void restoreSendMode() {
+        int savedMode = sendModePreferences().getInt(sendModeKey(), 0);
+        sendMode = savedMode >= 0 && savedMode < SEND_MODE_LABELS.length ? savedMode : 0;
+    }
+
+    private void selectSendMode(int option) {
+        sendMode = option;
+        sendModePreferences().edit().putInt(sendModeKey(), option).apply();
+        updateComposerSecurity();
+    }
+
     private void showSendOptions() {
         CharSequence[] labels = new CharSequence[SEND_MODE_LABELS.length];
-        for (int option = 0; option < labels.length; option++) labels[option] = getText(SEND_MODE_LABELS[option]);
+        for (int option = 0; option < SEND_MODE_LABELS.length; option++) labels[option] = getText(SEND_MODE_LABELS[option]);
         new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.ng_send_options)
                 .setSingleChoiceItems(labels, sendMode, (dialog, option) -> {
@@ -1305,12 +1386,51 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                         Toast.makeText(requireContext(), R.string.ng_ephemeral_unavailable, Toast.LENGTH_LONG).show();
                         return;
                     }
-                    sendMode = option;
-                    updateComposerSecurity();
+                    selectSendMode(option);
                     dialog.dismiss();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    private void showMessageFormatting(int start, int end) {
+        int[] names = {R.string.ng_format_bold, R.string.ng_format_italic,
+                R.string.ng_format_strike, R.string.ng_format_code};
+        char[] markers = {'*', '_', '~', (char) 96};
+        Object[] spans = {
+                new android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
+                new android.text.style.StyleSpan(android.graphics.Typeface.ITALIC),
+                new android.text.style.StrikethroughSpan(),
+                new android.text.style.TypefaceSpan("monospace")
+        };
+        CharSequence[] labels = new CharSequence[names.length];
+        for (int index = 0; index < names.length; index++) {
+            var label = new android.text.SpannableString(getText(names[index]));
+            label.setSpan(spans[index], 0, label.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            labels[index] = label;
+        }
+        new AlertDialog.Builder(requireContext()).setTitle(R.string.ng_message_formatting)
+                .setItems(labels, (dialog, selected) -> applyMessageStyle(markers[selected], start, end))
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void applyMessageStyle(char marker, int start, int end) {
+        android.text.Editable draft = inputView.getText();
+        if (end > draft.length()) return;
+        while (start < end && Character.isWhitespace(draft.charAt(start))) start++;
+        while (end > start && Character.isWhitespace(draft.charAt(end - 1))) end--;
+        if (start > 0 && end < draft.length()
+                && draft.charAt(start - 1) == marker && draft.charAt(end) == marker) {
+            draft.delete(end, end + 1);
+            draft.delete(start - 1, start);
+            inputView.setSelection(start - 1, end - 1);
+        } else {
+            String selected = draft.subSequence(start, end).toString();
+            String separator = String.valueOf(marker);
+            draft.replace(start, end, separator + selected + separator);
+            inputView.setSelection(start + 1, end + 1);
+        }
+        inputView.requestFocus();
     }
 
     private boolean updateSendTimerBadge() {
@@ -1321,7 +1441,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     private void sendMessage(long ephemeralSeconds) {
-        if (ephemeralSeconds > 0 && !canSendEphemeralText()) {
+        boolean spoiler = sendMode == SEND_SPOILER && editingMessageId == null;
+        if ((ephemeralSeconds > 0 || spoiler) && !canSendEphemeralText()) {
             Toast.makeText(requireContext(), R.string.ng_ephemeral_unavailable, Toast.LENGTH_LONG).show();
             return;
         }
@@ -1345,7 +1466,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         } else if (forwardIds != null && !forwardIds.isEmpty()) {
             sendForwardMessage(forwardIds, text);
         } else if (!text.isEmpty()) {
-            MessageManager.getInstance().sendMessage(account, user, text, null, null, ephemeralSeconds);
+            MessageManager.getInstance().sendMessage(account, user, text, null, null, ephemeralSeconds, spoiler ? "" : null);
             setFirstUnreadMessageId(null);
         } else {
             return;
@@ -1462,7 +1583,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         composerSecurityRow.setVisibility(View.VISIBLE);
         if (sendButton != null) sendButton.setContentDescription(getString(
                 editingMessageId == null ? sendDescription : R.string.ng_edit_save));
-        if (timed) sendButton.setContentDescription(getString(R.string.ng_send_timer_description,
+        if (timed && sendMode == SEND_SPOILER) sendButton.setContentDescription(getString(R.string.ng_spoiler_send));
+        else if (timed) sendButton.setContentDescription(getString(R.string.ng_send_timer_description,
                 getString(SEND_MODE_LABELS[sendMode])));
     }
 
@@ -1931,7 +2053,6 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         outState.putStringArrayList("forwardIds", new ArrayList<>(forwardIds));
         outState.putString("pendingReplyId", pendingReplyId);
         outState.putString("pendingReplyTo", pendingReplyTo);
-        outState.putInt("sendMode", sendMode);
         if (editingMessageId != null) {
             outState.putString("editingMessageId", editingMessageId);
             outState.putString("editingMessageText", inputView.getText().toString());
@@ -2294,18 +2415,55 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         layoutManager.scrollToPosition(position);
     }
 
+    @Override public boolean keepReadingPosition(int previousBottom) {
+        if (layoutManager.findLastCompletelyVisibleItemPosition() == previousBottom) return false;
+        View row = layoutManager.findViewByPosition(readingAnchorPosition());
+        if (row == null || !(row.getTag(R.id.chat_messages_recycler_view) instanceof String id)) return false;
+        int position = chatMessageAdapter.findMessagePosition(id);
+        if (position == RecyclerView.NO_POSITION) return false;
+        layoutManager.scrollToPositionWithOffset(position, readingAnchorOffset(row));
+        return true;
+    }
+
+    private int readingAnchorPosition() {
+        int first = layoutManager.findFirstCompletelyVisibleItemPosition();
+        return first == RecyclerView.NO_POSITION ? layoutManager.findFirstVisibleItemPosition() : first;
+    }
+
+    private int readingAnchorOffset(View row) {
+        var orientation = androidx.recyclerview.widget.OrientationHelper.createVerticalHelper(layoutManager);
+        return orientation.getDecoratedStart(row) - orientation.getStartAfterPadding();
+    }
+
     @Override public void scrollToQuotedMessage(int position) {
         if (realmRecyclerView == null || layoutManager == null) return;
         layoutManager.scrollToPositionWithOffset(position, realmRecyclerView.getHeight() / 4);
     }
 
     public void saveScrollState() {
+        if (layoutManager == null || chatMessageAdapter == null) return;
         int position = layoutManager.findLastCompletelyVisibleItemPosition();
         AbstractChat chat = getChat();
 
-        if (position == -1) return;
-        if (position == chatMessageAdapter.getItemCount() - 1) position = 0;
+        int first = readingAnchorPosition();
+        if (first == RecyclerView.NO_POSITION) return;
+        boolean atBottom = !realmRecyclerView.canScrollVertically(1);
+        var anchor = chatMessageAdapter.getMessageItem(first);
+        View row = layoutManager.findViewByPosition(first);
+        String key = sendModeKey();
+        var editor = readingPositionPreferences().edit();
+        if (atBottom) {
+            position = 0;
+            editor.remove(key).remove(key + ":offset");
+        } else if (anchor != null && row != null) {
+            editor.putString(key, anchor.getUniqueId()).putInt(key + ":offset", readingAnchorOffset(row));
+        }
+        editor.apply();
         if (chat != null) chat.saveLastPosition(position);
+    }
+
+    private android.content.SharedPreferences readingPositionPreferences() {
+        return requireContext().getSharedPreferences("chat_reading_positions", Context.MODE_PRIVATE);
     }
 
     public void restoreScrollState(boolean fromNotification) {
@@ -2313,7 +2471,14 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         if (chat != null) {
             int position = chat.getLastPosition();
             int unread = chat.getUnreadMessageCount();
-            if ((position == 0 || fromNotification) && unread > 0)
+            var preferences = readingPositionPreferences();
+            String key = sendModeKey();
+            String id = preferences.getString(key, null);
+            int anchor = fromNotification || id == null ? RecyclerView.NO_POSITION
+                    : chatMessageAdapter.findMessagePosition(id);
+            if (anchor != RecyclerView.NO_POSITION)
+                layoutManager.scrollToPositionWithOffset(anchor, preferences.getInt(key + ":offset", 0));
+            else if ((position == 0 || fromNotification) && unread > 0)
                 scrollToFirstUnread(unread);
             else if (position > 0)
                 layoutManager.scrollToPosition(position);

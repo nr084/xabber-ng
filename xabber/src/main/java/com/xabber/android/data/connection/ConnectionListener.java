@@ -79,6 +79,7 @@ class ConnectionListener implements org.jivesoftware.smack.ConnectionListener, o
             @Override
             public void run() {
                 AccountManager.getInstance().removeAccountError(connectionItem.getAccount());
+                MessageManager.getInstance().restoreRoomsAfterAuthentication(connectionItem.getAccount(), connection, resumed);
             }
         });
     }

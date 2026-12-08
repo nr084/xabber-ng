@@ -191,7 +191,9 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
                 }
                 messageText = Application.getInstance().getString(label);
             } else {
-                String text = lastMessage.getText() == null ? "" : lastMessage.getText().trim();
+                String text = com.xabber.android.data.message.SpoilerMessage.hint(lastMessage.getOriginalStanza()) != null
+                        ? Application.getInstance().getString(R.string.ng_spoiler)
+                        : lastMessage.getText() == null ? "" : lastMessage.getText().trim();
                 messageText = ChatAction.available.toString().equals(lastMessage.getAction())
                         ? StringUtils.getColoredText(text, accountColorIndicator) : text;
             }

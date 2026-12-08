@@ -111,6 +111,7 @@ public class MessageVH extends BasicMessageVH implements View.OnClickListener, V
         }
 
         // Separate the trailing layout marker from URLs recognized by TextView's auto-linking.
+        String spoiler = com.xabber.android.data.message.SpoilerMessage.hint(messageItem.getOriginalStanza());
         if (messageItem.getEphemeralDeadline() < 0) {
             var expired = new android.text.SpannableString(messageItem.getText());
             expired.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.ITALIC),
@@ -120,12 +121,20 @@ public class MessageVH extends BasicMessageVH implements View.OnClickListener, V
             expired.setSpan(new android.text.style.ForegroundColorSpan(gray),
                     0, expired.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             messageText.setText(expired);
+        } else if (spoiler != null && !extraData.spoilerVisible) {
+            messageText.setText(spoiler.isBlank() ? messageText.getContext().getString(R.string.ng_spoiler_reveal)
+                    : messageText.getContext().getString(R.string.ng_spoiler_reveal_hint, spoiler));
         } else if (messageItem.getMarkupText() != null && !messageItem.getMarkupText().isEmpty())
             messageText.setText(Html.fromHtml(
                     messageItem.getMarkupText().replace("\n", "<br/>").concat(" &zwj;"),
                     null, new ClickTagHandler(extraData.getContext(),
                     extraData.getMentionColor())), TextView.BufferType.SPANNABLE);
-        else messageText.setText(messageItem.getText().concat(" \u200D"));
+        else {
+            String body = messageItem.getText().concat(" ‍");
+            String original = messageItem.getOriginalStanza();
+            messageText.setText(original != null && original.contains("urn:xmpp:styling:0")
+                    ? body : XmppMessageStyling.render(body));
+        }
         if (OTRManager.getInstance().isEncrypted(messageItem.getText())) {
             if (extraData.isShowOriginalOTR())
                 messageText.setVisibility(View.VISIBLE);
@@ -146,7 +155,7 @@ public class MessageVH extends BasicMessageVH implements View.OnClickListener, V
             time += " (" + delay + ")";
         }
 
-        boolean showTimer = messageItem.isIncoming() && messageItem.getEphemeralSeconds() > 0
+        boolean showTimer = messageItem.getEphemeralSeconds() > 0
                 && messageItem.getEphemeralDeadline() >= 0;
         var timer = showTimer ? messageTime.getContext().getDrawable(R.drawable.ng_ephemeral_timer) : null;
         if (timer != null) timer.setTint(messageTime.getCurrentTextColor());

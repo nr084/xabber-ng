@@ -96,6 +96,7 @@ public class ConferenceSelectFragment extends ListFragment implements AdapterVie
         roomsProgressBar = view.findViewById(R.id.muc_rooms_progress_bar);
 
         view.findViewById(R.id.muc_get_hosted_rooms).setOnClickListener(this);
+        view.findViewById(R.id.ng_channel_search).setOnClickListener(button -> showChannelSearch());
 
         var adapter = new AccountChooseAdapter(getActivity());
         accountView.setAdapter(adapter);
@@ -208,6 +209,115 @@ public class ConferenceSelectFragment extends ListFragment implements AdapterVie
         else if ((v.getId()) == R.id.muc_conference_name) {
             onRoomNameEditTextClick();
         }
+    }
+
+    private void showChannelSearch() {
+        if (account == null) return;
+        var activity = getActivity();
+        var selected = account;
+        var fields = new android.widget.LinearLayout(activity);
+        fields.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int padding = com.xabber.android.utils.Utils.dipToPx(20, activity);
+        fields.setPadding(padding, 0, padding, 0);
+        var keyword = new EditText(activity);
+        keyword.setSingleLine();
+        keyword.setHint(R.string.ng_channel_query);
+        var directory = new EditText(activity);
+        directory.setSingleLine();
+        directory.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        directory.setHint(R.string.ng_channel_directory);
+        var preferences = activity.getSharedPreferences("conference_search", 0);
+        directory.setText(preferences.getString("directory", "api@search.jabber.network"));
+        keyword.setText(preferences.getString("query", ""));
+        fields.addView(keyword);
+        fields.addView(directory);
+        var dialog = new androidx.appcompat.app.AlertDialog.Builder(activity)
+                .setTitle(R.string.ng_channel_search).setView(fields)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.ng_channel_search, null).create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(-1).setOnClickListener(button -> {
+            String terms = keyword.getText().toString().trim();
+            if (terms.isEmpty()) {
+                keyword.setError(getString(R.string.ng_channel_query));
+                return;
+            }
+            org.jxmpp.jid.Jid service;
+            try {
+                service = JidCreate.from(directory.getText().toString().trim());
+            } catch (XmppStringprepException invalid) {
+                directory.setError(getString(R.string.ng_channel_directory));
+                return;
+            }
+            preferences.edit().putString("directory", service.toString()).putString("query", terms).apply();
+            dialog.dismiss();
+            loadChannelResults(selected, service, terms, null);
+        }));
+        dialog.show();
+    }
+
+    private void loadChannelResults(AccountJid selected, org.jxmpp.jid.Jid service, String query, String cursor) {
+        var item = com.xabber.android.data.account.AccountManager.getInstance().getAccount(selected);
+        if (item == null || !item.getConnection().isAuthenticated()) {
+            showSearchFeedback(R.string.NOT_CONNECTED, () -> loadChannelResults(selected, service, query, cursor));
+            return;
+        }
+        roomsProgressBar.setVisibility(View.VISIBLE);
+        com.xabber.android.data.Application.getInstance().runInBackgroundUserRequest(() -> {
+            com.xabber.android.data.extension.muc.ChannelSearch.Page result = null;
+            try {
+                result = com.xabber.android.data.extension.muc.ChannelSearch.search(item.getConnection(), service, query, cursor);
+            } catch (InterruptedException stopped) {
+                Thread.currentThread().interrupt();
+            } catch (Exception unavailable) {
+                LogManager.exception(this, unavailable);
+            }
+            var page = result;
+            com.xabber.android.data.Application.getInstance().runOnUiThread(() -> {
+                if (!isAdded() || getView() == null) return;
+                roomsProgressBar.setVisibility(View.GONE);
+                if (!selected.equals(account)) return;
+                if (page == null) {
+                    int message = item.getConnection().isAuthenticated()
+                            ? R.string.ng_channel_unavailable : R.string.NOT_CONNECTED;
+                    showSearchFeedback(message, () -> loadChannelResults(selected, service, query, cursor));
+                    return;
+                }
+                if (page.rooms().isEmpty()) {
+                    showSearchFeedback(R.string.ng_channel_no_results, null);
+                    return;
+                }
+                var labels = page.rooms().stream().map(room -> room.name() + "\n" + room.address()
+                        + (room.description() == null ? "" : "\n" + room.description())).toArray(CharSequence[]::new);
+                var dialog = new androidx.appcompat.app.AlertDialog.Builder(getActivity())
+                        .setTitle(R.string.ng_channel_search).setItems(labels, (window, position) -> {
+                            try {
+                                startActivity(ConferenceAddActivity.createIntent(getActivity(), selected,
+                                        UserJid.from(page.rooms().get(position).address())));
+                            } catch (UserJid.UserJidCreateException invalid) {
+                                LogManager.exception(this, invalid);
+                            }
+                        }).setNegativeButton(android.R.string.cancel, null);
+                if (page.cursor() != null && !page.cursor().equals(cursor)) {
+                    dialog.setNeutralButton(R.string.ng_channel_next, (window, button) ->
+                            loadChannelResults(selected, service, query, page.cursor()));
+                }
+                dialog.show();
+            });
+        });
+    }
+
+    private void showSearchFeedback(int message, Runnable retry) {
+        var dialog = new androidx.appcompat.app.AlertDialog.Builder(getActivity())
+                .setTitle(R.string.ng_channel_search)
+                .setMessage(message)
+                .setNegativeButton(android.R.string.cancel, null);
+        if (retry != null) {
+            dialog.setPositiveButton(R.string.ng_channel_retry, (window, button) -> retry.run());
+        } else {
+            dialog.setPositiveButton(R.string.ng_channel_search, (window, button) -> showChannelSearch());
+        }
+        dialog.show();
     }
 
     private void onRoomNameEditTextClick() {

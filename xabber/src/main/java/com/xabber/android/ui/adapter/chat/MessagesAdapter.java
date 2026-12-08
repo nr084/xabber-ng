@@ -73,6 +73,7 @@ public class MessagesAdapter extends RealmRecyclerViewAdapter<MessageItem, Basic
 
     public interface Listener {
         void onMessagesUpdated();
+        boolean keepReadingPosition(int previousBottom);
         void onChangeCheckedItems(int checkedItems);
         int getLastVisiblePosition();
         void scrollTo(int position);
@@ -187,6 +188,7 @@ public class MessagesAdapter extends RealmRecyclerViewAdapter<MessageItem, Basic
         }
 
         // setup message uniqueId
+        holder.itemView.setTag(R.id.chat_messages_recycler_view, messageItem.getUniqueId());
         if (holder instanceof MessageVH)
             ((MessageVH)holder).messageId = messageItem.getUniqueId();
 
@@ -242,6 +244,7 @@ public class MessagesAdapter extends RealmRecyclerViewAdapter<MessageItem, Basic
                 context, userName, colorStateList, groupchatUser, accountMainColor, mentionColor, isMUC,
                 showOriginalOTR, unread, checked, needTail, needDate, showAuthor);
 
+        extraData.spoilerVisible = revealedSpoilers.contains(messageItem.getUniqueId());
         android.widget.TextView preview = holder.itemView.findViewById(R.id.reply_preview);
         android.widget.TextView reactions = holder.itemView.findViewById(R.id.message_reactions);
         if (reactions != null) {
@@ -304,14 +307,15 @@ public class MessagesAdapter extends RealmRecyclerViewAdapter<MessageItem, Basic
     public void onChange() {
         int lastPosition = listener.getLastVisiblePosition();
         String firstMessageId = getFirstMessageId();
+        boolean anchored = listener.keepReadingPosition(prevItemCount - 1);
         notifyDataSetChanged();
         listener.onMessagesUpdated();
 
         int itemCount = getItemCount();
         if (prevItemCount != itemCount) {
-            if (firstMessageId != null && !firstMessageId.equals(prevFirstItemId))
+            if (!anchored && firstMessageId != null && !firstMessageId.equals(prevFirstItemId))
                 listener.scrollTo(lastPosition + (itemCount - prevItemCount));
-            else if (lastPosition == prevItemCount - 1)
+            else if (!anchored && lastPosition == prevItemCount - 1)
                 listener.scrollTo(itemCount - 1);
 
             prevItemCount = itemCount;
@@ -337,6 +341,14 @@ public class MessagesAdapter extends RealmRecyclerViewAdapter<MessageItem, Basic
                 MessageItem item = getMessageItem(i);
                 if (item == null || item == reply) continue;
                 String originalXml = item.getOriginalStanza();
+                if (!isMUC && item.getEphemeralDeadline() < 0 && originalXml == null) {
+                    if (!id.equals(item.getStanzaId()) && !id.equals(item.getPacketId())) continue;
+                    var author = item.isIncoming() ? user.getBareJid() : account.getFullJid().asBareJid();
+                    if (to != null && !author.equals(org.jxmpp.jid.impl.JidCreate.from(to).asBareJid())) continue;
+                    if (match >= 0) return -1;
+                    match = i;
+                    continue;
+                }
                 if (originalXml == null) continue;
                 if (!id.equals(item.getStanzaId()) && !originalXml.contains(id) && !originalXml.contains(escapedId)) continue;
                 org.jivesoftware.smack.packet.Message original;
@@ -377,6 +389,14 @@ public class MessagesAdapter extends RealmRecyclerViewAdapter<MessageItem, Basic
 
     @Override
     public void onMessageClick(View caller, int position) {
+        MessageItem item = getMessageItem(position);
+        if (!isCheckMode && item != null
+                && com.xabber.android.data.message.SpoilerMessage.hint(item.getOriginalStanza()) != null) {
+            String id = item.getUniqueId();
+            if (!revealedSpoilers.add(id)) revealedSpoilers.remove(id);
+            notifyItemChanged(position);
+            return;
+        }
         if (isCheckMode) addOrRemoveCheckedItem(position);
         else messageListener.onMessageClick(caller, position);
     }
@@ -474,9 +494,12 @@ public class MessagesAdapter extends RealmRecyclerViewAdapter<MessageItem, Basic
         }
     }
 
+    private final java.util.Set<String> revealedSpoilers = new java.util.HashSet<>();
+
     /** Message Extra Data */
 
     public static class MessageExtraData {
+        boolean spoilerVisible;
 
         private  Context context;
         private FileMessageVH.FileListener listener;

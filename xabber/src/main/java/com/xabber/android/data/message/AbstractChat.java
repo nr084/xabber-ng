@@ -923,6 +923,11 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
             return false;
         }
         boolean ephemeral = messageItem.getEphemeralSeconds() > 0;
+        String spoilerHint = SpoilerMessage.hint(messageItem.getOriginalStanza());
+        if (spoilerHint != null && (requireOmemo || requireOtr || OTRManager.getInstance()
+                .getSecurityLevel(account, user) != com.xabber.android.data.extension.otr.SecurityLevel.plain)) {
+            return rejectAccountEncryptionChange(messageItem);
+        }
         if (messageItem.isSticker() && (requireOmemo || requireOtr || !personalChat
                 || !com.xabber.android.data.extension.filetransfer.JingleAttachmentSender.permitted(account, user))) {
             return rejectAccountEncryptionChange(messageItem);
@@ -936,7 +941,7 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
         // Opportunistic OTR can append an invisible handshake invitation to plaintext.
         // Timed messages are only allowed in plaintext and must not advertise OTR.
         String text = messageItem.getText();
-        if (!ephemeral && !requireOmemo && !encryptionDisabled) {
+        if (!ephemeral && spoilerHint == null && !requireOmemo && !encryptionDisabled) {
             text = prepareText(text);
         }
         messageItem.setEncrypted(!requireOmemo && OTRManager.getInstance().isEncrypted(text));
@@ -1024,6 +1029,7 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
 
         if (message != null) {
             if (ephemeral) EphemeralMessages.addTimer(message, messageItem.getEphemeralSeconds());
+            if (spoilerHint != null) message.addExtension(SpoilerMessage.marker(spoilerHint));
             if (messageItem.getReplyId() != null) {
                 StandardExtensionElement.Builder reply = StandardExtensionElement.builder("reply", MessageManager.REPLY_NAMESPACE)
                         .addAttribute("id", messageItem.getReplyId());

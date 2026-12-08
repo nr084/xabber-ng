@@ -25,6 +25,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 
 import io.realm.RealmResults;
+import io.realm.RealmChangeListener;
 
 public class ForwardPanel extends Fragment {
 
@@ -33,6 +34,8 @@ public class ForwardPanel extends Fragment {
     private TextView tvForwardedText;
     private ImageView ivCloseForwardPanel;
     private OnCloseListener listener;
+    private RealmResults<MessageItem> messages;
+    private final RealmChangeListener<RealmResults<MessageItem>> previewChanged = this::updatePreview;
 
     public interface OnCloseListener {
         void onClose();
@@ -75,23 +78,11 @@ public class ForwardPanel extends Fragment {
         Bundle args = getArguments();
         List<String> forwardedIds = args == null ? null : args.getStringArrayList(ARG_FORWARDED_IDS);
         if (forwardedIds != null && !forwardedIds.isEmpty()) {
-            RealmResults<MessageItem> forwardedMessages =
+            messages =
                     MessageDatabaseManager.getInstance().getRealmUiThread().where(MessageItem.class)
                             .in(MessageItem.Fields.UNIQUE_ID, forwardedIds.toArray(new String[0])).findAll();
-
-            if (!forwardedMessages.isEmpty()) {
-                tvForwardedFrom.setText(Html.fromHtml(getNames(forwardedMessages)));
-                String text = forwardedMessages.get(0).getText();
-                MessageItem first = forwardedMessages.get(0);
-                if (forwardedMessages.size() == 1 && (text == null || text.isBlank())
-                        && (first.isImage() || (first.haveAttachments() && first.getAttachments().first().isImage()))) {
-                    tvForwardedText.setText(R.string.ng_chat_preview_photo);
-                } else if (forwardedMessages.size() > 1 || text == null || text.trim().isEmpty()) {
-                    tvForwardedText.setText(getString(R.string.forwarded_messages_count, forwardedMessages.size()));
-                } else {
-                    tvForwardedText.setText(text);
-                }
-            }
+            updatePreview(messages);
+            messages.addChangeListener(previewChanged);
         }
 
         ivCloseForwardPanel.setOnClickListener(new View.OnClickListener() {
@@ -100,6 +91,31 @@ public class ForwardPanel extends Fragment {
                 listener.onClose();
             }
         });
+    }
+
+    @Override public void onDestroyView() {
+        if (messages != null && messages.isValid()) messages.removeChangeListener(previewChanged);
+        messages = null;
+        super.onDestroyView();
+    }
+
+    private void updatePreview(RealmResults<MessageItem> forwardedMessages) {
+        if (forwardedMessages.isEmpty()) {
+            tvForwardedFrom.setText(null);
+            tvForwardedText.setText(null);
+            return;
+        }
+        tvForwardedFrom.setText(Html.fromHtml(getNames(forwardedMessages)));
+        MessageItem first = forwardedMessages.get(0);
+        String text = first.getText();
+        if (forwardedMessages.size() == 1 && (text == null || text.isBlank())
+                && (first.isImage() || (first.haveAttachments() && first.getAttachments().first().isImage()))) {
+            tvForwardedText.setText(R.string.ng_chat_preview_photo);
+        } else if (forwardedMessages.size() > 1 || text == null || text.trim().isEmpty()) {
+            tvForwardedText.setText(getString(R.string.forwarded_messages_count, forwardedMessages.size()));
+        } else {
+            tvForwardedText.setText(text);
+        }
     }
 
     private String getNames(RealmResults<MessageItem> messages) {

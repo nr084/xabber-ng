@@ -56,7 +56,8 @@ public class BackpressureMessageSaver {
                             public void execute(Realm realm) {
                                 for (MessageItem item : messageItems) {
                                     if (!isEchoOfOwnMessage(realm, item) && !reconcileIncoming(realm, item)
-                                            && !isDuplicateOutgoingAttachment(realm, item)) {
+                                            && !isDuplicateOutgoingAttachment(realm, item)
+                                            && !isDuplicateRoomMessage(realm, item)) {
                                         realm.copyToRealm(item);
                                     }
                                 }
@@ -79,6 +80,29 @@ public class BackpressureMessageSaver {
                     createSubject();
                 }
             });
+    }
+
+    private static boolean isDuplicateRoomMessage(Realm realm, MessageItem item) {
+        if (!item.isFromMUC() || item.getAction() != null || item.getParentMessageId() != null
+                || item.getOriginalFrom() == null) return false;
+        String id = item.getStanzaId();
+        String packet = item.getPacketId();
+        if (id == null && packet == null) return false;
+        var query = realm.where(MessageItem.class)
+                .equalTo(MessageItem.Fields.ACCOUNT, item.getAccount().toString())
+                .equalTo(MessageItem.Fields.USER, item.getUser().toString())
+                .equalTo(MessageItem.Fields.ORIGINAL_FROM, item.getOriginalFrom())
+                .isNull(MessageItem.Fields.ACTION)
+                .isNull(MessageItem.Fields.PARENT_MESSAGE_ID);
+        if (id != null && packet != null) {
+            query.beginGroup().equalTo(MessageItem.Fields.STANZA_ID, id)
+                    .or().equalTo(MessageItem.Fields.PACKET_ID, packet).endGroup();
+        } else if (id != null) {
+            query.equalTo(MessageItem.Fields.STANZA_ID, id);
+        } else {
+            query.equalTo(MessageItem.Fields.PACKET_ID, packet);
+        }
+        return query.findFirst() != null;
     }
 
     private static boolean reconcileIncoming(Realm realm, MessageItem item) {

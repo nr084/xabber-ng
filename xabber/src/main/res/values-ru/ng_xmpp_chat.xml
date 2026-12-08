@@ -1,0 +1,20 @@
+<resources>
+    <string name="ng_spoiler">Спойлер</string>
+    <string name="ng_spoiler_send">Отправить спойлер</string>
+    <string name="ng_spoiler_reveal">Спойлер · Нажмите, чтобы открыть</string>
+    <string name="ng_spoiler_reveal_hint">Спойлер · %1$s · Нажмите, чтобы открыть</string>
+    <string name="ng_spoiler_badge">!</string>
+    <string name="ng_channel_search">Найти конференции</string>
+    <string name="ng_channel_query">Название или тема</string>
+    <string name="ng_channel_directory">XMPP-адрес каталога</string>
+    <string name="ng_channel_unavailable">Каталог конференций недоступен</string>
+    <string name="ng_channel_no_results">Конференции не найдены</string>
+    <string name="ng_channel_next">Ещё конференции</string>
+    <string name="ng_message_formatting">Форматирование</string>
+    <string name="ng_format_bold">Жирный</string>
+    <string name="ng_format_italic">Курсив</string>
+    <string name="ng_format_strike">Зачёркнутый</string>
+    <string name="ng_format_code">Моноширинный</string>
+    <string name="ng_channel_retry">Повторить</string>
+    <string name="ng_room_history_recovering">Восстанавливаем историю…</string>
+</resources>

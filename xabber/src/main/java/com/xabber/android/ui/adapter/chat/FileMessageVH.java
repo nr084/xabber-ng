@@ -81,7 +81,16 @@ public class FileMessageVH extends MessageVH
 
     public void bind(MessageItem messageItem, MessagesAdapter.MessageExtraData extraData) {
         super.bind(messageItem, extraData);
-        setupImageOrFile(messageItem, extraData.getContext());
+        if (!extraData.spoilerVisible
+                && com.xabber.android.data.message.SpoilerMessage.hint(messageItem.getOriginalStanza()) != null) {
+            previewBinding = new Object();
+            framelessSticker = false;
+            fileLayout.setVisibility(View.GONE);
+            messageImage.setVisibility(View.GONE);
+            imageGridContainer.setVisibility(View.GONE);
+        } else {
+            setupImageOrFile(messageItem, extraData.getContext());
+        }
     }
 
     protected void setupImageOrFile(MessageItem messageItem, Context context) {

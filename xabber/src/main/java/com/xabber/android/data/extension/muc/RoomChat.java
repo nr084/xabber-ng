@@ -92,6 +92,23 @@ public class RoomChat extends AbstractChat {
     private String password;
     private RoomState state;
     private String subject;
+    private long historySince = -1;
+    private boolean recoveringMembership;
+    private MultiUserChat fetchingHistory;
+    public record HistoryRecoveryChanged(RoomChat room) {}
+
+    public boolean isRecoveringHistory() {
+        return fetchingHistory != null;
+    }
+
+    private void setFetchingHistory(MultiUserChat membership) {
+        fetchingHistory = membership;
+        EventBus.getDefault().post(new HistoryRecoveryChanged(this));
+    }
+    private static final long ROOM_IDLE_CHECK = 15 * 60_000L;
+    private final android.os.Handler roomHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private long lastRoomActivity;
+    private final Runnable checkIdleRoom = this::checkIdleRoom;
     /**
      * SMACK MUC implementation.
      */
@@ -157,7 +174,9 @@ public class RoomChat extends AbstractChat {
 
     void setState(RoomState state) {
         this.state = state;
-        if (!state.inUse()) {
+        if (state == RoomState.available || state == RoomState.occupation) scheduleMembershipCheck();
+        else roomHandler.removeCallbacks(checkIdleRoom);
+        if (!state.inUse() && state != RoomState.waiting) {
             multiUserChat = null;
             occupants.clear();
             invites.clear();
@@ -180,6 +199,8 @@ public class RoomChat extends AbstractChat {
     }
 
     void setMultiUserChat(MultiUserChat multiUserChat) {
+        occupants.clear();
+        invites.clear();
         this.multiUserChat = multiUserChat;
     }
 
@@ -219,6 +240,11 @@ public class RoomChat extends AbstractChat {
 
     @Override
     protected boolean onPacket(UserJid bareAddress, Stanza stanza, boolean isCarbons) {
+        return receivePacket(bareAddress, stanza, isCarbons, null, null);
+    }
+
+    private boolean receivePacket(UserJid bareAddress, Stanza stanza, boolean isCarbons,
+                                  Date archivedAt, String archiveId) {
         if (!super.onPacket(bareAddress, stanza, isCarbons)) {
             return false;
         }
@@ -228,6 +254,7 @@ public class RoomChat extends AbstractChat {
 //            return false;
 //        }
 
+        if (archivedAt == null) lastRoomActivity = android.os.SystemClock.elapsedRealtime();
         final org.jxmpp.jid.Jid from = stanza.getFrom();
         final Resourcepart resource = from.getResourceOrNull();
         if (stanza instanceof Message) {
@@ -264,6 +291,7 @@ public class RoomChat extends AbstractChat {
                 return true;
             }
             if (subject != null) {
+                if (archivedAt != null) return true;
                 if (subject.equals(this.subject)) {
                     return true;
                 }
@@ -276,7 +304,7 @@ public class RoomChat extends AbstractChat {
             } else {
                 boolean notify = true;
 
-                Date delay = getDelayStamp(message);
+                Date delay = archivedAt == null ? getDelayStamp(message) : archivedAt;
 
                 if (delay != null) {
                     notify = false;
@@ -293,7 +321,9 @@ public class RoomChat extends AbstractChat {
 
                 String originalFrom = stanza.getFrom().toString();
 
-                String messageUId = getMessageIdIfInHistory(getStanzaId(message), text);
+                String roomId = com.xabber.xmpp.sid.UniqStanzaHelper.getStanzaId(message);
+                String messageKey = roomId != null ? roomId : archiveId != null ? archiveId : getStanzaId(message);
+                String messageUId = getMessageIdIfInHistory(messageKey, text, originalFrom);
                 if (messageUId == null && isSelf(resource)) {
                     String origin = com.xabber.xmpp.sid.UniqStanzaHelper.getOriginId(message);
                     messageUId = findLocalOutgoing(origin != null ? origin : message.getStanzaId(), text);
@@ -321,14 +351,14 @@ public class RoomChat extends AbstractChat {
                 if (attachments.size() > 0)
                     createAndSaveFileMessage(true, uid, resource, text, markupText, null,
                             null, delay, true, notify,
-                            false, false, getStanzaId(message), attachments,
-                            originalStanza, null, originalFrom, true, false, null);
+                            false, false, messageKey, attachments,
+                            originalStanza, null, originalFrom, true, archivedAt != null, null);
 
                     // create message without attachments
                 else createAndSaveNewMessage(true, uid, resource, text, markupText, null,
                         null, delay, true, notify,
-                        false, false, getStanzaId(message),
-                        originalStanza, null, originalFrom, forwardIds, true, false, null);
+                        false, false, messageKey,
+                        originalStanza, null, originalFrom, forwardIds, true, archivedAt != null, null);
 
                 EventBus.getDefault().post(new NewIncomingMessageEvent(account, user));
             }
@@ -555,7 +585,7 @@ public class RoomChat extends AbstractChat {
     }
 
     @Nullable
-    private String getMessageIdIfInHistory(String stanzaId, String body) {
+    private String getMessageIdIfInHistory(String stanzaId, String body, String from) {
         if (stanzaId == null) return null;
         Realm realm = MessageDatabaseManager.getInstance().getRealmUiThread();
         MessageItem message = realm
@@ -563,6 +593,7 @@ public class RoomChat extends AbstractChat {
                 .equalTo(MessageItem.Fields.ACCOUNT, account.toString())
                 .equalTo(MessageItem.Fields.USER, user.toString())
                 .isNull(MessageItem.Fields.PARENT_MESSAGE_ID)
+                .equalTo(MessageItem.Fields.ORIGINAL_FROM, from)
                 .equalTo(MessageItem.Fields.TEXT, body)
                 .equalTo(MessageItem.Fields.STANZA_ID, stanzaId)
                 .findFirst();
@@ -599,6 +630,7 @@ public class RoomChat extends AbstractChat {
     private void onAvailable(Resourcepart resource) {
         if (isSelf(resource)) {
             setState(RoomState.available);
+            if (multiUserChat != null) catchUpHistory(multiUserChat);
             if (isRequested()) {
                 if (showStatusChange()) {
                     createAndSaveNewMessage(true, UUID.randomUUID().toString(), resource, Application.getInstance().getString(
@@ -745,17 +777,119 @@ public class RoomChat extends AbstractChat {
     @Override
     protected void onComplete() {
         super.onComplete();
-        if (getState() == RoomState.waiting) {
+        if (getState() == RoomState.waiting && !recoveringMembership) {
+            var owner = com.xabber.android.data.account.AccountManager.getInstance().getAccount(account);
+            if (owner != null && getMultiUserChat() != null && getMultiUserChat().isJoined()) {
+                recoverAfterStreamResume(owner.getConnection());
+                return;
+            }
+            rememberHistoryBoundary();
             MUCManager.getInstance().joinRoom(account, getRoom(), false);
         }
+    }
+
+    private void scheduleMembershipCheck() {
+        roomHandler.removeCallbacks(checkIdleRoom);
+        roomHandler.postDelayed(checkIdleRoom, ROOM_IDLE_CHECK);
+    }
+
+    private void checkIdleRoom() {
+        var owner = com.xabber.android.data.account.AccountManager.getInstance().getAccount(account);
+        if (owner == null || !owner.getConnection().isAuthenticated()
+                || (state != RoomState.available && state != RoomState.occupation)) return;
+        if (android.os.SystemClock.elapsedRealtime() - lastRoomActivity >= ROOM_IDLE_CHECK) {
+            checkMembership(owner.getConnection(), false);
+        }
+        scheduleMembershipCheck();
+    }
+
+    public void restoreAfterAuthentication(org.jivesoftware.smack.XMPPConnection connection, boolean resumed) {
+        if (!connection.isAuthenticated()) return;
+        if (resumed || (state == RoomState.waiting && multiUserChat != null && multiUserChat.isJoined())) {
+            recoverAfterStreamResume(connection);
+        } else if (state == RoomState.waiting && !recoveringMembership) {
+            rememberHistoryBoundary();
+            MUCManager.getInstance().joinRoom(account, getRoom(), false);
+        }
+    }
+
+    private void recoverAfterStreamResume(org.jivesoftware.smack.XMPPConnection connection) {
+        checkMembership(connection, true);
+    }
+
+    private void checkMembership(org.jivesoftware.smack.XMPPConnection connection, boolean recoverHistory) {
+        if (recoveringMembership || (state != RoomState.waiting && state != RoomState.available
+                && state != RoomState.occupation)) return;
+        if (recoverHistory) rememberHistoryBoundary();
+        MultiUserChat membership = getMultiUserChat();
+        if (membership == null || !membership.isJoined()) {
+            if (state == RoomState.waiting) MUCManager.getInstance().joinRoom(account, getRoom(), false);
+            return;
+        }
+        var occupant = org.jxmpp.jid.impl.JidCreate.fullFrom(getRoom(), membership.getNickname());
+        recoveringMembership = true;
+        Application.getInstance().runInBackgroundUserRequest(() -> {
+            boolean absent = RoomArchive.selfPing(connection, occupant);
+            Application.getInstance().runOnUiThread(() -> {
+                recoveringMembership = false;
+                if (getMultiUserChat() != membership || state == RoomState.unavailable
+                        || !connection.isAuthenticated()) return;
+                if (absent) {
+                    setState(RoomState.waiting);
+                    MUCManager.getInstance().joinRoom(account, getRoom(), false);
+                } else {
+                    if (state == RoomState.waiting) setState(RoomState.available);
+                    if (recoverHistory) catchUpHistory(membership);
+                }
+            });
+        });
+    }
+
+    void catchUpHistory(MultiUserChat membership) {
+        if (fetchingHistory == membership) return;
+        setFetchingHistory(membership);
+        rememberHistoryBoundary();
+        long since = historySince;
+        Application.getInstance().runInBackgroundUserRequest(() -> {
+                RoomArchive.fetch(membership, since, (message, stamp, archiveId) ->
+                        Application.getInstance().runOnUiThread(() -> {
+                            if (getMultiUserChat() == membership
+                                    && (state == RoomState.available || state == RoomState.occupation)) {
+                                receivePacket(user, message, false, stamp, archiveId);
+                            }
+                        }));
+                Application.getInstance().runOnUiThread(() -> {
+                    if (fetchingHistory == membership) setFetchingHistory(null);
+                });
+        });
+    }
+
+    void rememberHistoryBoundary() {
+        if (historySince >= 0) return;
+        Realm realm = MessageDatabaseManager.getInstance().getRealmUiThread();
+        var history = realm.where(MessageItem.class)
+                .equalTo(MessageItem.Fields.ACCOUNT, account.toString())
+                .equalTo(MessageItem.Fields.USER, user.toString())
+                .isNull(MessageItem.Fields.PARENT_MESSAGE_ID)
+                .isNull(MessageItem.Fields.ACTION);
+        Number live = history.isNull(MessageItem.Fields.DELAY_TIMESTAMP).max(MessageItem.Fields.TIMESTAMP);
+        Number delayed = realm.where(MessageItem.class)
+                .equalTo(MessageItem.Fields.ACCOUNT, account.toString())
+                .equalTo(MessageItem.Fields.USER, user.toString())
+                .isNull(MessageItem.Fields.PARENT_MESSAGE_ID)
+                .isNull(MessageItem.Fields.ACTION)
+                .max(MessageItem.Fields.DELAY_TIMESTAMP);
+        historySince = Math.max(live == null ? 0 : live.longValue(), delayed == null ? 0 : delayed.longValue());
     }
 
     @Override
     protected void onDisconnect() {
         super.onDisconnect();
+        historySince = -1;
+        if (fetchingHistory != null) setFetchingHistory(null);
         if (state != RoomState.unavailable) {
+            rememberHistoryBoundary();
             setState(RoomState.waiting);
         }
     }
-
 }

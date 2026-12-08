@@ -268,8 +268,25 @@ public class BottomMenu extends Fragment implements View.OnClickListener {
             }
         });
         accountPopup = popup;
-        popup.setOnDismissListener(() -> accountPopup = null);
+        var screen = (ViewGroup) requireActivity().findViewById(android.R.id.content);
+        View content = screen.getChildAt(0);
+        var shade = new android.graphics.drawable.ColorDrawable(0x38000000);
+        shade.setBounds(0, 0, screen.getWidth(), screen.getHeight());
+        popup.setOnDismissListener(() -> {
+            screen.getOverlay().remove(shade);
+            if (android.os.Build.VERSION.SDK_INT >= 31 && content != null) {
+                content.setRenderEffect(null);
+            }
+            accountPopup = null;
+        });
         popup.show();
+        if (popup.isShowing()) {
+            if (android.os.Build.VERSION.SDK_INT >= 31 && content != null) {
+                content.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
+                        16 * density, 16 * density, android.graphics.Shader.TileMode.CLAMP));
+            }
+            screen.getOverlay().add(shade);
+        }
         return true;
     }
 
