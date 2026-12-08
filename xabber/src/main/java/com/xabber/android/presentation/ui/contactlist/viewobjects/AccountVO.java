@@ -189,9 +189,8 @@ public class AccountVO extends AbstractHeaderItem<AccountVO.ViewHolder> {
 
         AccountItem accountItem = AccountManager.getInstance().getAccount(account);
 
-        boolean authenticated = accountItem.getConnection().isConnected()
-                && accountItem.getConnection().isAuthenticated();
-        var state = authenticated ? ConnectionState.connected : accountItem.getState();
+        var state = accountItem.getDisplayConnectionState();
+        boolean authenticated = state == ConnectionState.connected;
         status = accountItem.isEnabled() && state.isConnected() ? accountItem.getStatusText().trim() : "";
         statusId = !accountItem.isEnabled() ? R.string.account_state_offline : switch (state) {
             case waiting -> R.string.ng_account_retry_wait;
@@ -353,11 +352,18 @@ public class AccountVO extends AbstractHeaderItem<AccountVO.ViewHolder> {
                 tvStatus.setText(R.string.account_state_offline);
                 return;
             }
-            if (account.getConnection().isConnected() && account.getConnection().isAuthenticated()) {
+            var state = account.getDisplayConnectionState();
+            if (state == ConnectionState.connected) {
                 reconnecting = false;
                 String status = account.getStatusText().trim();
                 tvStatus.setText(status.isEmpty()
                         ? tvStatus.getResources().getString(account.getRawStatusMode().getStringID()) : status);
+                return;
+            }
+            if (state != ConnectionState.connecting && state != ConnectionState.authentication) {
+                reconnecting = false;
+                tvStatus.setText(state == ConnectionState.waiting
+                        ? R.string.ng_account_retry_wait : state.getStringId());
                 return;
             }
             dots = dots % 3 + 1;

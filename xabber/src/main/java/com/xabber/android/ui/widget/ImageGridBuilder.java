@@ -14,11 +14,6 @@ import com.xabber.android.data.SettingsManager;
 import com.xabber.android.R;
 import com.xabber.android.data.database.messagerealm.Attachment;
 import com.bumptech.glide.RequestBuilder;
-import com.bumptech.glide.load.DataSource;
-import com.bumptech.glide.load.engine.GlideException;
-import com.bumptech.glide.request.RequestListener;
-import com.bumptech.glide.request.target.Target;
-import androidx.annotation.Nullable;
 
 import io.realm.RealmList;
 
@@ -90,34 +85,21 @@ public class ImageGridBuilder {
     }
 
     public static void bindSinglePreview(ImageView imageView, String path, String url, boolean protectedPhoto) {
-        bindSinglePreview(imageView, path, url, protectedPhoto, null);
+        bindPreview(imageView, path, url, protectedPhoto, R.drawable.ic_recent_image_placeholder);
     }
 
-    public static void bindSinglePreview(ImageView imageView, String path, String url, boolean protectedPhoto,
-                                         @Nullable Runnable artworkReady) {
+    public static void bindStickerPreview(ImageView imageView, String path, String url) {
+        bindPreview(imageView, path, url, false, 0);
+    }
+
+    private static void bindPreview(ImageView imageView, String path, String url, boolean protectedPhoto,
+                                    int placeholder) {
         int maxSize = imageView.getResources().getDimensionPixelSize(R.dimen.max_chat_image_size);
         var request = Glide.with(imageView).asDrawable();
-        if (artworkReady != null) {
-            // Glide can reuse an equivalent request and keep its previous listener.
-            // A sticker rebind needs a fresh listener for the current row binding.
-            Glide.with(imageView).clear(imageView);
-            request.addListener(new RequestListener<Drawable>() {
-                @Override public boolean onLoadFailed(GlideException failure, Object model,
-                                                      Target<Drawable> target, boolean first) {
-                    return false;
-                }
-
-                @Override public boolean onResourceReady(Drawable artwork, Object model, Target<Drawable> target,
-                                                        DataSource source, boolean first) {
-                    androidx.core.content.ContextCompat.getMainExecutor(imageView.getContext()).execute(artworkReady);
-                    return false;
-                }
-            });
-        }
         imageRequest(request, path, url, protectedPhoto)
                 .override(maxSize, maxSize)
                 .fitCenter()
-                .placeholder(R.drawable.ic_recent_image_placeholder)
+                .placeholder(placeholder)
                 .error(R.drawable.ic_recent_image_placeholder)
                 .into(imageView);
     }

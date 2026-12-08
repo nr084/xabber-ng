@@ -4,6 +4,12 @@
     <PreferenceCategory
         android:title="@string/category_appearance">
 
+    <CheckBoxPreference
+        android:defaultValue="@bool/ng_chat_formatting_default"
+        android:key="@string/ng_chat_formatting_key"
+        android:title="@string/ng_chat_formatting_setting"
+        android:summary="@string/ng_chat_formatting_summary" />
+
     <ListPreference
         android:defaultValue="@string/chats_font_size_default"
         android:entries="@array/chats_font_size_entries"

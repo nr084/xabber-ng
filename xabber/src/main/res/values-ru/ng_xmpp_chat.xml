@@ -1,4 +1,6 @@
 <resources>
+    <string name="ng_chat_formatting_setting">Форматирование текста</string>
+    <string name="ng_chat_formatting_summary">Применять и показывать стили в чате и в списке контактов</string>
     <string name="ng_spoiler">Спойлер</string>
     <string name="ng_spoiler_send">Отправить спойлер</string>
     <string name="ng_spoiler_reveal">Спойлер · Нажмите, чтобы открыть</string>

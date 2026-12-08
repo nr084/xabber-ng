@@ -408,6 +408,10 @@ public class SettingsManager implements OnInitializedListener,
                 R.bool.chats_send_by_enter_default);
     }
 
+    public static boolean chatsFormatText() {
+        return getBoolean(R.string.ng_chat_formatting_key, R.bool.ng_chat_formatting_default);
+    }
+
     public static ChatsShowStatusChange chatsShowStatusChange() {
         String value = getString(R.string.chats_show_status_change_key,
                 R.string.chats_show_status_change_default);

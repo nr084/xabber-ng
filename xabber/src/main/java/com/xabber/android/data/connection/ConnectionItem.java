@@ -59,24 +59,30 @@ public abstract class ConnectionItem {
     private final ConnectionSettings connectionSettings;
 
     @NonNull
-    private final com.xabber.android.data.connection.ConnectionListener connectionListener;
+    private com.xabber.android.data.connection.ConnectionListener connectionListener;
 
     /**
      * XMPP connection.
      */
     @NonNull
-    XMPPTCPConnection connection;
+    volatile XMPPTCPConnection connection;
 
     /**
      * Current state.
      */
     private ConnectionState state;
+    private volatile long authenticatedAt;
+    private PingFailedListener pingFailedListener;
+    private final java.util.concurrent.atomic.AtomicBoolean checkingPing =
+            new java.util.concurrent.atomic.AtomicBoolean();
 
     @NonNull
     private final AccountRosterListener rosterListener;
     Toast toast;
 
     private ConnectionThread connectionThread;
+    private XMPPTCPConnection disconnectingConnection;
+    private boolean reconnectAfterDisconnect;
     private volatile boolean retired;
 
     public ConnectionItem(boolean custom,
@@ -88,7 +94,6 @@ public abstract class ConnectionItem {
         this.account = AccountJid.from(userName, serverName, resource);
         this.logTag = getClass().getSimpleName() + ": " + account;
         rosterListener = new AccountRosterListener(getAccount());
-        connectionListener = new com.xabber.android.data.connection.ConnectionListener(this);
 
         connectionSettings = new ConnectionSettings(userName,
                 serverName, resource, custom, host, port, password, token, xToken,
@@ -101,6 +106,7 @@ public abstract class ConnectionItem {
 
     private XMPPTCPConnection createConnection() {
         connection = ConnectionBuilder.build(account, connectionSettings);
+        connectionListener = new com.xabber.android.data.connection.ConnectionListener(this, connection);
         LogManager.i(logTag, "Connection created");
 
         connectionThread = new ConnectionThread(connection, this);
@@ -143,8 +149,12 @@ public abstract class ConnectionItem {
         return connection.getUser();
     }
 
-    public boolean connect() {
-        if (retired || Application.getInstance().isClosing()) return false;
+    public synchronized boolean connect() {
+        if (!wantsConnection() || Application.getInstance().isClosing()) return false;
+        if (disconnectingConnection == connection) {
+            reconnectAfterDisconnect = true;
+            return false;
+        }
         if (connection.isConnected() && connection.isAuthenticated()) return false;
         LogManager.i(logTag, "connect");
         if (connectionThread != null && connectionThread.needsFreshConnection()) {
@@ -154,6 +164,15 @@ public abstract class ConnectionItem {
         }
 
         return connectionThread.start();
+    }
+
+    boolean wantsConnection() {
+        return !retired && (!(this instanceof AccountItem item)
+                || (item.isEnabled() && item.getRawStatusMode().isOnline()));
+    }
+
+    synchronized void invalidateTransport(org.jivesoftware.smack.XMPPConnection session) {
+        if (connection == session && connectionThread != null) connectionThread.requireFreshConnection();
     }
 
     private void configureConnection() {
@@ -185,7 +204,9 @@ public abstract class ConnectionItem {
         com.xabber.android.data.extension.bookmarks.BookmarksManager.getInstance()
                 .registerPepUpdates(getAccount(), connection);
 
-        PingManager.getInstanceFor(connection).registerPingFailedListener(pingFailedListener);
+        XMPPTCPConnection session = connection;
+        pingFailedListener = () -> checkFailedPing(session);
+        PingManager.getInstanceFor(session).registerPingFailedListener(pingFailedListener);
     }
 
     /**
@@ -206,21 +227,24 @@ public abstract class ConnectionItem {
         disconnect();
     }
 
-    public void disconnect() {
+    public synchronized void disconnect() {
         XMPPTCPConnection disconnecting = connection;
+        reconnectAfterDisconnect = false;
+        if (disconnectingConnection == disconnecting) return;
+        disconnectingConnection = disconnecting;
+        ConnectionThread worker = connectionThread;
+        if (worker != null) worker.cancel();
         Thread thread = new Thread("Disconnection thread for " + disconnecting) {
             @Override
             public void run() {
-                LogManager.i(logTag, "disconnect");
-
-                if (disconnecting.isConnected()) {
-                    if (!(ConnectionItem.this instanceof AccountItem item) || item.isEnabled()) {
-                        updateState(ConnectionState.disconnecting);
-                    }
-                    LogManager.i(logTag, "connected now, disconnecting...");
+                try {
+                    if (worker != null) worker.awaitCancellation();
                     disconnecting.disconnect();
-                } else {
-                    LogManager.i(logTag, "already disconnected");
+                } catch (IllegalStateException failure) {
+                    LogManager.w(logTag, "Connection worker did not stop during disconnect");
+                    disconnecting.instantShutdown();
+                } finally {
+                    Application.getInstance().runOnUiThread(() -> finishDisconnect(disconnecting));
                 }
             }
 
@@ -228,6 +252,23 @@ public abstract class ConnectionItem {
         thread.setPriority(Thread.MIN_PRIORITY);
         thread.setDaemon(true);
         thread.start();
+    }
+
+    private synchronized void finishDisconnect(XMPPTCPConnection disconnected) {
+        if (disconnectingConnection != disconnected) return;
+        disconnectingConnection = null;
+        boolean reconnect = reconnectAfterDisconnect;
+        reconnectAfterDisconnect = false;
+        if (connection != disconnected || retired || Application.getInstance().isClosing()) return;
+        updateState(ConnectionState.offline);
+        if (reconnect && this instanceof AccountItem item && item.isEnabled()
+                && item.getRawStatusMode().isOnline()) {
+            ReconnectionManager.getInstance().connectNewAccount(item);
+        }
+    }
+
+    protected synchronized boolean isDisconnecting(org.jivesoftware.smack.XMPPConnection session) {
+        return disconnectingConnection == session;
     }
 
     /** Synchronous shutdown used only before an explicit full data wipe. */
@@ -298,6 +339,9 @@ public abstract class ConnectionItem {
         ConnectionState prevState = this.state;
 
         this.state = newState;
+        if (newState == ConnectionState.connected) {
+            authenticatedAt = android.os.SystemClock.elapsedRealtime();
+        }
 
         LogManager.i(logTag, "updateState. prev " + prevState + " new "  + newState);
 
@@ -321,13 +365,38 @@ public abstract class ConnectionItem {
         }
     };
 
-    private PingFailedListener pingFailedListener = new PingFailedListener() {
-        @Override
-        public void pingFailed() {
-            LogManager.i(this, "pingFailed for " + getAccount());
-            updateState(ConnectionState.offline);
-            disconnect();
-        }
-    };
+    public boolean hasStableConnection(long minimumMillis) {
+        return getState() == ConnectionState.connected
+                && android.os.SystemClock.elapsedRealtime() - authenticatedAt >= minimumMillis;
+    }
+
+    private void checkFailedPing(XMPPTCPConnection session) {
+        long sessionStart = authenticatedAt;
+        if (!canCheckPing(session, sessionStart) || !checkingPing.compareAndSet(false, true)) return;
+        long lastStanza = session.getLastStanzaReceived();
+        Application.getInstance().runInBackgroundUserRequest(() -> {
+            try {
+                if (!canCheckPing(session, sessionStart) || session.getLastStanzaReceived() != lastStanza) return;
+                boolean reachable = PingManager.getInstanceFor(session).pingMyServer(false, 5_000);
+                if (!reachable && canCheckPing(session, sessionStart)
+                        && session.getLastStanzaReceived() == lastStanza) {
+                    LogManager.i(logTag, "Confirmed server ping timeout");
+                    disconnect();
+                }
+            } catch (org.jivesoftware.smack.SmackException.NotConnectedException ignored) {
+                // The normal disconnect callback handles the transport that has already closed.
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            } finally {
+                checkingPing.set(false);
+            }
+        });
+    }
+
+    private boolean canCheckPing(XMPPTCPConnection session, long sessionStart) {
+        return !retired && !Application.getInstance().isClosing() && connection == session
+                && authenticatedAt == sessionStart && android.os.SystemClock.elapsedRealtime() - sessionStart >= 5_000
+                && !isDisconnecting(session) && session.isConnected() && session.isAuthenticated();
+    }
 
 }

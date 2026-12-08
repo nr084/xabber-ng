@@ -30,7 +30,7 @@ public class ExtContactVO extends ContactVO {
                         String name,
                         String status, int statusId, int statusLevel, Drawable avatar,
                         int mucIndicatorLevel, UserJid userJid, AccountJid accountJid, int unreadCount,
-                        boolean mute, NotificationState.NotificationMode notificationMode, String messageText,
+                        boolean mute, NotificationState.NotificationMode notificationMode, CharSequence messageText,
                         boolean isOutgoing, Date time, int messageStatus, String messageOwner,
                         boolean archived, String lastActivity, ContactClickListener listener, int forwardedCount,
                         boolean isCustomNotification, boolean isGroupchat) {
@@ -84,8 +84,8 @@ public class ExtContactVO extends ContactVO {
         }
 
         /** set up MESSAGE TEXT */
-        String text = getMessageText();
-        if (text.isEmpty()) {
+        CharSequence text = getMessageText();
+        if (android.text.TextUtils.isEmpty(text)) {
             if (forwardedCount > 0)
                 viewHolder.tvMessageText.setText(String.format(context.getResources()
                         .getString(R.string.forwarded_messages_count), forwardedCount));
@@ -95,12 +95,12 @@ public class ExtContactVO extends ContactVO {
         } else {
             viewHolder.tvMessageText.setTypeface(Typeface.DEFAULT);
             viewHolder.tvMessageText.setVisibility(View.VISIBLE);
-            if (OTRManager.getInstance().isEncrypted(text)) {
+            if (OTRManager.getInstance().isEncrypted(text.toString())) {
                 viewHolder.tvMessageText.setText(R.string.otr_not_decrypted_message);
                 viewHolder.tvMessageText.
                         setTypeface(viewHolder.tvMessageText.getTypeface(), Typeface.ITALIC);
             } else {
-                viewHolder.tvMessageText.setText(Html.fromHtml(text));
+                viewHolder.tvMessageText.setText(text instanceof android.text.Spanned ? text : Html.fromHtml(text.toString()));
                 viewHolder.tvMessageText.setTypeface(Typeface.DEFAULT);
             }
         }

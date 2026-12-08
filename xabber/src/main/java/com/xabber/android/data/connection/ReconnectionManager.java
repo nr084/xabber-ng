@@ -6,16 +6,14 @@ import com.xabber.android.data.OnTimerListener;
 import com.xabber.android.data.account.AccountItem;
 import com.xabber.android.data.account.AccountManager;
 import com.xabber.android.data.account.listeners.OnAccountRemovedListener;
-import com.xabber.android.data.connection.listeners.OnConnectedListener;
 import com.xabber.android.data.entity.AccountJid;
 import com.xabber.android.data.log.LogManager;
 
 import java.util.Collection;
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
-public class ReconnectionManager implements OnConnectedListener,
-        OnAccountRemovedListener, OnTimerListener {
+public class ReconnectionManager implements OnAccountRemovedListener, OnTimerListener {
 
     /**
      * Intervals in seconds to be used for attempt to reconnect. First value
@@ -23,12 +21,13 @@ public class ReconnectionManager implements OnConnectedListener,
      * fails. Last value will be used if there is no more values in array.
      */
     private final static int RECONNECT_AFTER[] = new int[]{0, 2, 10, 30, 60};
+    private static final long STABLE_SESSION_MILLIS = 60_000;
     private static final String LOG_TAG = ReconnectionManager.class.getSimpleName();
 
     /**
      * Managed connections.
      */
-    private final HashMap<AccountJid, ReconnectionInfo> connections;
+    private final ConcurrentHashMap<AccountJid, ReconnectionInfo> connections;
 
     private static ReconnectionManager instance;
 
@@ -41,7 +40,7 @@ public class ReconnectionManager implements OnConnectedListener,
     }
 
     private ReconnectionManager() {
-        connections = new HashMap<>();
+        connections = new ConcurrentHashMap<>();
     }
 
     @Override
@@ -49,8 +48,8 @@ public class ReconnectionManager implements OnConnectedListener,
         Collection<AccountJid> allAccounts = AccountManager.getInstance().getAllAccounts();
 
         for (AccountJid accountJid : allAccounts) {
-            checkConnection(AccountManager.getInstance().getAccount(accountJid),
-                    getReconnectionInfo(accountJid));
+            AccountItem account = AccountManager.getInstance().getAccount(accountJid);
+            if (account != null) checkConnection(account, getReconnectionInfo(accountJid));
         }
     }
 
@@ -68,7 +67,8 @@ public class ReconnectionManager implements OnConnectedListener,
         }
 
         if (!isAccountNeedConnection(accountItem)) {
-            reconnectionInfo.reset();
+            if (!accountItem.isEnabled() || !accountItem.getRawStatusMode().isOnline()
+                    || accountItem.hasStableConnection(STABLE_SESSION_MILLIS)) reconnectionInfo.reset();
             return;
         }
 
@@ -87,16 +87,15 @@ public class ReconnectionManager implements OnConnectedListener,
                     + " not authenticated. new thread started. next attempt "
                     + reconnectionInfo.getReconnectAttempts());
         } else {
-            reconnectionInfo.resetReconnectionTime();
             LogManager.i(LOG_TAG, accountItem.getAccount()
-                    + " not authenticated. already in progress. reset time. attempt "
+                    + " not authenticated. attempt already in progress: "
                     + reconnectionInfo.getReconnectAttempts());
         }
     }
 
     private boolean isAccountNeedConnection(AccountItem accountItem) {
         return accountItem.isEnabled() && accountItem.getRawStatusMode().isOnline()
-                && !accountItem.getConnection().isAuthenticated();
+                && (!accountItem.getConnection().isConnected() || !accountItem.getConnection().isAuthenticated());
     }
 
     private boolean isTimeToReconnect(ReconnectionInfo reconnectionInfo) {
@@ -111,7 +110,7 @@ public class ReconnectionManager implements OnConnectedListener,
     }
 
     private long getTimeSinceLastReconnectionSeconds(ReconnectionInfo reconnectionInfo) {
-        return TimeUnit.MILLISECONDS.toSeconds(System.currentTimeMillis()
+        return TimeUnit.MILLISECONDS.toSeconds(android.os.SystemClock.elapsedRealtime()
                 - reconnectionInfo.getLastReconnectionTimeMillis());
     }
 
@@ -127,13 +126,7 @@ public class ReconnectionManager implements OnConnectedListener,
 
     @NonNull
     private ReconnectionInfo getReconnectionInfo(AccountJid accountJid) {
-        ReconnectionInfo reconnectionInfo = connections.get(accountJid);
-        if (reconnectionInfo == null) {
-            LogManager.i(LOG_TAG, "getReconnectionInfo new reconnection info for  " + accountJid);
-            reconnectionInfo = new ReconnectionInfo();
-            connections.put(accountJid, reconnectionInfo);
-        }
-        return reconnectionInfo;
+        return connections.computeIfAbsent(accountJid, ignored -> new ReconnectionInfo());
     }
 
     void resetReconnectionInfo(AccountJid accountJid) {
@@ -141,12 +134,6 @@ public class ReconnectionManager implements OnConnectedListener,
         if (info != null) {
             info.reset();
         }
-    }
-
-    @Override
-    public void onConnected(ConnectionItem connection) {
-        LogManager.i(LOG_TAG, "onConnected " + connection.getAccount());
-        resetReconnectionInfo(connection.getAccount());
     }
 
     @Override

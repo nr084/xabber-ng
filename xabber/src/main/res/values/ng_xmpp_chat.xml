@@ -1,4 +1,8 @@
 <resources>
+    <string name="ng_chat_formatting_key" translatable="false">chat_text_formatting</string>
+    <bool name="ng_chat_formatting_default">true</bool>
+    <string name="ng_chat_formatting_setting">Text formatting</string>
+    <string name="ng_chat_formatting_summary">Apply and display text styles in chats and message previews</string>
     <string name="ng_spoiler">Spoiler</string>
     <string name="ng_spoiler_send">Send as spoiler</string>
     <string name="ng_spoiler_reveal">Spoiler · Tap to reveal</string>

@@ -37,7 +37,7 @@ public class ChatVO extends ExtContactVO {
     public ChatVO(int accountColorIndicator, int accountColorIndicatorBack,
                   String name, String status, int statusId, int statusLevel, Drawable avatar,
                   int mucIndicatorLevel, UserJid userJid, AccountJid accountJid, int unreadCount,
-                  boolean mute, NotificationState.NotificationMode notificationMode, String messageText,
+                  boolean mute, NotificationState.NotificationMode notificationMode, CharSequence messageText,
                   boolean isOutgoing, Date time, int messageStatus, String messageOwner,
                   boolean archived, String lastActivity, ContactClickListener listener,
                   @Nullable IsCurrentChatListener currentChatListener, int forwardedCount,

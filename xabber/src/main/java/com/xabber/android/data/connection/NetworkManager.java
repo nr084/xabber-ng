@@ -91,7 +91,7 @@ public class  NetworkManager implements OnCloseListener, OnInitializedListener {
      */
     private void onAvailable() {
         LogManager.i(LOG_TAG, "onAvailable");
-        ConnectionManager.getInstance().connectAll();
+        ReconnectionManager.getInstance().onTimer();
     }
 
     public static boolean isNetworkAvailable() {

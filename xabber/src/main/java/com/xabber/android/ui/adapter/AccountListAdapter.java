@@ -103,9 +103,11 @@ public class AccountListAdapter extends RecyclerView.Adapter implements ItemTouc
                 AvatarManager.getInstance().getAccountAvatar(accountItem.getAccount()));
 
         accountHolder.name.setText(AccountManager.getInstance().getVerboseName(accountItem.getAccount()));
-        accountHolder.status.setText(accountItem.getState().getStringId());
+        accountHolder.status.setText(accountItem.getDisplayConnectionState().getStringId());
 
         accountHolder.enabledSwitch.setChecked(accountItem.isEnabled());
+        accountHolder.enabledSwitch.setOnClickListener(view -> AccountManager.getInstance()
+                .setEnabled(accountItem.getAccount(), accountHolder.enabledSwitch.isChecked()));
 
         accountHolder.ivAnchor.setOnTouchListener(new View.OnTouchListener() {
             @Override
@@ -145,9 +147,6 @@ public class AccountListAdapter extends RecyclerView.Adapter implements ItemTouc
             enabledSwitch = (SwitchCompat) itemView.findViewById(R.id.item_account_switch);
             ivAnchor = (ImageView) itemView.findViewById(R.id.ivAnchor);
 
-            // I used on click listener instead of on checked change listener to avoid callback in onBindViewHolder
-            enabledSwitch.setOnClickListener(this);
-
             itemView.setOnClickListener(this);
             itemView.setOnCreateContextMenuListener(this);
 
@@ -163,14 +162,7 @@ public class AccountListAdapter extends RecyclerView.Adapter implements ItemTouc
 
             AccountItem accountItem = accountItems.get(adapterPosition);
 
-            if ((v.getId()) == R.id.item_account_switch) {
-                AccountManager.getInstance().setEnabled(accountItem.getAccount(), enabledSwitch.isChecked());
-            }
-            else {
-                if (listener != null) {
-                    listener.onAccountClick(accountItem.getAccount());
-                }
-            }
+            if (listener != null) listener.onAccountClick(accountItem.getAccount());
         }
 
         @Override

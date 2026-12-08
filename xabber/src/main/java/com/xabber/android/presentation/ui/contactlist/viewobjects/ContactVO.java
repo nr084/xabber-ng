@@ -71,7 +71,7 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
     private final int unreadCount;
     private final boolean mute;
     private final NotificationState.NotificationMode notificationMode;
-    private final String messageText;
+    private final CharSequence messageText;
     private final boolean isOutgoing;
     private final Date time;
     private final int messageStatus;
@@ -94,7 +94,7 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
                         String name,
                         String status, int statusId, int statusLevel, Drawable avatar,
                         int mucIndicatorLevel, UserJid userJid, AccountJid accountJid, int unreadCount,
-                        boolean mute, NotificationState.NotificationMode notificationMode, String messageText,
+                        boolean mute, NotificationState.NotificationMode notificationMode, CharSequence messageText,
                         boolean isOutgoing, Date time, int messageStatus, String messageOwner,
                         boolean archived, String lastActivity, ContactClickListener listener,
                         int forwardedCount, boolean isCustomNotification, boolean isGroupchat) {
@@ -157,7 +157,7 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
         }
 
         statusLevel = contact.getStatusMode().getStatusLevel();
-        String messageText;
+        CharSequence messageText;
         String statusText = contact.getStatusText().trim();
         int statusId = contact.getStatusMode().getStringID();
 
@@ -195,7 +195,9 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
                         ? Application.getInstance().getString(R.string.ng_spoiler)
                         : lastMessage.getText() == null ? "" : lastMessage.getText().trim();
                 messageText = ChatAction.available.toString().equals(lastMessage.getAction())
-                        ? StringUtils.getColoredText(text, accountColorIndicator) : text;
+                        ? StringUtils.getColoredText(text, accountColorIndicator)
+                        : new android.text.SpannedString(com.xabber.android.ui.adapter.chat.XmppMessageStyling
+                                .renderMessage(text, lastMessage.getOriginalStanza()));
             }
 
             time = new Date(lastMessage.getTimestamp());
@@ -225,7 +227,7 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
             // forwarded
             if (lastMessage.haveForwardedMessages()) {
                 forwardedCount = lastMessage.getForwardedIds().size();
-                if (messageText.isEmpty()) {
+                if (android.text.TextUtils.isEmpty(messageText)) {
                     String forwardText = lastMessage.getFirstForwardedMessageText(accountColorIndicator);
                     if (forwardText != null) messageText = forwardText;
                 }
@@ -421,7 +423,7 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
         return notificationMode;
     }
 
-    public String getMessageText() {
+    public CharSequence getMessageText() {
         return messageText;
     }
 

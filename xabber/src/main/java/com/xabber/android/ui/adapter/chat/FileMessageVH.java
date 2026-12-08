@@ -37,7 +37,6 @@ public class FileMessageVH extends MessageVH
     final ProgressBar progressBar;
     final ImageView messageImage;
     private final Drawable previewOutline;
-    private Object previewBinding;
     private boolean framelessSticker;
     final View fileLayout;
     final RecyclerView rvFileList;
@@ -83,7 +82,6 @@ public class FileMessageVH extends MessageVH
         super.bind(messageItem, extraData);
         if (!extraData.spoilerVisible
                 && com.xabber.android.data.message.SpoilerMessage.hint(messageItem.getOriginalStanza()) != null) {
-            previewBinding = new Object();
             framelessSticker = false;
             fileLayout.setVisibility(View.GONE);
             messageImage.setVisibility(View.GONE);
@@ -94,9 +92,8 @@ public class FileMessageVH extends MessageVH
     }
 
     protected void setupImageOrFile(MessageItem messageItem, Context context) {
-        Object binding = new Object();
-        previewBinding = binding;
         resetPreviewFrame();
+        messageImage.setContentDescription(null);
         fileLayout.setVisibility(View.GONE);
         messageImage.setVisibility(View.GONE);
         imageGridContainer.removeAllViews();
@@ -111,16 +108,16 @@ public class FileMessageVH extends MessageVH
             messageBalloon.setBackground(null);
             messageImage.setBackground(null);
             messageImage.setClipToOutline(false);
+            messageText.setVisibility(View.GONE);
+            String label = messageItem.getText();
+            messageImage.setContentDescription(label == null || label.isBlank()
+                    ? context.getString(R.string.ng_sticker) : label);
         }
         int side = Math.round(132 * context.getResources().getDisplayMetrics().density);
         ((com.xabber.android.ui.widget.ChatPhotoPreview) messageImage).setPreviewBox(inlineSticker ? side : 0);
         if (inlineSticker) {
             Attachment image = messageItem.getAttachments().first();
-            Runnable artworkReady = framelessSticker ? () -> {
-                if (previewBinding == binding) messageText.setVisibility(View.GONE);
-            } : null;
-            ImageGridBuilder.bindSinglePreview(messageImage, image.getFilePath(), image.getFileUrl(),
-                    false, artworkReady);
+            ImageGridBuilder.bindStickerPreview(messageImage, image.getFilePath(), image.getFileUrl());
             messageImage.setVisibility(View.VISIBLE);
         } else if (messageItem.haveAttachments()) {
             setUpImage(messageItem.getAttachments());

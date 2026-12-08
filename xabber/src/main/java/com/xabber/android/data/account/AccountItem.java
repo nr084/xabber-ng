@@ -76,7 +76,7 @@ public class AccountItem extends ConnectionItem implements Comparable<AccountIte
 
     private int priority;
 
-    private StatusMode statusMode;
+    private volatile StatusMode statusMode;
 
     private String statusText;
 
@@ -311,7 +311,7 @@ public class AccountItem extends ConnectionItem implements Comparable<AccountIte
      * {@link StatusMode#unavailable} to display.
      */
     public StatusMode getDisplayStatusMode() {
-        ConnectionState state = getState();
+        ConnectionState state = getDisplayConnectionState();
         if (state.isConnected()) {
             return statusMode;
         } else if (state.isConnectable()) {
@@ -319,6 +319,17 @@ public class AccountItem extends ConnectionItem implements Comparable<AccountIte
         } else {
             return StatusMode.unavailable;
         }
+    }
+
+    public ConnectionState getDisplayConnectionState() {
+        if (!isEnabled() || !getRawStatusMode().isOnline()) return ConnectionState.offline;
+        var connection = getConnection();
+        if (isDisconnecting(connection)) return ConnectionState.disconnecting;
+        var state = getState();
+        if (state == ConnectionState.disconnecting) return state;
+        if (connection.isConnected() && connection.isAuthenticated()) return ConnectionState.connected;
+        return state == ConnectionState.connected || state == ConnectionState.offline
+                ? ConnectionState.waiting : state;
     }
 
     /**
@@ -338,7 +349,9 @@ public class AccountItem extends ConnectionItem implements Comparable<AccountIte
      * @throws NetworkException
      */
     public Presence getPresence() throws NetworkException {
-        StatusMode statusMode = getFactualStatusMode();
+        var connection = getConnection();
+        StatusMode statusMode = connection.isConnected() && connection.isAuthenticated()
+                ? getRawStatusMode() : StatusMode.unavailable;
         if (statusMode == StatusMode.unsubscribed)
             throw new IllegalStateException();
         if (statusMode == StatusMode.unavailable)
@@ -384,9 +397,17 @@ public class AccountItem extends ConnectionItem implements Comparable<AccountIte
 
     void setEnabled(boolean enabled) {
         if (this.enabled == enabled) return;
+        if (enabled && !statusMode.isOnline()) {
+            String saved = AccountManager.getInstance().getRememberedStatusText(getAccount(), StatusMode.available);
+            setStatus(StatusMode.available, saved == null ? "" : saved);
+        }
         this.enabled = enabled;
-        if (enabled) connect();
-        else disconnect();
+        if (enabled) {
+            com.xabber.android.data.connection.ReconnectionManager.getInstance().requestReconnect(getAccount());
+            connect();
+        } else {
+            disconnect();
+        }
         AccountManager.getInstance().onAccountChanged(getAccount());
     }
 

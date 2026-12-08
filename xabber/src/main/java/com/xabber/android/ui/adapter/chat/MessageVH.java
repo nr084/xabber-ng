@@ -132,8 +132,7 @@ public class MessageVH extends BasicMessageVH implements View.OnClickListener, V
         else {
             String body = messageItem.getText().concat(" ‍");
             String original = messageItem.getOriginalStanza();
-            messageText.setText(original != null && original.contains("urn:xmpp:styling:0")
-                    ? body : XmppMessageStyling.render(body));
+            messageText.setText(XmppMessageStyling.renderMessage(body, original));
         }
         if (OTRManager.getInstance().isEncrypted(messageItem.getText())) {
             if (extraData.isShowOriginalOTR())

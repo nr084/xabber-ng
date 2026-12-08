@@ -58,9 +58,11 @@ public class AccountListPreferenceAdapter extends RecyclerView.Adapter {
     }
 
     public void setAccountItems(List<AccountItem> accountItems) {
-        this.accountItems = accountItems;
         Collections.sort(accountItems);
-        notifyDataSetChanged();
+        boolean sameRows = this.accountItems.equals(accountItems);
+        this.accountItems = accountItems;
+        if (sameRows) notifyItemRangeChanged(0, accountItems.size(), Boolean.TRUE);
+        else notifyDataSetChanged();
     }
 
     public List<AccountItem> getItems() {
@@ -98,11 +100,13 @@ public class AccountListPreferenceAdapter extends RecyclerView.Adapter {
 
         accountHolder.name.setText(AccountManager.getInstance().getVerboseName(accountItem.getAccount()));
 
-        accountHolder.status.setText(accountItem.getState().getStringId());
+        accountHolder.status.setText(accountItem.getDisplayConnectionState().getStringId());
 
         accountHolder.tvAccountPushStatus.setVisibility(View.GONE);
 
         accountHolder.enabledSwitch.setChecked(accountItem.isEnabled());
+        accountHolder.enabledSwitch.setOnClickListener(view -> AccountManager.getInstance()
+                .setEnabled(accountItem.getAccount(), accountHolder.enabledSwitch.isChecked()));
 
     }
 
@@ -129,9 +133,6 @@ public class AccountListPreferenceAdapter extends RecyclerView.Adapter {
             enabledSwitch = (SwitchCompat) itemView.findViewById(R.id.item_account_switch);
             tvAccountPushStatus = itemView.findViewById(R.id.tvAccountPushStatus);
 
-            // I used on click listener instead of on checked change listener to avoid callback in onBindViewHolder
-            enabledSwitch.setOnClickListener(this);
-
             itemView.setOnClickListener(this);
             itemView.setOnCreateContextMenuListener(this);
         }
@@ -146,14 +147,7 @@ public class AccountListPreferenceAdapter extends RecyclerView.Adapter {
 
             AccountItem accountItem = accountItems.get(adapterPosition);
 
-            if ((v.getId()) == R.id.item_account_switch) {
-                AccountManager.getInstance().setEnabled(accountItem.getAccount(), enabledSwitch.isChecked());
-            }
-            else {
-                if (listener != null) {
-                    listener.onAccountClick(accountItem.getAccount());
-                }
-            }
+            if (listener != null) listener.onAccountClick(accountItem.getAccount());
         }
 
         @Override

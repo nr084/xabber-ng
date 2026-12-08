@@ -26,6 +26,8 @@ public class PreferencesFragment extends android.preference.PreferenceFragment i
         super.onCreate(savedInstanceState);
 
         addPreferencesFromResource(R.xml.preference_editor);
+        findPreference(getString(R.string.preference_chats))
+                .setIntent(new android.content.Intent(getActivity(), ChatGlobalSettings.class));
         languagePreference = findPreference(getString(R.string.ng_app_language_key));
         languagePreference.setOnPreferenceClickListener(preference -> {
             showLanguagePicker();

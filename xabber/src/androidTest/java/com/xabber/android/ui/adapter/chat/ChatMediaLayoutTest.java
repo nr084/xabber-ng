@@ -123,12 +123,13 @@ public class ChatMediaLayoutTest {
         var file = java.io.File.createTempFile("sticker-preview", ".png", target.getCacheDir());
         var row = new java.util.concurrent.atomic.AtomicReference<View>();
         var holder = new java.util.concurrent.atomic.AtomicReference<FileMessageVH>();
+        var loadingHeight = new java.util.concurrent.atomic.AtomicInteger();
         var item = new com.xabber.android.data.database.messagerealm.MessageItem();
         var image = new com.xabber.android.data.database.messagerealm.Attachment();
         try {
             var bitmap = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888);
             try (var stream = new java.io.FileOutputStream(file)) {
-                bitmap.setPixel(24, 24, Color.MAGENTA);
+                bitmap.eraseColor(Color.MAGENTA);
                 assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream));
             } finally {
                 bitmap.recycle();
@@ -137,6 +138,7 @@ public class ChatMediaLayoutTest {
             image.setIsImage(true);
             item.setAttachments(new io.realm.RealmList<>(image));
             item.setSticker(true);
+            item.setText("Frog sticker");
             instrumentation.runOnMainSync(() -> {
                 var context = new ContextThemeWrapper(target, R.style.ThemeDark);
                 row.set(LayoutInflater.from(context).inflate(R.layout.item_message_noflex, null));
@@ -145,23 +147,36 @@ public class ChatMediaLayoutTest {
                 holder.set(new FileMessageVH(row.get(), null, null, null, R.style.ThemeDark));
                 row.get().findViewById(R.id.message_text).setVisibility(View.VISIBLE);
                 holder.get().setupImageOrFile(item, context);
-                holder.get().setupImageOrFile(item, context);
+                assertEquals(View.GONE, row.get().findViewById(R.id.message_text).getVisibility());
+                assertEquals("Frog sticker", holder.get().messageImage.getContentDescription());
                 assertEquals(null, bubble.getBackground());
                 bubble.setBackgroundResource(R.drawable.ng_bubble_middle);
                 holder.get().setMessageContentPadding(false, true, true, true, context);
                 assertEquals(null, bubble.getBackground());
+                row.get().measure(View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(1600, View.MeasureSpec.AT_MOST));
+                loadingHeight.set(row.get().getMeasuredHeight());
             });
             var loaded = new java.util.concurrent.atomic.AtomicBoolean();
             for (int attempt = 0; attempt < 30 && !loaded.get(); attempt++) {
-                instrumentation.runOnMainSync(() -> loaded.set(
-                        row.get().findViewById(R.id.message_text).getVisibility() == View.GONE));
+                instrumentation.runOnMainSync(() -> {
+                    var drawable = holder.get().messageImage.getDrawable();
+                    loaded.set(drawable instanceof android.graphics.drawable.BitmapDrawable artwork
+                            && artwork.getBitmap().getPixel(0, 0) == Color.MAGENTA);
+                });
                 if (!loaded.get()) Thread.sleep(100);
             }
-            assertTrue("The text fallback should disappear after the sticker artwork loads", loaded.get());
+            assertTrue("The sticker should load its artwork", loaded.get());
             instrumentation.runOnMainSync(() -> {
                 View preview = row.get().findViewById(R.id.message_image);
                 assertEquals(null, preview.getBackground());
                 assertEquals(View.GONE, row.get().findViewById(R.id.message_text).getVisibility());
+                row.get().findViewById(R.id.message_text).setVisibility(View.VISIBLE);
+                holder.get().setupImageOrFile(item, row.get().getContext());
+                assertEquals(View.GONE, row.get().findViewById(R.id.message_text).getVisibility());
+                row.get().measure(View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(1600, View.MeasureSpec.AT_MOST));
+                assertEquals(loadingHeight.get(), row.get().getMeasuredHeight());
                 item.setSticker(false);
                 row.get().findViewById(R.id.message_balloon).setBackgroundResource(R.drawable.ng_bubble_middle);
                 holder.get().setupImageOrFile(item, row.get().getContext());

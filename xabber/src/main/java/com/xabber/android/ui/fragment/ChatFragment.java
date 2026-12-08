@@ -139,6 +139,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     private ImageButton sendButton;
     private TextView sendTimerBadge;
     private boolean restoreChatPosition;
+    private boolean textFormattingEnabled;
     private TextView ephemeralNotice;
     private final Runnable hideEphemeralNotice = () -> ephemeralNotice.setVisibility(View.GONE);
     private int sendMode;
@@ -830,6 +831,12 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         super.onResume();
 
         LogManager.i(this, "onResume");
+        boolean formattingEnabled = SettingsManager.chatsFormatText();
+        if (formattingEnabled != textFormattingEnabled) {
+            textFormattingEnabled = formattingEnabled;
+            com.xabber.android.ui.adapter.chat.XmppMessageStyling.preview(inputView.getText());
+            chatMessageAdapter.notifyItemRangeChanged(0, chatMessageAdapter.getItemCount());
+        }
         refreshComposerProtocol();
         updateContact();
         boolean fromNotification = ((ChatActivity) requireActivity()).needScrollToUnread();
@@ -907,10 +914,13 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
     private void setUpInputView(View view) {
         inputView = (EditText) view.findViewById(R.id.chat_input);
+        textFormattingEnabled = SettingsManager.chatsFormatText();
         inputView.setCustomSelectionActionModeCallback(new android.view.ActionMode.Callback() {
             @Override public boolean onCreateActionMode(android.view.ActionMode mode, Menu menu) {
-                menu.add(Menu.NONE, R.id.ng_format_selection, 0, R.string.ng_message_formatting)
-                        .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+                if (textFormattingEnabled) {
+                    menu.add(Menu.NONE, R.id.ng_format_selection, 0, R.string.ng_message_formatting)
+                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+                }
                 return true;
             }
 
@@ -919,7 +929,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             }
 
             @Override public boolean onActionItemClicked(android.view.ActionMode mode, MenuItem item) {
-                if (item.getItemId() != R.id.ng_format_selection) return false;
+                if (!textFormattingEnabled || item.getItemId() != R.id.ng_format_selection) return false;
                 int anchor = inputView.getSelectionStart();
                 int focus = inputView.getSelectionEnd();
                 if (anchor < 0 || focus < 0 || anchor == focus) return true;
@@ -1403,15 +1413,65 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 new android.text.style.StrikethroughSpan(),
                 new android.text.style.TypefaceSpan("monospace")
         };
-        CharSequence[] labels = new CharSequence[names.length];
+        Context context = requireContext();
+        int width = Utils.dipToPx(184, context);
+        int rowHeight = Utils.dipToPx(44, context);
+        var choices = new android.widget.LinearLayout(context);
+        choices.setOrientation(android.widget.LinearLayout.VERTICAL);
+        var background = new android.graphics.drawable.GradientDrawable();
+        var colors = context.obtainStyledAttributes(new int[]{R.attr.chat_input_background});
+        background.setColor(colors.getColor(0, 0xff202838));
+        colors.recycle();
+        background.setCornerRadius(Utils.dipToPx(12, context));
+        var popup = new PopupWindow(choices, width, rowHeight * names.length, true);
+        popup.setBackgroundDrawable(background);
+        popup.setElevation(Utils.dipToPx(8, context));
+        popup.setOutsideTouchable(true);
+        popup.setInputMethodMode(PopupWindow.INPUT_METHOD_NOT_NEEDED);
+        var draft = inputView.getText().toString();
         for (int index = 0; index < names.length; index++) {
             var label = new android.text.SpannableString(getText(names[index]));
             label.setSpan(spans[index], 0, label.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            labels[index] = label;
+            var row = new TextView(context);
+            row.setText(label);
+            row.setTextSize(14);
+            row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            int padding = Utils.dipToPx(14, context);
+            row.setPaddingRelative(padding, 0, padding, 0);
+            var selectable = new android.util.TypedValue();
+            if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, selectable, true)) {
+                row.setBackgroundResource(selectable.resourceId);
+            }
+            char marker = markers[index];
+            row.setOnClickListener(clicked -> {
+                popup.dismiss();
+                if (!draft.contentEquals(inputView.getText())) return;
+                inputView.requestFocus();
+                inputView.beginBatchEdit();
+                try {
+                    applyMessageStyle(marker, start, end);
+                } finally {
+                    inputView.endBatchEdit();
+                }
+                inputView.invalidate();
+            });
+            choices.addView(row, new android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, rowHeight));
         }
-        new AlertDialog.Builder(requireContext()).setTitle(R.string.ng_message_formatting)
-                .setItems(labels, (dialog, selected) -> applyMessageStyle(markers[selected], start, end))
-                .setNegativeButton(android.R.string.cancel, null).show();
+        var bounds = new android.graphics.Rect();
+        inputView.getWindowVisibleDisplayFrame(bounds);
+        int[] location = new int[2];
+        inputView.getLocationOnScreen(location);
+        var layout = inputView.getLayout();
+        int x = location[0] + inputView.getTotalPaddingLeft();
+        int y = location[1] + inputView.getTotalPaddingTop();
+        if (layout != null) {
+            x += Math.round(layout.getPrimaryHorizontal(start)) - inputView.getScrollX();
+            y += layout.getLineTop(layout.getLineForOffset(start)) - inputView.getScrollY();
+        }
+        x = Math.max(bounds.left, Math.min(x, bounds.right - width));
+        y = Math.max(bounds.top, y - popup.getHeight() - Utils.dipToPx(6, context));
+        popup.showAtLocation(inputView, Gravity.TOP | Gravity.LEFT, x, y);
     }
 
     private void applyMessageStyle(char marker, int start, int end) {
@@ -1419,18 +1479,45 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         if (end > draft.length()) return;
         while (start < end && Character.isWhitespace(draft.charAt(start))) start++;
         while (end > start && Character.isWhitespace(draft.charAt(end - 1))) end--;
-        if (start > 0 && end < draft.length()
-                && draft.charAt(start - 1) == marker && draft.charAt(end) == marker) {
-            draft.delete(end, end + 1);
-            draft.delete(start - 1, start);
-            inputView.setSelection(start - 1, end - 1);
-        } else {
+        if (start == end) return;
+        if (com.xabber.android.ui.adapter.chat.XmppMessageStyling.isHiddenDirectiveAt(draft, start)) start++;
+        if (com.xabber.android.ui.adapter.chat.XmppMessageStyling.isHiddenDirectiveAt(draft, end - 1)) end--;
+        if (start >= end) return;
+        if (com.xabber.android.ui.adapter.chat.XmppMessageStyling.isHiddenDirectiveAt(draft, start - 1)
+                && com.xabber.android.ui.adapter.chat.XmppMessageStyling.isHiddenDirectiveAt(draft, end)
+                && draft.charAt(start - 1) == draft.charAt(end)) {
             String selected = draft.subSequence(start, end).toString();
-            String separator = String.valueOf(marker);
-            draft.replace(start, end, separator + selected + separator);
-            inputView.setSelection(start + 1, end + 1);
+            boolean remove = draft.charAt(start - 1) == marker;
+            draft.replace(start - 1, end + 1, remove ? selected : marker + selected + marker);
+            if (remove) {
+                inputView.setSelection(start - 1, end - 1);
+            } else {
+                inputView.setSelection(start, end);
+            }
+            return;
         }
-        inputView.requestFocus();
+        // XEP-0393 starts inline directives at a word boundary and scopes them to one line.
+        while (start > 0 && !Character.isWhitespace(draft.charAt(start - 1))) start--;
+        String selection = draft.subSequence(start, end).toString();
+        if (selection.indexOf('\n') == -1) {
+            draft.replace(start, end, marker + selection + marker);
+            inputView.setSelection(start + 1, end + 1);
+            return;
+        }
+        String[] lines = selection.split("\n", -1);
+        for (int index = 0; index < lines.length; index++) {
+            String line = lines[index];
+            if (line.isBlank()) continue;
+            int opening = 0;
+            int closing = line.length();
+            while (Character.isWhitespace(line.charAt(opening))) opening++;
+            while (Character.isWhitespace(line.charAt(closing - 1))) closing--;
+            lines[index] = line.substring(0, opening) + marker + line.substring(opening, closing)
+                    + marker + line.substring(closing);
+        }
+        String formatted = String.join("\n", lines);
+        draft.replace(start, end, formatted);
+        inputView.setSelection(start, start + formatted.length());
     }
 
     private boolean updateSendTimerBadge() {

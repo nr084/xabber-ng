@@ -2,15 +2,15 @@
 
 <h1 align="center">Xabber NG</h1>
 <p align="center">
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.7/xabber-ng-0.8.7-apk.apk"><strong>Download APK 0.8.7</strong></a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.7">All APK variants</a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.8/xabber-ng-0.8.8-apk.apk"><strong>Download APK 0.8.8</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.8">All APK variants</a> ·
   <a href="https://nr084.github.io/xabber-ng/#en">Comparison with screenshots</a> ·
   <a href="README.md">Русский</a>
 </p>
 
-## How to use the new features in 0.8.7
+## How to use the new features in 0.8.8
 
-- **Format text.** Press and hold a word in the composer, select the text, then choose Formatting and a style. Open the three-dot menu if Formatting is out of view. Finish your draft and tap Send as usual.
+- **Format text.** Press and hold a word in the composer, select the text, then choose Formatting and a style. Open the three-dot menu if Formatting is out of view. Styles appear as you type and in the latest-message preview. To turn off styles and hide the formatting menu, open Settings → Chat → Text formatting.
 - **Send a disappearing message.** Hold Send and choose a timer, then tap Send. A small timer appears next to the message time. Each chat remembers its setting. Choose Immediately to go back to regular sending.
 - **Hide text behind a spoiler.** Hold Send, choose Spoiler, then tap Send. The recipient can tap to reveal the text in a compatible client. Timers and spoilers are available for text in direct chats without end-to-end encryption.
 - **Find a public room.** Tap the room icon at the bottom of the contact list, then Find public rooms. Enter a name or topic, choose a room, and join. Results depend on the directory you use.

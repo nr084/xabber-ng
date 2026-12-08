@@ -307,11 +307,7 @@ public class NotificationManager implements OnInitializedListener, OnAccountChan
 
         for (AccountItem account : accounts) {
             if (!account.isEnabled()) continue;
-            if (account.getConnection().isConnected() && account.getConnection().isAuthenticated()) {
-                connected++;
-                continue;
-            }
-            ConnectionState state = account.getState();
+            ConnectionState state = account.getDisplayConnectionState();
 
             switch (state) {
 

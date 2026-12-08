@@ -1,5 +1,7 @@
 package com.xabber.android.data.connection;
 
+import android.os.SystemClock;
+
 /**
  * Information about reconnection attempts.
  *
@@ -21,25 +23,21 @@ class ReconnectionInfo {
         reset();
     }
 
-    public int getReconnectAttempts() {
+    public synchronized int getReconnectAttempts() {
         return reconnectAttempts;
     }
 
-    public long getLastReconnectionTimeMillis() {
+    public synchronized long getLastReconnectionTimeMillis() {
         return lastReconnectionTimeMillis;
     }
 
-    public void reset() {
+    public synchronized void reset() {
         reconnectAttempts = 0;
-        resetReconnectionTime();
+        lastReconnectionTimeMillis = SystemClock.elapsedRealtime();
     }
 
-    void resetReconnectionTime() {
-        lastReconnectionTimeMillis = System.currentTimeMillis();
-    }
-
-    public void nextAttempt() {
-        resetReconnectionTime();
-        reconnectAttempts += 1;
+    synchronized void nextAttempt() {
+        lastReconnectionTimeMillis = SystemClock.elapsedRealtime();
+        if (reconnectAttempts < Integer.MAX_VALUE) reconnectAttempts++;
     }
 }
