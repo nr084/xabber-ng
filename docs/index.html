@@ -6,7 +6,7 @@
   <meta name="description" content="Xabber NG — свободный XMPP-клиент для Android. Free and open-source XMPP client for Android.">
   <title>Xabber NG · XMPP для Android</title>
   <link rel="icon" href="assets/xabber-ng.svg">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header>
@@ -28,6 +28,18 @@
       </div>
       <img class="bulb" src="assets/xabber-ng.svg" alt="" width="128" height="128">
     </div>
+    <section class="quick-guide" id="ru-guide" aria-labelledby="ru-guide-title">
+      <h2 id="ru-guide-title">Как пользоваться новинками 0.8.7</h2>
+      <dl>
+        <div><dt>✍️ Оформить текст</dt><dd>Выделите слова в поле ввода долгим нажатием и выберите «Форматирование». Пункт может быть в меню с тремя точками. Стиль виден прямо в черновике.</dd></div>
+        <div><dt>⏱️ Отправить с таймером</dt><dd>Удерживайте «Отправить», выберите срок, затем коснитесь кнопки. Рядом со временем сообщения появится маленький таймер. Чат запомнит срок. Чтобы выключить таймер, выберите «Немедленно».</dd></div>
+        <div><dt>🙈 Спрятать спойлер</dt><dd>Удерживайте «Отправить», выберите «Спойлер» и коснитесь кнопки для отправки. Собеседник в совместимом клиенте раскрывает текст нажатием.</dd></div>
+        <div><dt>🔎 Найти конференцию</dt><dd>Нажмите значок конференции внизу списка контактов и выберите «Найти конференции». Введите название или тему и выберите комнату. Результаты зависят от выбранного каталога.</dd></div>
+        <div><dt>📖 Продолжить чтение</dt><dd>Откройте чат снова, чтобы вернуться к месту чтения. После обрыва связи Xabber подгрузит пропущенное в конференции, если у неё есть архив.</dd></div>
+        <div><dt>👤 Сменить аккаунт</dt><dd>Удерживайте аватар внизу списка контактов и выберите нужный аккаунт. На Android 12 и новее фон под списком размывается.</dd></div>
+      </dl>
+      <p>Таймер и спойлер работают для текста в личных чатах без сквозного шифрования.</p>
+    </section>
     <nav class="feature-nav" aria-label="Разделы сравнения">
       <a href="#ru-calls"><span aria-hidden="true">📞</span> От переписки к звонку</a>
       <a href="#ru-messages"><span aria-hidden="true">💬</span> Управление перепиской</a>
@@ -55,7 +67,7 @@
         <h2><span aria-hidden="true">💬</span> Управление перепиской</h2>
         <dl>
           <div class="classic"><dt>Классический Xabber</dt><dd>Классический Xabber поддерживал личные чаты, комнаты и историю переписки.</dd></div>
-          <div class="current"><dt>Xabber NG</dt><dd>В ленте сообщения выровнены по одному краю, а ваши реплики получают оттенок аккаунта. Смахните сообщение влево для ответа, вправо — для выхода из чата. Удержание последнего своего открытого сообщения позволяет открыть правку в поле ввода. Реакции доступны из минипанели эмодзи. Удерживайте эмодзи, чтобы открыть 200 рисованных стикеров в десяти категориях. Вкладка «Последние» поднимает часто отправляемые стикеры вверх. Долгое нажатие на «Отправить» выбирает срок, короткое отправляет сообщение. При долгом нажатии на текст в черновике доступны жирный, курсив, зачёркивание и моноширинный шрифт. У исчезающего сообщения маленький таймер виден рядом со временем. После повторного открытия чат возвращается к месту чтения. После обрыва Xabber NG проверяет присутствие в комнате и догружает пропущенное из её архива, если сервер его поддерживает. Поиск публичных комнат открывается из формы добавления конференции и зависит от выбранного каталога.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>В ленте сообщения выровнены по одному краю, а ваши реплики получают оттенок аккаунта. Смахните сообщение влево для ответа, вправо — для выхода из чата. Удержание последнего своего открытого сообщения позволяет открыть правку в поле ввода. Реакции доступны из минипанели эмодзи. Удерживайте эмодзи, чтобы открыть 200 рисованных стикеров в десяти категориях. Вкладка «Последние» поднимает часто отправляемые стикеры вверх.</dd></div>
         </dl>
         <p class="requirements">Отметка «Просмотрено», реакции и отзыв зависят от поддержки протокола. Реакции отправляются в открытых чатах. Обмен реакциями проверен со Slixmpp. Стикеры и исчезающие сообщения доступны в личных чатах без сквозного шифрования.</p>
         <div class="examples">
@@ -153,6 +165,18 @@
       </div>
       <img class="bulb" src="assets/xabber-ng.svg" alt="" width="128" height="128">
     </div>
+    <section class="quick-guide" id="en-guide" aria-labelledby="en-guide-title">
+      <h2 id="en-guide-title">How to use the new features in 0.8.7</h2>
+      <dl>
+        <div><dt>✍️ Format text</dt><dd>Hold a word in the composer, select the text, and choose Formatting. Look in the three-dot menu if you don’t see it. Your draft shows the selected style.</dd></div>
+        <div><dt>⏱️ Send with a timer</dt><dd>Hold Send, choose a timer, and tap Send. A small timer appears next to the message time. The chat remembers your choice. Choose Immediately to turn the timer off.</dd></div>
+        <div><dt>🙈 Hide a spoiler</dt><dd>Hold Send, choose Spoiler, and tap Send. The recipient can tap to reveal the text in a compatible client.</dd></div>
+        <div><dt>🔎 Find a public room</dt><dd>Tap the room icon at the bottom of the contact list and choose Find public rooms. Enter a name or topic and choose a room. Results depend on the directory you use.</dd></div>
+        <div><dt>📖 Pick up where you left off</dt><dd>Reopen a chat to return to your reading position. After a disconnect, Xabber loads missed room messages if the room has an archive.</dd></div>
+        <div><dt>👤 Switch accounts</dt><dd>Hold the avatar at the bottom of the contact list and choose an account. Android 12 and later blur the background behind the list.</dd></div>
+      </dl>
+      <p>Timers and spoilers work for text in direct chats without end-to-end encryption.</p>
+    </section>
     <nav class="feature-nav" aria-label="Comparison topics">
       <a href="#en-calls"><span aria-hidden="true">📞</span> From messaging to a call</a>
       <a href="#en-messages"><span aria-hidden="true">💬</span> More control over messages</a>
@@ -180,7 +204,7 @@
         <h2><span aria-hidden="true">💬</span> More control over messages</h2>
         <dl>
           <div class="classic"><dt>Classic Xabber</dt><dd>Classic Xabber supported direct chats, rooms and message history.</dd></div>
-          <div class="current"><dt>Xabber NG</dt><dd>The conversation uses a single edge, with your messages tinted by account colour. Swipe left to reply or right to close the chat. Hold your latest plaintext message to edit it in the composer. Supported messages offer a compact emoji panel for reactions. Hold the emoji button for 200 illustrated stickers in ten categories. Recent ranks the stickers you send most often. Hold Send to choose a timer and tap it to send. Hold text in the composer to apply bold, italics, strikethrough, or monospace. A small timer appears next to the timestamp on disappearing messages. Reopening the chat restores your reading position. After a disconnect, Xabber NG checks your room membership and loads missing messages if the server provides an archive. Find public rooms from the join screen using your chosen directory.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>The conversation uses a single edge, with your messages tinted by account colour. Swipe left to reply or right to close the chat. Hold your latest plaintext message to edit it in the composer. Supported messages offer a compact emoji panel for reactions. Hold the emoji button for 200 illustrated stickers in ten categories. Recent ranks the stickers you send most often.</dd></div>
         </dl>
         <p class="requirements">Read markers, reactions and retraction depend on protocol support. Reactions are sent in plaintext chats. Direct-chat reactions were tested with Slixmpp. Stickers and disappearing messages are available in direct chats without end-to-end encryption.</p>
         <div class="examples">
