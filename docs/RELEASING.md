@@ -228,3 +228,7 @@ org.robolectric:robolectric:4.16.1 -> 4.18.1
 ### Проверка перед 0.8.8 · 8 декабря 2026
 
 Стабильный набор инструментов выпуска — Temurin 27.0.1.1+4, Gradle 9.9.3, AGP 9.5.3, Rust 1.100.1 и Go 1.27.4. Координаты Gradle и закреплённые версии Go и third_party сохранены. Доступные обновления из таблицы предыдущей сверки оставлены для отдельной проверки. [Temurin](https://github.com/adoptium/temurin27-binaries/releases/latest) · [Gradle](https://services.gradle.org/versions/current) · [AGP](https://developer.android.com/build/releases/agp-9-5-0-release-notes) · [Rust](https://blog.rust-lang.org/releases/) · [Go](https://go.dev/dl/)
+
+### Проверка перед 0.8.8.1 · 8 декабря 2026
+
+Используется стабильный набор 0.8.8: Temurin 27.0.1.1+4, Gradle 9.9.3, AGP 9.5.3, Rust 1.100.1, Go 1.27.4. Граф Gradle и Go и ревизии third_party сохранены. Список доступных обновлений и причины сохранения версий указаны в проверке 0.8.8 от того же дня.

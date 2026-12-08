@@ -13,7 +13,7 @@ public final class GithubRelease {
     public static final String FEED = "https://api.github.com/repos/nr084/xabber-ng/releases/latest";
     private static final String DOWNLOAD = "https://github.com/nr084/xabber-ng/releases/download/";
     private static final Pattern VERSION = Pattern.compile(
-            "([0-9]+)\\.([0-9]+)\\.([0-9]+)(?:-(alpha|beta|rc)(?:\\.?([0-9]+))?)?");
+            "([0-9]+)\\.([0-9]+)\\.([0-9]+)(?:\\.([0-9]+))?(?:-(alpha|beta|rc)(?:\\.?([0-9]+))?)?");
 
     private GithubRelease() { }
 
@@ -41,12 +41,12 @@ public final class GithubRelease {
     static int compare(String left, String right) {
         Matcher a = parse(left);
         Matcher b = parse(right);
-        for (int i = 1; i <= 3; i++) {
+        for (int i = 1; i <= 4; i++) {
             int order = number(a.group(i)).compareTo(number(b.group(i)));
             if (order != 0) return order;
         }
-        int order = Integer.compare(stage(a.group(4)), stage(b.group(4)));
-        return order == 0 ? number(a.group(5)).compareTo(number(b.group(5))) : order;
+        int order = Integer.compare(stage(a.group(5)), stage(b.group(5)));
+        return order == 0 ? number(a.group(6)).compareTo(number(b.group(6))) : order;
     }
 
     public static String assetName(String version) {
@@ -61,7 +61,7 @@ public final class GithubRelease {
         String tag = release.get("tag_name").getAsString();
         if (!tag.startsWith("v")) throw new IllegalArgumentException("Invalid release tag");
         String version = tag.substring(1);
-        if (parse(version).group(4) != null || compare(version, installed) <= 0) return null;
+        if (parse(version).group(5) != null || compare(version, installed) <= 0) return null;
         String name = assetName(version);
         String expected = DOWNLOAD + tag + "/" + name;
         for (JsonElement element : release.getAsJsonArray("assets")) {

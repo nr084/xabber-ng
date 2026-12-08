@@ -209,11 +209,37 @@ public class ReferencesProviderTest {
         assertFalse(element.isBold());
     }
 
+    @Test(timeout = 3000)
+    public void preservesMessagesWithUnsupportedReferencesAndForwardComments() throws Exception {
+        org.jivesoftware.smack.provider.ProviderManager.addExtensionProvider(
+                ReferenceElement.ELEMENT, ReferenceElement.NAMESPACE, provider);
+        var comment = new com.xabber.android.data.extension.forward.ForwardCommentProvider();
+        var sample = new com.xabber.android.data.extension.forward.ForwardComment("");
+        org.jivesoftware.smack.provider.ProviderManager.addExtensionProvider(
+                sample.getElementName(), sample.getNamespace(), comment);
+        try {
+            var message = (org.jivesoftware.smack.packet.Message) PacketParserUtils.parseStanza(
+                    "<message xmlns='jabber:client'>" + stringUnknown
+                            + "<reference xmlns='urn:xmpp:reference:0' type='groupchat'/>"
+                            + "<" + sample.getElementName() + " xmlns='" + sample.getNamespace()
+                            + "'><unknown/></" + sample.getElementName() + ">"
+                            + "<body>still readable</body></message>");
+            assertEquals("still readable", message.getBody());
+        } finally {
+            org.jivesoftware.smack.provider.ProviderManager.removeExtensionProvider(
+                    ReferenceElement.ELEMENT, ReferenceElement.NAMESPACE);
+            org.jivesoftware.smack.provider.ProviderManager.removeExtensionProvider(
+                    sample.getElementName(), sample.getNamespace());
+        }
+    }
+
     private ReferenceElement parseString(String source) {
         ReferenceElement result = null;
         try {
             XmlPullParser parser = PacketParserUtils.getParserFor(source);
-            result = provider.parse(parser, parser.getDepth(), XmlEnvironment.EMPTY);
+            var extension = provider.parse(parser, parser.getDepth(), XmlEnvironment.EMPTY);
+            assertNotNull(extension);
+            if (extension instanceof ReferenceElement reference) result = reference;
         } catch (Exception e) {
             fail("Exception while parsing: " + e.toString());
         }

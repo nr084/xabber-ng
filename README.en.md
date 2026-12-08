@@ -2,11 +2,13 @@
 
 <h1 align="center">Xabber NG</h1>
 <p align="center">
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.8/xabber-ng-0.8.8-apk.apk"><strong>Download APK 0.8.8</strong></a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.8">All APK variants</a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.8.1/xabber-ng-0.8.8.1-apk.apk"><strong>Download APK 0.8.8.1</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.8.1">All APK variants</a> ·
   <a href="https://nr084.github.io/xabber-ng/#en">Comparison with screenshots</a> ·
   <a href="README.md">Русский</a>
 </p>
+
+Version 0.8.8.1 fixes a connection drop while processing incoming messages. To upgrade from 0.8.8, download the APK above.
 
 ## How to use the new features in 0.8.8
 

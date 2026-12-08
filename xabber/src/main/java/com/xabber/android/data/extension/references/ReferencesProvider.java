@@ -3,6 +3,8 @@ package com.xabber.android.data.extension.references;
 
 import com.xabber.xmpp.parse.XmlReader;
 import org.jivesoftware.smack.provider.ExtensionElementProvider;
+import org.jivesoftware.smack.packet.ExtensionElement;
+import org.jivesoftware.smack.packet.StandardExtensionElement;
 import org.jivesoftware.smackx.forward.packet.Forwarded;
 import org.jivesoftware.smackx.forward.provider.ForwardedProvider;
 import org.jivesoftware.smack.xml.XmlPullParser;
@@ -14,11 +16,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Compatibility parser for old Xabber reference payloads; unknown children are skipped. */
-public final class ReferencesProvider extends ExtensionElementProvider<ReferenceElement> {
-    @Override public ReferenceElement parse(XmlPullParser parser,int initialDepth,XmlEnvironment environment)
+public final class ReferencesProvider extends ExtensionElementProvider<ExtensionElement> {
+    @Override public ExtensionElement parse(XmlPullParser parser,int initialDepth,XmlEnvironment environment)
             throws IOException,XmlPullParserException,SmackParsingException {
         int depth=parser.getDepth();
-        if(!ReferenceElement.NAMESPACE.equals(parser.getNamespace())) { XmlReader.skip(parser);return null; }
+        if(!ReferenceElement.NAMESPACE.equals(parser.getNamespace())) { return skipUnsupportedReference(parser); }
         ReferenceElement.Type type;
         int begin,end;
         try {
@@ -27,7 +29,7 @@ public final class ReferencesProvider extends ExtensionElementProvider<Reference
             String finish=parser.getAttributeValue("",ReferenceElement.ATTRIBUTE_END);
             begin=start==null?0:Integer.parseInt(start);end=finish==null?0:Integer.parseInt(finish);
             if(begin<0||end<begin)throw new IllegalArgumentException();
-        } catch(IllegalArgumentException|NullPointerException e) { XmlReader.skip(parser);return null; }
+        } catch(IllegalArgumentException|NullPointerException e) { return skipUnsupportedReference(parser); }
         List<Forwarded> forwarded=new ArrayList<>();List<RefMedia> media=new ArrayList<>();
         boolean bold=false,italic=false,underline=false,strike=false;String uri=null,marker="> ";RefUser user=null;
         int children=0;
@@ -56,10 +58,21 @@ public final class ReferencesProvider extends ExtensionElementProvider<Reference
             case markup:return new Markup(begin,end,bold,italic,underline,strike,uri);
             case quote:return new Quote(begin,end,marker);
             case mention:return new Mention(begin,end,uri);
-            case groupchat:return user==null?null:new Groupchat(begin,end,user);
-            default:return null;
+            case groupchat:return user==null?unsupportedReference():new Groupchat(begin,end,user);
+            default:return unsupportedReference();
         }
     }
+    private static ExtensionElement skipUnsupportedReference(XmlPullParser parser)
+            throws IOException, XmlPullParserException {
+        XmlReader.skip(parser);
+        return unsupportedReference();
+    }
+
+    private static ExtensionElement unsupportedReference() {
+        // Smack requires a non-null extension. Consumers only interpret typed references.
+        return StandardExtensionElement.builder(ReferenceElement.ELEMENT, ReferenceElement.NAMESPACE).build();
+    }
+
     private RefMedia parseMedia(XmlPullParser parser) throws IOException,XmlPullParserException {
         int depth=parser.getDepth();RefFile file=null;String uri=null;
         while(XmlReader.nextChild(parser,depth)) {

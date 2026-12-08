@@ -53,6 +53,8 @@ public class GithubReleaseTest {
         assertNull(GithubRelease.findUpdate(feed(false, APK, URL), "0.5.1"));
     }
     @Test public void ordersNumericComponentsAndPrereleaseStages() {
+        assertTrue(GithubRelease.compare("0.8.8.1", "0.8.8") > 0);
+        assertTrue(GithubRelease.compare("0.8.9", "0.8.8.1") > 0);
         assertTrue(GithubRelease.compare("0.10.0", "0.9.9") > 0);
         assertTrue(GithubRelease.compare("0.5.0-beta10", "0.5.0-beta.2") > 0);
         assertTrue(GithubRelease.compare("0.5.0-rc1", "0.5.0-beta01") > 0);
