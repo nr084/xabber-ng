@@ -10,9 +10,17 @@ import com.xabber.android.R;
 
 /** Measures the photo against the space offered by the message bubble. */
 public final class ChatPhotoPreview extends AppCompatImageView {
+    private int previewBox;
+
     public ChatPhotoPreview(Context context, AttributeSet attrs) {
         super(context, attrs);
         setScaleType(ScaleType.FIT_CENTER);
+    }
+
+    public void setPreviewBox(int side) {
+        if (previewBox == side) return;
+        previewBox = side;
+        requestLayout();
     }
 
     @Override public void setImageDrawable(Drawable drawable) {
@@ -22,6 +30,11 @@ public final class ChatPhotoPreview extends AppCompatImageView {
     }
 
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
+        if (previewBox > 0) {
+            int side = Math.min(availableSize(widthSpec, previewBox), availableSize(heightSpec, previewBox));
+            setMeasuredDimension(resolveSize(side, widthSpec), resolveSize(side, heightSpec));
+            return;
+        }
         Drawable photo = getDrawable();
         if (photo == null || photo.getIntrinsicWidth() <= 0 || photo.getIntrinsicHeight() <= 0) {
             super.onMeasure(widthSpec, heightSpec);

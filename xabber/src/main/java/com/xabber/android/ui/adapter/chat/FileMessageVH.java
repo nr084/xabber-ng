@@ -18,6 +18,7 @@ import com.xabber.android.data.extension.httpfileupload.HttpFileUploadManager;
 import com.xabber.android.data.log.LogManager;
 import com.xabber.android.ui.adapter.FilesAdapter;
 import com.xabber.android.ui.widget.ImageGridBuilder;
+import com.xabber.android.utils.Utils;
 
 import io.realm.RealmList;
 import rx.functions.Action1;
@@ -39,7 +40,6 @@ public class FileMessageVH extends MessageVH
     final FrameLayout imageGridContainer;
     final ProgressBar uploadProgressBar;
     final ImageButton ivCancelUpload;
-    private final android.graphics.drawable.Drawable photoOutline;
 
     public interface FileListener {
         void onImageClick(int messagePosition, int attachmentPosition, String messageUID);
@@ -57,10 +57,11 @@ public class FileMessageVH extends MessageVH
         this.listener = listener;
 
         messageImage = itemView.findViewById(R.id.message_image);
-        photoOutline = messageImage == null ? null : messageImage.getBackground();
         fileLayout = itemView.findViewById(R.id.fileLayout);
         rvFileList = itemView.findViewById(R.id.rvFileList);
         imageGridContainer = itemView.findViewById(R.id.imageGridContainer);
+        imageGridContainer.setBackgroundResource(R.drawable.ng_chat_photo_outline);
+        imageGridContainer.setClipToOutline(true);
         uploadProgressBar = itemView.findViewById(R.id.uploadProgressBar);
         ivCancelUpload = itemView.findViewById(R.id.ivCancelUpload);
         progressBar = itemView.findViewById(R.id.message_progress_bar);
@@ -87,13 +88,8 @@ public class FileMessageVH extends MessageVH
         boolean inlineSticker = messageItem.isSticker() && messageItem.haveAttachments()
                 && messageItem.getAttachments().size() == 1 && messageItem.getAttachments().first().isImage()
                 && messageItem.getAttachments().first().getProtectedSource() == null;
-        var size = messageImage.getLayoutParams();
         int side = Math.round(132 * context.getResources().getDisplayMetrics().density);
-        size.width = inlineSticker ? side : android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
-        size.height = inlineSticker ? side : android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
-        messageImage.setLayoutParams(size);
-        messageImage.setBackground(inlineSticker ? null : photoOutline);
-        messageImage.setClipToOutline(!inlineSticker);
+        ((com.xabber.android.ui.widget.ChatPhotoPreview) messageImage).setPreviewBox(inlineSticker ? side : 0);
         if (inlineSticker) {
             Attachment image = messageItem.getAttachments().first();
             ImageGridBuilder.bindSinglePreview(messageImage, image.getFilePath(), image.getFileUrl(), false);
@@ -104,6 +100,20 @@ public class FileMessageVH extends MessageVH
         } else if (messageItem.isImage()) {
             prepareImage(messageItem);
         }
+    }
+
+    protected void setMessageContentPadding(boolean forwarded, boolean tail, boolean outgoing,
+                                            boolean compactMedia, Context context) {
+        boolean hasPreview = messageImage.getVisibility() == View.VISIBLE
+                || imageGridContainer.getVisibility() == View.VISIBLE;
+        float side = compactMedia ? (hasPreview ? 4f : 3f) : 12f;
+        float top = compactMedia ? (hasPreview ? 4f : 2f) : 6f;
+        // The tailed drawable starts its rounded body 5 dp from the left.
+        float left = tail && !forwarded && hasPreview ? Math.max(side, 9f) : side;
+        if (forwarded && tail && !outgoing) left = 20f;
+        float right = forwarded && tail && outgoing ? 20f : side;
+        messageBalloon.setPadding(Utils.dipToPx(left, context), Utils.dipToPx(top, context),
+                Utils.dipToPx(right, context), Utils.dipToPx(top, context));
     }
 
     private void prepareImage(MessageItem messageItem) {

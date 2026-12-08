@@ -90,11 +90,7 @@ public class OutgoingMessageVH extends FileMessageVH {
         alignAvatarWithBubble(avatar, null, layoutParams.bottomMargin);
 
         // setup MESSAGE padding
-        messageBalloon.setPadding(
-                Utils.dipToPx(compactMedia ? 3f : 12f, context),
-                Utils.dipToPx(compactMedia ? 2f : 6f, context),
-                Utils.dipToPx(haveForwarded && needTail ? 20f : (compactMedia ? 3f : 12f), context),
-                Utils.dipToPx(compactMedia ? 2f : 6f, context));
+        setMessageContentPadding(haveForwarded, needTail, true, compactMedia, context);
 
         // setup BACKGROUND COLOR
         TypedValue typedValue = new TypedValue();

@@ -108,9 +108,55 @@ public class ChatMediaLayoutTest {
             View preview = view.findViewById(R.id.ivImage0);
             assertEquals(View.GONE, view.findViewById(R.id.fileLayout).getVisibility());
             assertEquals(context.getString(R.string.ng_download_photo), preview.getContentDescription());
-            assertEquals(preview.getLayoutParams().width, preview.getLayoutParams().height);
-            assertTrue(preview.getLayoutParams().width < context.getResources()
+            preview.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            assertEquals(preview.getMeasuredWidth(), preview.getMeasuredHeight());
+            assertTrue(preview.getMeasuredWidth() < context.getResources()
                     .getDimensionPixelSize(R.dimen.max_chat_image_size));
+        });
+    }
+
+    @Test
+    public void previewAndAlbumStayWithinRoundedBubbleAtNarrowAndWideWidths() {
+        var instrumentation = InstrumentationRegistry.getInstrumentation();
+        instrumentation.runOnMainSync(() -> {
+            for (int theme : new int[]{R.style.Theme, R.style.ThemeDark}) {
+                var context = new ContextThemeWrapper(instrumentation.getTargetContext(), theme);
+                var inflater = LayoutInflater.from(context);
+                for (int count : new int[]{1, 2, 3, 4, 5, 6, 9}) {
+                    var row = inflater.inflate(R.layout.item_message_noflex, null);
+                    var holder = new FileMessageVH(row, null, null, null, theme);
+                    var item = new com.xabber.android.data.database.messagerealm.MessageItem();
+                    var photos = new io.realm.RealmList<com.xabber.android.data.database.messagerealm.Attachment>();
+                    for (int index = 0; index < count; index++) {
+                        var photo = new com.xabber.android.data.database.messagerealm.Attachment();
+                        photo.setIsImage(true);
+                        photos.add(photo);
+                    }
+                    item.setAttachments(photos);
+                    var bubble = (LinearLayout) row.findViewById(R.id.message_balloon);
+                    bubble.setBackgroundResource(R.drawable.ng_bubble_in);
+                    for (boolean sticker : count == 1 ? new boolean[]{true, false} : new boolean[]{false}) {
+                        item.setSticker(sticker);
+                        holder.setupImageOrFile(item, context);
+                        holder.setMessageContentPadding(false, true, false, true, context);
+                        View media = row.findViewById(sticker ? R.id.message_image : R.id.imageGridContainer);
+                        for (int widthDp : new int[]{148, 260, 440}) {
+                            int rowWidth = com.xabber.android.utils.Utils.dipToPx(widthDp, context);
+                            row.measure(View.MeasureSpec.makeMeasureSpec(rowWidth, View.MeasureSpec.EXACTLY),
+                                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                            row.layout(0, 0, row.getMeasuredWidth(), row.getMeasuredHeight());
+                            assertTrue(media.getMeasuredWidth() > 0);
+                            assertTrue(media.getMeasuredHeight() > 0);
+                            assertTrue(media.getClipToOutline());
+                            assertTrue(media.getLeft() >= com.xabber.android.utils.Utils.dipToPx(9, context));
+                            assertTrue(media.getTop() >= com.xabber.android.utils.Utils.dipToPx(4, context));
+                            assertTrue(media.getRight() <= bubble.getWidth() - bubble.getPaddingRight());
+                            assertTrue(media.getBottom() <= bubble.getHeight() - bubble.getPaddingBottom());
+                        }
+                    }
+                }
+            }
         });
     }
 

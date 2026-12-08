@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
+<com.xabber.android.ui.widget.ChatImageGrid
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:orientation="horizontal"
-    android:layout_width="260dp"
-    android:layout_height="200dp">
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content">
 
     <ImageView
         android:id="@+id/ivImage0"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="match_parent"
         android:scaleType="centerCrop"
         android:layout_weight="1"
@@ -16,11 +16,11 @@
 
     <ImageView
         android:id="@+id/ivImage1"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="match_parent"
         android:scaleType="centerCrop"
         android:layout_weight="1"
         android:layout_marginLeft="2dp"
         />
 
-</LinearLayout>
+</com.xabber.android.ui.widget.ChatImageGrid>

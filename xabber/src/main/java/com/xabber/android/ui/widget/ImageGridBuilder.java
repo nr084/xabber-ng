@@ -73,13 +73,13 @@ public class ImageGridBuilder {
         if (attachment.getProtectedSource() != null && android.text.TextUtils.isEmpty(attachment.getFilePath())) {
             Glide.with(imageView).clear(imageView);
             int side = Math.round(88 * imageView.getResources().getDisplayMetrics().density);
-            imageView.getLayoutParams().width = side;
-            imageView.getLayoutParams().height = side;
+            ((ChatPhotoPreview) imageView).setPreviewBox(side);
             imageView.setScaleType(ImageView.ScaleType.CENTER);
             imageView.setImageResource(R.drawable.ic_download);
             imageView.setContentDescription(parent.getContext().getString(R.string.ng_download_photo));
             return;
         }
+        ((ChatPhotoPreview) imageView).setPreviewBox(0);
         bindSinglePreview(imageView, attachment.getFilePath(), attachment.getFileUrl(),
                 attachment.getProtectedSource() != null);
     }
