@@ -69,4 +69,6 @@
     <string name="ng_otr_secret_instruction">Enter a secret you agreed on over a trusted channel. Both entries must match.</string>
     <string name="ng_otr_respond">Respond</string>
     <string name="ng_otr_start_check">Start verification</string>
+    <string name="ng_avatar_crop_title">Crop avatar</string>
+    <string name="ng_avatar_crop_hint">Move or resize the square to choose what appears in your avatar.</string>
 </resources>

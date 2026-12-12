@@ -56,4 +56,6 @@
     <string name="ng_otr_secret_instruction">Введите секрет, который вы заранее согласовали с собеседником по доверенному каналу. Оба значения должны совпасть.</string>
     <string name="ng_otr_respond">Ответить</string>
     <string name="ng_otr_start_check">Начать проверку</string>
+    <string name="ng_avatar_crop_title">Кадрирование аватара</string>
+    <string name="ng_avatar_crop_hint">Переместите рамку или измените её размер, чтобы выбрать часть фото.</string>
 </resources>
