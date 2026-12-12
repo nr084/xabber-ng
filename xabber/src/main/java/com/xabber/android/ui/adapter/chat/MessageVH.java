@@ -123,7 +123,7 @@ public class MessageVH extends BasicMessageVH implements View.OnClickListener, V
             messageText.setText(expired);
         } else if (spoiler != null && !extraData.spoilerVisible) {
             messageText.setText(SpoilerMask.render(
-                    messageText.getContext().getText(R.string.ng_spoiler_reveal)));
+                    messageText.getContext().getText(R.string.ng_spoiler_reveal), messageItem.getText(), false));
         } else if (messageItem.getMarkupText() != null && !messageItem.getMarkupText().isEmpty())
             messageText.setText(Html.fromHtml(
                     messageItem.getMarkupText().replace("\n", "<br/>").concat(" &zwj;"),

@@ -397,15 +397,19 @@ public class RosterManager implements OnDisconnectListener, OnAccountEnabledList
         }
         var bare = user.getBareJid();
         final RosterEntry entry = roster.getEntry(bare);
-        if (entry == null) {
-            onContactsDeleted(account, java.util.Collections.singletonList(bare));
-            return;
-        }
         Application.getInstance().runInBackgroundUserRequest(new Runnable() {
             @Override
             public void run() {
                 try {
-                    roster.removeEntry(entry);
+                    var presence = PresenceManager.getInstance();
+                    presence.cancelPendingForContactRemoval(account, user, entry != null);
+                    if (entry != null) roster.removeEntry(entry);
+                    Application.getInstance().runOnUiThread(() -> {
+                        presence.clearSubscriptionsForRemovedContact(account, user);
+                        if (entry == null) onContactsDeleted(account, java.util.Collections.singletonList(bare));
+                    });
+                } catch (NetworkException error) {
+                    Application.getInstance().onError(error);
                 } catch (SmackException.NotLoggedInException | SmackException.NotConnectedException e) {
                     Application.getInstance().onError(R.string.NOT_CONNECTED);
                 } catch (SmackException.NoResponseException e) {

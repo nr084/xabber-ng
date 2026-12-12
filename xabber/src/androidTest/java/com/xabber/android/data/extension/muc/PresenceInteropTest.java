@@ -19,6 +19,92 @@ import static org.junit.Assume.assumeNotNull;
 
 public class PresenceInteropTest {
     @Test
+    public void subscriptionRequestCreatesChatWithDirectActions() throws Exception {
+        assumeNotNull(InstrumentationRegistry.getArguments().getString("subscriptionChatTest"));
+        var instrumentation = InstrumentationRegistry.getInstrumentation();
+        var context = instrumentation.getTargetContext();
+        instrumentation.startActivitySync(new Intent(context, ContactListActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        instrumentation.runOnMainSync(() -> Utils.startXabberServiceCompat(context));
+        await("application initialization", () -> Application.getInstance().isInitialized());
+        var accounts = AccountManager.getInstance();
+        var id = accounts.getEnabledAccounts().iterator().next();
+        var account = accounts.getAccount(id);
+        await("test account login", () -> account.getState() == ConnectionState.connected);
+        var presence = com.xabber.android.data.roster.PresenceManager.getInstance();
+        var messages = com.xabber.android.data.message.MessageManager.getInstance();
+        for (boolean accept : new boolean[]{true, false}) {
+            var bare = JidCreate.entityBareFrom("qa-request-" + SystemClock.elapsedRealtime() + "@xmpp.test");
+            var user = com.xabber.android.data.entity.UserJid.from(bare);
+            instrumentation.runOnMainSync(() -> presence.handleSubscriptionRequest(id, user));
+            await("request creates active chat", () -> messages.hasActiveChat(id, user));
+            var chat = instrumentation.startActivitySync(
+                    com.xabber.android.ui.activity.ChatActivity.createSpecificChatIntent(context, id, user)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            try {
+                await("inline request actions shown", () -> {
+                    var visible = new java.util.concurrent.atomic.AtomicBoolean();
+                    instrumentation.runOnMainSync(() -> {
+                        var button = chat.findViewById(com.xabber.android.R.id.ng_chat_subscription_accept);
+                        visible.set(button != null && button.isShown()
+                                && chat.findViewById(com.xabber.android.R.id.ng_chat_subscription_decline).isShown());
+                    });
+                    return visible.get();
+                });
+                int action = accept ? com.xabber.android.R.id.ng_chat_subscription_accept
+                        : com.xabber.android.R.id.ng_chat_subscription_decline;
+                instrumentation.runOnMainSync(() -> chat.findViewById(action).performClick());
+                await("inline response clears request", () -> !presence.hasSubscriptionRequest(id, user));
+                assertTrue(messages.hasActiveChat(id, user));
+            } finally {
+                instrumentation.runOnMainSync(chat::finish);
+            }
+        }
+    }
+
+    @Test
+    public void deletingContactDeclinesPendingRequestAndClearsIt() throws Exception {
+        assumeNotNull(InstrumentationRegistry.getArguments().getString("deleteContactTest"));
+        var instrumentation = InstrumentationRegistry.getInstrumentation();
+        var context = instrumentation.getTargetContext();
+        instrumentation.startActivitySync(new Intent(context, ContactListActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        instrumentation.runOnMainSync(() -> Utils.startXabberServiceCompat(context));
+        await("application initialization", () -> Application.getInstance().isInitialized());
+        var accounts = AccountManager.getInstance();
+        var id = accounts.getEnabledAccounts().iterator().next();
+        var account = accounts.getAccount(id);
+        await("test account login", () -> account.getState() == ConnectionState.connected);
+        var connection = account.getConnection();
+        var roster = Roster.getInstanceFor(connection);
+        await("initial roster", roster::isLoaded);
+        var bare = JidCreate.entityBareFrom("qa-delete-" + SystemClock.elapsedRealtime() + "@xmpp.test");
+        var user = com.xabber.android.data.entity.UserJid.from(bare);
+        var presence = com.xabber.android.data.roster.PresenceManager.getInstance();
+        roster.createItem(bare, "QA temporary contact", new String[0]);
+        await("server added contact", () -> roster.getEntry(bare) != null);
+        var declined = new java.util.concurrent.CountDownLatch(1);
+        org.jivesoftware.smack.StanzaListener observeDecline = stanza -> declined.countDown();
+        connection.addStanzaSendingListener(observeDecline, stanza ->
+                stanza instanceof org.jivesoftware.smack.packet.Presence packet
+                        && packet.getType() == org.jivesoftware.smack.packet.Presence.Type.unsubscribed
+                        && bare.equals(packet.getTo()));
+        try {
+            instrumentation.runOnMainSync(() -> presence.handleSubscriptionRequest(id, user));
+            assertTrue(presence.hasSubscriptionRequest(id, user));
+            var rosterManager = com.xabber.android.data.roster.RosterManager.getInstance();
+            instrumentation.runOnMainSync(() -> rosterManager.removeContact(id, user));
+            assertTrue("Decline sent", declined.await(8, java.util.concurrent.TimeUnit.SECONDS));
+            await("server removed contact", () -> roster.getEntry(bare) == null);
+            await("local pending request cleared", () -> !presence.hasSubscriptionRequest(id, user));
+        } finally {
+            connection.removeStanzaSendingListener(observeDecline);
+            var remaining = roster.getEntry(bare);
+            if (remaining != null) roster.removeEntry(remaining);
+        }
+    }
+
+    @Test
     public void shortConnectionsDoNotResetRetryDelay() {
         var instrumentation = InstrumentationRegistry.getInstrumentation();
         assumeNotNull(InstrumentationRegistry.getArguments().getString("retryTest"));

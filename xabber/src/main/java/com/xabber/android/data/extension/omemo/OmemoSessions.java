@@ -431,7 +431,9 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
                 for (OmemoDevice device : active) {
                     OmemoFingerprint published;
                     try {
-                        published = OmemoIdentityResolver.fetch(session.connection, device);
+                        published = OmemoIdentityResolver.fetchAfterMissing(session.connection, device);
+                    } catch (OmemoIdentityResolver.MissingBundleException absent) {
+                        continue;
                     } catch (InterruptedException interrupted) {
                         throw interrupted;
                     } catch (Exception unavailable) {
@@ -448,11 +450,14 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
                     }
                     currentIdentities.put(device,published);
                 }
-                OmemoMessage.Sent content = session.manager.encrypt(peer,plain.getBody());
-                // Reject partial encryptions, including explicitly untrusted active devices.
-                // The user must verify/remove stale devices at their origin, never silently omit them.
-                if (content.isMissingRecipients()) throw new IOException(Application.getInstance().getString(com.xabber.android.R.string.omemo_send_partial));
-                if (content.getIntendedDevices().isEmpty()) throw new IOException(Application.getInstance().getString(com.xabber.android.R.string.omemo_send_no_target));
+                if (currentIdentities.keySet().stream().noneMatch(device -> peer.equals(device.getJid()))) {
+                    throw new IOException(Application.getInstance().getString(com.xabber.android.R.string.omemo_send_no_target));
+                }
+                OmemoMessage.Sent content = org.jivesoftware.smackx.omemo.LegacyOmemoRecipients.encrypt(
+                        session.manager, new java.util.HashSet<>(currentIdentities.keySet()), plain.getBody());
+                if (content.isMissingRecipients() || !currentIdentities.keySet().equals(content.getIntendedDevices())) {
+                    throw new IOException(Application.getInstance().getString(com.xabber.android.R.string.omemo_send_partial));
+                }
                 for (OmemoDevice device : content.getIntendedDevices()) {
                     OmemoFingerprint actual=session.manager.getFingerprint(device);
                     if (actual == null || !actual.equals(currentIdentities.get(device))) {
@@ -726,14 +731,15 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
     private static LegacyDeviceCheck checkLegacyDevices(Session session, BareJid jid) throws InterruptedException {
         List<Device> devices = new ArrayList<>();
         List<Integer> unavailable = new ArrayList<>();
+        List<Integer> missing = new ArrayList<>();
         try {
             session.manager.requestDeviceListUpdateFor(jid);
-            addDevices(session, jid, devices, unavailable);
-            return new LegacyDeviceCheck(devices, unavailable, null);
+            addDevices(session, jid, devices, unavailable, missing);
+            return new LegacyDeviceCheck(devices, unavailable, missing, null);
         } catch (InterruptedException interrupted) {
             throw interrupted;
         } catch (Exception failure) {
-            return new LegacyDeviceCheck(List.of(), List.of(), legacyListStatus(failure));
+            return new LegacyDeviceCheck(List.of(), List.of(), List.of(), legacyListStatus(failure));
         }
     }
 
@@ -754,7 +760,7 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         catch (org.jivesoftware.smackx.omemo.exceptions.NoIdentityKeyException missing) { return null; }
     }
     private static void addDevices(Session session, BareJid jid, List<Device> target,
-                                   List<Integer> unavailable) throws Exception {
+                                   List<Integer> unavailable, List<Integer> missing) throws Exception {
         for (OmemoDevice device : session.manager.getDevicesOf(jid)) {
             if (device.equals(session.manager.getOwnDevice())) continue;
             OmemoFingerprint published;
@@ -762,6 +768,10 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
                 published = OmemoIdentityResolver.fetch(session.connection, device);
             } catch (InterruptedException interrupted) {
                 throw interrupted;
+            } catch (OmemoIdentityResolver.MissingBundleException absent) {
+                unavailable.add(device.getDeviceId());
+                missing.add(device.getDeviceId());
+                continue;
             } catch (Exception failure) {
                 unavailable.add(device.getDeviceId());
                 continue;
@@ -819,7 +829,7 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         }
     }
 
-    public record LegacyDeviceCheck(List<Device> devices, List<Integer> unavailable, LegacyListStatus error) { }
+    public record LegacyDeviceCheck(List<Device> devices, List<Integer> unavailable, List<Integer> missing, LegacyListStatus error) { }
 
     public record Snapshot(int deviceId, String fingerprint, LegacyDeviceCheck own, LegacyDeviceCheck peer) { }
     public static final class Device {

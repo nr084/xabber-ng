@@ -285,4 +285,8 @@
     <string name="ng_help_preferences">Settings. Open the main menu to choose a theme, language, notification sound or chat options. In Chat settings you can change text formatting and photo loading. Hold the account avatar to switch accounts.</string>
     <string name="ng_tap_to_load_photo">Photo · Tap to download</string>
     <string name="ng_help_title">Help</string>
+    <string name="ng_encryption_submenu">Encryption</string>
+    <string name="ng_omemo_device_menu">OMEMO devices</string>
+    <string name="ng_encryption_off">Off</string>
+    <string name="ng_legacy_bundle_absent">This device has no published keys for legacy OMEMO. Xabber checks again before sending and skips this entry if the keys are still missing.</string>
 </resources>

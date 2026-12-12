@@ -197,6 +197,33 @@ public class PresenceManager implements OnLoadListener, OnAccountDisabledListene
         notifySubscriptionChanged(account, user);
     }
 
+    void cancelPendingForContactRemoval(AccountJid account, UserJid user, boolean hasRosterEntry)
+            throws NetworkException {
+        if (hasSubscriptionRequest(account, user)) {
+            Presence decline = new Presence(Presence.Type.unsubscribed);
+            decline.setTo(user.getBareJid());
+            StanzaSender.sendStanza(account, decline);
+        }
+        Set<UserJid> requested = requestedSubscriptions.get(account);
+        if (!hasRosterEntry && requested != null && requested.contains(user.getBareUserJid())) {
+            Presence cancel = new Presence(Presence.Type.unsubscribe);
+            cancel.setTo(user.getBareJid());
+            StanzaSender.sendStanza(account, cancel);
+        }
+    }
+
+    void clearSubscriptionsForRemovedContact(AccountJid account, UserJid user) {
+        removeRequestedSubscription(account, user);
+        clearPendingIncomingSubscription(account, user);
+    }
+
+    private void clearPendingIncomingSubscription(AccountJid account, UserJid user) {
+        boolean pending = hasSubscriptionRequest(account, user);
+        pendingSubscriptions().edit().remove(pendingKey(account, user)).apply();
+        subscriptionRequestProvider.remove(account, user.getBareUserJid());
+        if (pending) notifySubscriptionChanged(account, user);
+    }
+
     public boolean hasSubscriptionRequest(AccountJid account, UserJid bareAddress) {
         return getSubscriptionRequest(account, bareAddress) != null;
     }
@@ -334,6 +361,14 @@ public class PresenceManager implements OnLoadListener, OnAccountDisabledListene
             return;
         }
 
+        if (presence.getType() == Presence.Type.unsubscribe) {
+            clearPendingIncomingSubscription(connection.getAccount(), from);
+            return;
+        }
+        if (presence.getType() == Presence.Type.unsubscribed) {
+            removeRequestedSubscription(connection.getAccount(), from);
+            return;
+        }
         if (presence.getType() == Presence.Type.subscribe) {
             AccountJid account = connection.getAccount();
 
@@ -405,7 +440,21 @@ public class PresenceManager implements OnLoadListener, OnAccountDisabledListene
             }
             subscriptionRequestProvider.remove(account, from);
         } else {
-            pendingSubscriptions().edit().putBoolean(pendingKey(account, from), true).apply();
+            UserJid bare = from.getBareUserJid();
+            boolean firstRequest = !hasSubscriptionRequest(account, bare);
+            pendingSubscriptions().edit().putBoolean(pendingKey(account, bare), true).apply();
+            Application.getInstance().runOnUiThread(() -> {
+                if (!hasSubscriptionRequest(account, bare)) return;
+                AbstractChat chat = MessageManager.getInstance().getChat(account, bare);
+                boolean createHistory = firstRequest || chat == null;
+                if (chat == null) chat = MessageManager.getInstance().getOrCreateChat(account, bare);
+                chat.openChat();
+                if (chat.isArchived()) chat.setArchived(false, true);
+                if (createHistory) {
+                    chat.newAction(null, Application.getInstance().getString(R.string.subscription_request_message),
+                            ChatAction.subscription_request, false);
+                }
+            });
             subscriptionRequestProvider.add(new SubscriptionRequest(account, from.getBareUserJid()), null);
             notifySubscriptionChanged(account, from);
         }

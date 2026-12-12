@@ -47,4 +47,16 @@ public class ChatFormattingPreferenceTest {
             }
         });
     }
+    @Test
+    public void spoilerMaskTracksLengthWithoutExposingOriginalText() {
+        var shortMask = SpoilerMask.render("Spoiler", "Secret", false);
+        var longMask = SpoilerMask.render("Spoiler", "Very long confidential text ".repeat(20), false);
+        var preview = SpoilerMask.render("Spoiler", "Very long confidential text ".repeat(20), true);
+        assertEquals(6, shortMask.length());
+        assertTrue(longMask.length() > preview.length());
+        for (CharSequence mask : new CharSequence[]{shortMask, longMask, preview}) {
+            assertTrue(mask.toString().matches("[• ]+"));
+        }
+    }
+
 }

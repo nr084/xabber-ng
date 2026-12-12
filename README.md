@@ -2,13 +2,13 @@
 
 <h1 align="center">Xabber NG</h1>
 <p align="center">
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.11/xabber-ng-0.8.11-apk.apk"><strong>Скачать APK 0.8.11</strong></a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.11">Все варианты APK</a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.12/xabber-ng-0.8.12-apk.apk"><strong>Скачать APK 0.8.12</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.12">Все варианты APK</a> ·
   <a href="https://nr084.github.io/xabber-ng/">Сравнение со скриншотами</a> ·
   <a href="README.en.md">English</a>
 </p>
 
-В 0.8.11 спойлеры закрыты в чате и списке контактов. Удерживайте «Отправить» для выбора спойлера или таймера. Настройки → Помощь рассказывает о жестах и действиях. Ожидающий запрос подписки доступен из чата, а звонок показывает длительность.
+В 0.8.12 входящий запрос подписки создаёт чат с кнопками «Разрешить» и «Отклонить». Старый OMEMO пропускает устройства с подтверждённо отсутствующими ключами, сохраняя их в списке. Спойлеры учитывают длину текста. Если аккаунт один, в списке контактов видно последнее сообщение.
 
 ## Как пользоваться новинками 0.8.8
 

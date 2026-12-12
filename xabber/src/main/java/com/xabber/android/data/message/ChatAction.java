@@ -175,7 +175,8 @@ public enum ChatAction {
      * Request attention.
      */
     attention_requested,
-    contact_added;
+    contact_added,
+    subscription_request;
 
     public static ChatAction getChatAction(StatusMode statusMode) {
         if (statusMode == StatusMode.unavailable)
@@ -224,6 +225,7 @@ public enum ChatAction {
      * @return Text representation for the action.
      */
     public String getText(Context context, String name, String text) {
+        if (this == ChatAction.subscription_request) return context.getString(R.string.subscription_request_message);
         if (this == ChatAction.contact_added) return context.getString(R.string.action_new_contact);
         if (this == ChatAction.available)
             return context.getString(R.string.action_status_available, name)

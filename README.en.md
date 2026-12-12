@@ -2,13 +2,13 @@
 
 <h1 align="center">Xabber NG</h1>
 <p align="center">
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.11/xabber-ng-0.8.11-apk.apk"><strong>Download APK 0.8.11</strong></a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.11">All APK variants</a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.12/xabber-ng-0.8.12-apk.apk"><strong>Download APK 0.8.12</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.12">All APK variants</a> ·
   <a href="https://nr084.github.io/xabber-ng/#en">Comparison with screenshots</a> ·
   <a href="README.md">Русский</a>
 </p>
 
-In 0.8.11, spoilers are masked in chats and the contact list. Hold Send to choose a spoiler or timer. Settings → Help explains chat gestures. Pending subscription requests can be opened from the chat, and calls show elapsed time.
+In 0.8.12, an incoming subscription request creates a chat with Allow and Decline actions. Legacy OMEMO skips devices confirmed to have no keys while keeping them listed. Spoiler masks follow text length. With one account, the contact list shows the latest message.
 
 ## How to use the new features in 0.8.8
 

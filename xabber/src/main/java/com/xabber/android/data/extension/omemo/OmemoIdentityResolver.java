@@ -20,13 +20,23 @@ final class OmemoIdentityResolver {
         String node = device.getBundleNodeName();
         var request = PubSub.createPubsubPacket(device.getJid(), IQ.Type.get,
                 new ItemsExtension(ItemsExtension.ItemsElementType.items, node, java.util.List.of()));
-        IQ response = connection.createStanzaCollectorAndSend(request).nextResultOrThrow();
+        IQ response;
+        try {
+            response = connection.createStanzaCollectorAndSend(request).nextResultOrThrow();
+        } catch (org.jivesoftware.smack.XMPPException.XMPPErrorException error) {
+            if (error.getStanzaError().getCondition()
+                    == org.jivesoftware.smack.packet.StanzaError.Condition.item_not_found) {
+                throw new MissingBundleException(error);
+            }
+            throw error;
+        }
         if (!(response instanceof PubSub pubsub)) throw new IOException("Unexpected OMEMO PubSub response");
         ItemsExtension items = pubsub.getExtension(PubSubElementType.ITEMS);
-        if (items == null || !node.equals(items.getNode()) || items.getItems().isEmpty()) {
-            throw new IOException("OMEMO bundle is unavailable");
+        if (items == null || !node.equals(items.getNode())) {
+            throw new IOException("Unexpected OMEMO bundle node");
         }
         var payloads = items.getItems();
+        if (payloads.isEmpty()) throw new MissingBundleException(null);
         if (!(payloads.get(payloads.size() - 1) instanceof PayloadItem<?> item)
                 || !(item.getPayload() instanceof OmemoBundleElement bundle)
                 || !OmemoEnvelope.NAMESPACE.equals(bundle.getNamespace())) {
@@ -34,5 +44,19 @@ final class OmemoIdentityResolver {
         }
         SignalOmemoKeyUtil util=new SignalOmemoKeyUtil();
         return util.getFingerprintOfIdentityKey(util.identityKeyFromBytes(bundle.getIdentityKey()));
+    }
+    static final class MissingBundleException extends IOException {
+        MissingBundleException(Throwable cause) {
+            super("OMEMO bundle is absent from the published node", cause);
+        }
+    }
+
+    /** Require two definitive negative answers. A timeout or a malformed response propagates. */
+    static OmemoFingerprint fetchAfterMissing(XMPPConnection connection, OmemoDevice device) throws Exception {
+        try {
+            return fetch(connection, device);
+        } catch (MissingBundleException firstMiss) {
+            return fetch(connection, device);
+        }
     }
 }

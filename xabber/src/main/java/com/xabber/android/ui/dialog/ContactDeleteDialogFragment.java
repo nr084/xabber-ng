@@ -7,14 +7,11 @@ import android.content.DialogInterface;
 import android.os.Bundle;
 
 import com.xabber.android.R;
-import com.xabber.android.data.Application;
-import com.xabber.android.data.NetworkException;
 import com.xabber.android.data.account.AccountManager;
 import com.xabber.android.data.entity.AccountJid;
 import com.xabber.android.data.entity.UserJid;
 import com.xabber.android.data.message.AbstractChat;
 import com.xabber.android.data.message.MessageManager;
-import com.xabber.android.data.roster.PresenceManager;
 import com.xabber.android.data.roster.RosterManager;
 import com.xabber.android.ui.activity.ContactListActivity;
 import com.xabber.android.ui.activity.ContactActivity;
@@ -64,16 +61,6 @@ public class ContactDeleteDialogFragment extends DialogFragment implements Dialo
 
             // remove roster contact
             RosterManager.getInstance().removeContact(account, user);
-            if (PresenceManager.getInstance().hasSubscriptionRequest(account, user)) {
-                Application.getInstance().runInBackgroundUserRequest(() -> {
-                    try {
-                        PresenceManager.getInstance().discardSubscription(account, user);
-                    } catch (NetworkException error) {
-                        Application.getInstance().onError(error);
-                    }
-                });
-            }
-
             if (getActivity() instanceof ContactActivity) {
                 startActivity(ContactListActivity.createIntent(getActivity()));
             }

@@ -225,4 +225,8 @@
     <string name="ng_help_preferences">Настройки. В главном меню можно выбрать тему, язык и звук уведомлений. В настройках чатов можно управлять форматированием и загрузкой фото. Для смены аккаунта удерживайте его аватар.</string>
     <string name="ng_tap_to_load_photo">Фото · Нажмите, чтобы загрузить</string>
     <string name="ng_help_title">Помощь</string>
+    <string name="ng_encryption_submenu">Шифрование</string>
+    <string name="ng_omemo_device_menu">Устройства OMEMO</string>
+    <string name="ng_encryption_off">Выкл</string>
+    <string name="ng_legacy_bundle_absent">У устройства нет опубликованных ключей старого OMEMO. Перед отправкой Xabber проверит их снова и пропустит запись, если ключей по-прежнему нет.</string>
 </resources>

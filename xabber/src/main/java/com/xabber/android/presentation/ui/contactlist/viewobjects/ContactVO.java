@@ -193,7 +193,7 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
             } else {
                 if (com.xabber.android.data.message.SpoilerMessage.hint(lastMessage.getOriginalStanza()) != null) {
                     messageText = com.xabber.android.ui.adapter.chat.SpoilerMask.render(
-                            Application.getInstance().getText(R.string.ng_spoiler));
+                            Application.getInstance().getText(R.string.ng_spoiler), lastMessage.getText(), true);
                 } else {
                     String text = lastMessage.getText() == null ? "" : lastMessage.getText().trim();
                     messageText = ChatAction.available.toString().equals(lastMessage.getAction())

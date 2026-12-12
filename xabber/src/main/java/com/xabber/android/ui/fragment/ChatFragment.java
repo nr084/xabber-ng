@@ -293,10 +293,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         editBanner = view.findViewById(R.id.ng_edit_banner);
         cancelEditButton = view.findViewById(R.id.ng_cancel_edit);
         cancelEditButton.setOnClickListener(v -> finishEditing());
-        view.findViewById(R.id.ng_chat_subscription).setOnClickListener(clicked -> {
-            com.xabber.android.ui.dialog.ContactSubscriptionDialog.newInstance(account, user)
-                    .show(getActivity().getFragmentManager(), "chat_subscription");
-        });
+        view.findViewById(R.id.ng_chat_subscription_accept).setOnClickListener(clicked -> answerSubscription(view, true));
+        view.findViewById(R.id.ng_chat_subscription_decline).setOnClickListener(clicked -> answerSubscription(view, false));
         composerSecurityRow = view.findViewById(R.id.ng_composer_security_row);
         composerSecurityIcon = view.findViewById(R.id.ng_composer_security_icon);
         composerSecurityTitle = view.findViewById(R.id.ng_composer_security_title);
@@ -1139,6 +1137,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         SecurityLevel securityLevel = OTRManager.getInstance().getSecurityLevel(account, user);
 
         boolean activeOtr = securityLevel == SecurityLevel.encrypted || securityLevel == SecurityLevel.verified;
+        var encryption = menu.addSubMenu(R.string.ng_encryption_submenu);
         if (supportsOmemo(getChat())) {
             boolean required = requiresOmemo();
             var requirement = OmemoSessions.getInstance().chatRequirement(account, user);
@@ -1153,7 +1152,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             boolean canChangePolicy = required || !OTRManager.getInstance().blocksOmemo(account, user);
             if ((showPolicy && canChangePolicy) || SettingsManager.requiredChatEncryption(account)
                     == SettingsManager.RequiredChatEncryption.monocles_pq) {
-                var support = menu.addSubMenu(R.string.ng_check_encryption_support);
+                var support = encryption;
                 support.add(R.string.ng_monocles_pq).setOnMenuItemClickListener(item -> {
                     checkMonoclesDevices();
                     return true;
@@ -1169,22 +1168,41 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                     });
                 }
             }
-            MenuItem policy = menu.add(Menu.NONE, Menu.NONE, 0, policyLabel);
+            var settings = menu.addSubMenu(R.string.ng_composer_open_devices);
+            MenuItem policy = settings.add(Menu.NONE, Menu.NONE, 0, policyLabel);
             policy.setVisible(showPolicy);
             policy.setEnabled(canChangePolicy);
             policy.setOnMenuItemClickListener(item -> {
                 showOmemoModeDialog(requirement);
                 return true;
             });
-            menu.add(Menu.NONE, R.id.action_omemo_devices, 0, R.string.ng_composer_open_devices);
+            settings.add(Menu.NONE, R.id.action_omemo_devices, 0, R.string.ng_omemo_device_menu);
         }
 
         boolean canStartOtr = !requiresOmemo()
                 && SettingsManager.securityOtrMode(account) != SettingsManager.SecurityOtrMode.disabled;
-        menu.findItem(R.id.action_start_encryption).setVisible(!activeOtr && canStartOtr);
+        menu.removeItem(R.id.action_start_encryption);
+        if (!activeOtr && canStartOtr) {
+            encryption.add(Menu.NONE, R.id.action_start_encryption, 0, R.string.otr_start);
+        }
+        boolean canDisableOmemo = supportsOmemo(getChat())
+                && SettingsManager.requiredChatEncryption(account) == SettingsManager.RequiredChatEncryption.chat;
+        encryption.add(R.string.ng_encryption_off).setEnabled(activeOtr
+                || securityLevel == SecurityLevel.finished || canDisableOmemo && requiresOmemo())
+                .setOnMenuItemClickListener(item -> {
+                    if (canDisableOmemo && requiresOmemo()) {
+                        new AlertDialog.Builder(requireContext())
+                                .setTitle(R.string.omemo_disable_title)
+                                .setMessage(R.string.omemo_disable_warning)
+                                .setPositiveButton(R.string.omemo_disable,
+                                        (dialog, button) -> saveOmemoPolicy(OmemoSessions.ChatRequirement.OFF))
+                                .setNegativeButton(android.R.string.cancel, null).show();
+                        return true;
+                    }
+                    return onMenuItemClick(menu.findItem(R.id.action_stop_encryption));
+                });
         menu.findItem(R.id.action_restart_encryption).setVisible(activeOtr && canStartOtr);
-        menu.findItem(R.id.action_stop_encryption).setVisible(activeOtr
-                || securityLevel == SecurityLevel.finished);
+        menu.findItem(R.id.action_stop_encryption).setVisible(false);
         menu.findItem(R.id.action_verify_with_fingerprint).setVisible(activeOtr);
         menu.findItem(R.id.action_verify_with_question).setVisible(activeOtr);
         menu.findItem(R.id.action_verify_with_shared_secret).setVisible(activeOtr);
@@ -1663,15 +1681,47 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         }
     }
 
+    private void answerSubscription(View chatView, boolean accept) {
+        AccountJid owner = account;
+        UserJid contact = user;
+        var presence = com.xabber.android.data.roster.PresenceManager.getInstance();
+        if (owner == null || contact == null || !presence.hasSubscriptionRequest(owner, contact)) return;
+        View allow = chatView.findViewById(R.id.ng_chat_subscription_accept);
+        View decline = chatView.findViewById(R.id.ng_chat_subscription_decline);
+        allow.setEnabled(false);
+        decline.setEnabled(false);
+        Application app = Application.getInstance();
+        app.runInBackgroundUserRequest(() -> {
+            try {
+                if (presence.hasSubscriptionRequest(owner, contact)) {
+                    if (accept) presence.acceptSubscription(owner, contact);
+                    else presence.discardSubscription(owner, contact);
+                }
+            } catch (com.xabber.android.data.NetworkException failure) {
+                app.onError(failure);
+            } finally {
+                app.runOnUiThread(() -> {
+                    allow.setEnabled(true);
+                    decline.setEnabled(true);
+                    if (getView() == chatView) updateComposerSecurity();
+                });
+            }
+        });
+    }
+
     /** Shows the next-send policy, never a promise that an unsent message is already protected. */
     private void updateComposerSecurity() {
         if (composerSecurityRow == null || !isAdded()) return;
         View content = getView();
         if (content != null) {
             var subscription = content.findViewById(R.id.ng_chat_subscription);
-            subscription.setVisibility(account != null && user != null
-                    && com.xabber.android.data.roster.PresenceManager.getInstance()
-                            .hasSubscriptionRequest(account, user) ? View.VISIBLE : View.GONE);
+            var pending = account == null || user == null ? null
+                    : com.xabber.android.data.roster.PresenceManager.getInstance().getSubscriptionRequest(account, user);
+            subscription.setVisibility(pending == null ? View.GONE : View.VISIBLE);
+            if (pending != null) {
+                ((TextView) subscription.findViewById(R.id.ng_chat_subscription_prompt))
+                        .setText(pending.getConfirmation());
+            }
         }
         boolean timed = updateSendTimerBadge();
         AbstractChat chat = getChat();

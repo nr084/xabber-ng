@@ -395,8 +395,9 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         for (int id : check.unavailable()) {
             LinearLayout unavailable = card(legacyDevices);
             unavailable.addView(text(getString(R.string.omemo_device_id, id), 18));
-            unavailable.addView(text(getString(ownDevices
-                    ? R.string.omemo_legacy_missing_own_keys : R.string.omemo_legacy_missing_peer_keys), 14));
+            int detail = check.missing().contains(id) ? R.string.ng_legacy_bundle_absent
+                    : ownDevices ? R.string.omemo_legacy_missing_own_keys : R.string.omemo_legacy_missing_peer_keys;
+            unavailable.addView(text(getString(detail), 14));
             if (ownDevices) {
                 addUnpublishButton(unavailable, id,
                         () -> OmemoSessions.getInstance().removeOwnLegacyDevice(account, id));

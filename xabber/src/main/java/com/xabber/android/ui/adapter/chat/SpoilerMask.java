@@ -8,17 +8,32 @@ import android.text.style.ReplacementSpan;
 
 /** Draws an opaque preview without placing the hidden message in the view's text. */
 public final class SpoilerMask extends ReplacementSpan {
-    private SpoilerMask() {}
+    private final int length;
 
-    public static CharSequence render(CharSequence label) {
-        SpannableString mask = new SpannableString(label);
-        mask.setSpan(new SpoilerMask(), 0, mask.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        return mask;
+    private SpoilerMask(int length) {
+        this.length = length;
+    }
+
+    public static CharSequence render(CharSequence label, String hidden, boolean preview) {
+        int count = hidden == null ? 0 : hidden.codePointCount(0, hidden.length());
+        count = Math.max(1, Math.min(count, preview ? 30 : 960));
+        var mask = new android.text.SpannableStringBuilder();
+        while (count > 0) {
+            if (mask.length() > 0) mask.append(' ');
+            int start = mask.length();
+            int segment = Math.min(count, 10);
+            mask.append("•".repeat(segment));
+            mask.setSpan(new SpoilerMask(segment), start, mask.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            count -= segment;
+        }
+        mask.setSpan(new android.text.style.TtsSpan.TextBuilder(label.toString()).build(),
+                0, mask.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return new SpannableString(mask);
     }
 
     @Override public int getSize(Paint paint, CharSequence text, int start, int end,
                                  Paint.FontMetricsInt metrics) {
-        return Math.round(paint.getTextSize() * 5);
+        return Math.round(paint.getTextSize() * 0.54f * length);
     }
 
     @Override public void draw(Canvas canvas, CharSequence text, int start, int end, float x,
@@ -26,9 +41,9 @@ public final class SpoilerMask extends ReplacementSpan {
         float size = paint.getTextSize();
         int oldAlpha = paint.getAlpha();
         paint.setAlpha(oldAlpha * 3 / 4);
-        for (int i = 0; i < 80; i++) {
+        for (int i = 0; i < length * 8; i++) {
             int bits = Integer.rotateLeft(i * 0x9E3779B9, 7);
-            float dx = (bits & 255) * size * 4.9f / 255;
+            float dx = (bits & 255) * size * 0.51f * length / 255;
             float dy = ((bits >>> 8) & 255) * size * 0.66f / 255;
             canvas.drawCircle(x + dx, baseline - size * 0.72f + dy, size * 0.045f, paint);
         }

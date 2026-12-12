@@ -436,7 +436,7 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
             items.clear();
 
             items.add(new CategoryVO(Application.getInstance().getApplicationContext().getString(R.string.category_title_contacts)));
-            items.addAll(SettingsManager.contactsShowMessages()
+            items.addAll(showContactMessages()
                     ? ExtContactVO.convert(baseEntities, this)
                     : ContactVO.convert(baseEntities, this));
             hasVisibleContacts = baseEntities.size() > 0;
@@ -511,6 +511,11 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
         return chatsGroup;
     }
 
+    private static boolean showContactMessages() {
+        return SettingsManager.contactsShowMessages()
+                || com.xabber.android.data.account.AccountManager.getInstance().getAllAccounts().size() == 1;
+    }
+
     private void createContactListWithAccountsAndGroups(List<IFlexible> items, AccountConfiguration rosterAccount,
                                                         boolean showEmptyGroups, Comparator<AbstractContact> comparator,
                                                         boolean collapsible) {
@@ -525,7 +530,7 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
                 rosterConfiguration.sortAbstractContacts(comparator);
 
                 for (AbstractContact contact : rosterConfiguration.getAbstractContacts()) {
-                    group.addSubItem(SettingsManager.contactsShowMessages()
+                    group.addSubItem(showContactMessages()
                             ? ExtContactVO.convert(contact, this)
                             : ContactVO.convert(contact, this));
                 }
@@ -542,7 +547,7 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
         rosterAccount.sortAbstractContacts(comparator);
 
         for (AbstractContact contact : rosterAccount.getAbstractContacts()) {
-            ContactVO row = SettingsManager.contactsShowMessages()
+            ContactVO row = showContactMessages()
                     ? ExtContactVO.convert(contact, this)
                     : ContactVO.convert(contact, this);
             if (account == null) items.add(row);
@@ -559,7 +564,7 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
                 rosterConfiguration.sortAbstractContacts(comparator);
 
                 for (AbstractContact contact : rosterConfiguration.getAbstractContacts()) {
-                    group.addSubItem(SettingsManager.contactsShowMessages()
+                    group.addSubItem(showContactMessages()
                             ? ExtContactVO.convert(contact, this)
                             : ContactVO.convert(contact, this));
                 }
@@ -571,7 +576,7 @@ public class ContactListPresenter implements OnContactChangedListener, OnAccount
     private void createContactList(List<IFlexible> items, List<AbstractContact> contacts,
                                    Comparator<AbstractContact> comparator) {
         Collections.sort(contacts, comparator);
-        items.addAll(SettingsManager.contactsShowMessages()
+        items.addAll(showContactMessages()
                 ? ExtContactVO.convert(contacts, this)
                 : ContactVO.convert(contacts, this));
     }

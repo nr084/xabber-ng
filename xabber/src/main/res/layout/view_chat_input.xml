@@ -9,12 +9,46 @@
     android:orientation="vertical"
     >
 
-    <Button
+    <LinearLayout
         android:id="@+id/ng_chat_subscription"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/subscription_request_message"
-        android:visibility="gone" />
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/ng_chat_subscription_prompt"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="8dp"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="14sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/ng_chat_subscription_decline"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/decline_contact"
+                android:textAllCaps="false" />
+
+            <Button
+                android:id="@+id/ng_chat_subscription_accept"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/accept_contact"
+                android:textAllCaps="false" />
+        </LinearLayout>
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/ng_composer_security_row"
