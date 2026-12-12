@@ -28,19 +28,6 @@
       </div>
       <img class="bulb" src="assets/xabber-ng.svg" alt="" width="128" height="128">
     </div>
-    <section class="quick-guide" id="ru-guide" aria-labelledby="ru-guide-title">
-      <p>В 0.8.12 входящий запрос подписки создаёт чат с кнопками «Разрешить» и «Отклонить». Старый OMEMO пропускает устройства с подтверждённо отсутствующими ключами, сохраняя их в списке. Спойлеры учитывают длину текста. Если аккаунт один, в списке контактов видно последнее сообщение.</p>
-      <h2 id="ru-guide-title">Как пользоваться новинками 0.8.8</h2>
-      <dl>
-        <div><dt>✍️ Оформить текст</dt><dd>Выделите слова в поле ввода долгим нажатием и выберите «Форматирование». Пункт может быть в меню с тремя точками. Стиль виден в черновике и в превью последнего сообщения. Переключатель находится в «Настройки → Чат → Форматирование текста».</dd></div>
-        <div><dt>⏱️ Отправить с таймером</dt><dd>Удерживайте «Отправить», выберите срок, затем коснитесь кнопки. Рядом со временем сообщения появится маленький таймер. Чат запомнит срок. Чтобы выключить таймер, выберите «Немедленно».</dd></div>
-        <div><dt>🙈 Спрятать спойлер</dt><dd>Удерживайте «Отправить», выберите «Спойлер» и коснитесь кнопки для отправки. Собеседник в совместимом клиенте раскрывает текст нажатием.</dd></div>
-        <div><dt>🔎 Найти конференцию</dt><dd>Нажмите значок конференции внизу списка контактов и выберите «Найти конференции». Введите название или тему и выберите комнату. Результаты зависят от выбранного каталога.</dd></div>
-        <div><dt>📖 Продолжить чтение</dt><dd>Откройте чат снова, чтобы вернуться к месту чтения. После обрыва связи Xabber подгрузит пропущенное в конференции, если у неё есть архив.</dd></div>
-        <div><dt>👤 Сменить аккаунт</dt><dd>Удерживайте аватар внизу списка контактов и выберите нужный аккаунт. На Android 12 и новее фон под списком размывается.</dd></div>
-      </dl>
-      <p>Таймер и спойлер работают для текста в личных чатах без сквозного шифрования.</p>
-    </section>
     <nav class="feature-nav" aria-label="Разделы сравнения">
       <a href="#ru-calls"><span aria-hidden="true">📞</span> От переписки к звонку</a>
       <a href="#ru-messages"><span aria-hidden="true">💬</span> Управление перепиской</a>
@@ -68,9 +55,9 @@
         <h2><span aria-hidden="true">💬</span> Управление перепиской</h2>
         <dl>
           <div class="classic"><dt>Классический Xabber</dt><dd>Классический Xabber поддерживал личные чаты, комнаты и историю переписки.</dd></div>
-          <div class="current"><dt>Xabber NG</dt><dd>В ленте сообщения выровнены по одному краю, а ваши реплики получают оттенок аккаунта. Смахните сообщение влево для ответа, вправо — для выхода из чата. Удержание последнего своего открытого сообщения позволяет открыть правку в поле ввода. Реакции доступны из минипанели эмодзи. Удерживайте эмодзи, чтобы открыть 200 рисованных стикеров в десяти категориях. Вкладка «Последние» поднимает часто отправляемые стикеры вверх.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>В ленте сообщения выровнены по одному краю, а ваши реплики получают оттенок аккаунта. Смахните сообщение влево для ответа, вправо — для выхода из чата. Удержание последнего своего открытого сообщения позволяет открыть правку в поле ввода. Выделите текст для форматирования. Удерживайте кнопку отправки, чтобы выбрать спойлер или таймер исчезновения. Реакции доступны из минипанели эмодзи. Удерживайте эмодзи, чтобы открыть 200 рисованных стикеров в десяти категориях. Вкладка «Последние» поднимает часто отправляемые стикеры вверх.</dd></div>
         </dl>
-        <p class="requirements">Отметка «Просмотрено», реакции и отзыв зависят от поддержки протокола. Реакции отправляются в открытых чатах. Обмен реакциями проверен со Slixmpp. Стикеры и исчезающие сообщения доступны в личных чатах без сквозного шифрования.</p>
+        <p class="requirements">Отметка «Просмотрено», реакции и отзыв зависят от поддержки протокола. Реакции отправляются в открытых чатах. Обмен реакциями проверен со Slixmpp. Стикеры, спойлеры и исчезающие сообщения доступны в личных чатах без сквозного шифрования.</p>
         <div class="examples">
           <figure><a href="assets/chat-formatting-0.8.8-ru.png"><img src="assets/chat-formatting-0.8.8-ru.png" loading="lazy" width="1080" height="2400" alt="Переключатель форматирования в настройках чата"></a><figcaption>Переключатель форматирования в настройках чата</figcaption></figure>
           <figure><a href="assets/account-menu-0.8.10-ru.png"><img src="assets/account-menu-0.8.10-ru.png" loading="lazy" width="1080" height="2400" alt="Отметка всех сообщений аккаунта как прочитанных"></a><figcaption>Отметка всех сообщений аккаунта как прочитанных</figcaption></figure>
@@ -122,7 +109,7 @@
         <h2><span aria-hidden="true">👤</span> Аккаунты и контакты</h2>
         <dl>
           <div class="classic"><dt>Классический Xabber</dt><dd>Уже поддерживал несколько аккаунтов, группы контактов и визитные карточки.</dd></div>
-          <div class="current"><dt>Xabber NG</dt><dd>Покажите контакты всех аккаунтов вместе или коснитесь аватара внизу, чтобы оставить один аккаунт. Сменить или убрать свой аватар можно нажатием на него в карточке аккаунта. Контакт можно переименовать из списка. Контакт и конференцию можно добавить с нижней панели. Формы подставляют текущий аккаунт. Коснитесь аватара в списке аккаунта, чтобы сменить статус и применить последний текст для этого режима.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>Покажите контакты всех аккаунтов вместе или коснитесь аватара внизу, чтобы оставить один аккаунт. Даже с одним аккаунтом в списке видны последние сообщения. На входящий запрос подписки можно ответить прямо в чате. Сменить или убрать свой аватар можно нажатием на него в карточке аккаунта. Контакт можно переименовать из списка. Контакт и конференцию можно добавить с нижней панели. Формы подставляют текущий аккаунт. Коснитесь аватара в списке аккаунта, чтобы сменить статус и применить последний текст для этого режима.</dd></div>
         </dl>
         <p class="requirements">Для сервера с ручными настройками подключения можно выбрать STARTTLS или прямой TLS. Используйте режим и порт, указанные провайдером.</p>
         <div class="examples">
@@ -146,7 +133,7 @@
         </div>
         <div>
           <dt class="legacy">Ранний OMEMO</dt>
-          <dd><strong>Защищает личный текст на нескольких доверенных устройствах.</strong> Подходит для клиентов с поддержкой раннего OMEMO.</dd>
+          <dd><strong>Защищает личный текст на нескольких доверенных устройствах.</strong> Подходит для клиентов с поддержкой раннего OMEMO. При отправке пропускает устройства, у которых подтверждено отсутствие ключей.</dd>
         </div>
         <div>
           <dt class="otr">OTR</dt>
@@ -170,19 +157,6 @@
       </div>
       <img class="bulb" src="assets/xabber-ng.svg" alt="" width="128" height="128">
     </div>
-    <section class="quick-guide" id="en-guide" aria-labelledby="en-guide-title">
-      <p>In 0.8.12, an incoming subscription request creates a chat with Allow and Decline actions. Legacy OMEMO skips devices confirmed to have no keys while keeping them listed. Spoiler masks follow text length. With one account, the contact list shows the latest message.</p>
-      <h2 id="en-guide-title">How to use the new features in 0.8.8</h2>
-      <dl>
-        <div><dt>✍️ Format text</dt><dd>Hold a word in the composer, select the text, and choose Formatting. Look in the three-dot menu if you don’t see it. The style appears in the draft and latest-message preview. To turn it off, go to Settings → Chat → Text formatting.</dd></div>
-        <div><dt>⏱️ Send with a timer</dt><dd>Hold Send, choose a timer, and tap Send. A small timer appears next to the message time. The chat remembers your choice. Choose Immediately to turn the timer off.</dd></div>
-        <div><dt>🙈 Hide a spoiler</dt><dd>Hold Send, choose Spoiler, and tap Send. The recipient can tap to reveal the text in a compatible client.</dd></div>
-        <div><dt>🔎 Find a public room</dt><dd>Tap the room icon at the bottom of the contact list and choose Find public rooms. Enter a name or topic and choose a room. Results depend on the directory you use.</dd></div>
-        <div><dt>📖 Pick up where you left off</dt><dd>Reopen a chat to return to your reading position. After a disconnect, Xabber loads missed room messages if the room has an archive.</dd></div>
-        <div><dt>👤 Switch accounts</dt><dd>Hold the avatar at the bottom of the contact list and choose an account. Android 12 and later blur the background behind the list.</dd></div>
-      </dl>
-      <p>Timers and spoilers work for text in direct chats without end-to-end encryption.</p>
-    </section>
     <nav class="feature-nav" aria-label="Comparison topics">
       <a href="#en-calls"><span aria-hidden="true">📞</span> From messaging to a call</a>
       <a href="#en-messages"><span aria-hidden="true">💬</span> More control over messages</a>
@@ -210,9 +184,9 @@
         <h2><span aria-hidden="true">💬</span> More control over messages</h2>
         <dl>
           <div class="classic"><dt>Classic Xabber</dt><dd>Classic Xabber supported direct chats, rooms and message history.</dd></div>
-          <div class="current"><dt>Xabber NG</dt><dd>The conversation uses a single edge, with your messages tinted by account colour. Swipe left to reply or right to close the chat. Hold your latest plaintext message to edit it in the composer. Supported messages offer a compact emoji panel for reactions. Hold the emoji button for 200 illustrated stickers in ten categories. Recent ranks the stickers you send most often.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>The conversation uses a single edge, with your messages tinted by account colour. Swipe left to reply or right to close the chat. Hold your latest plaintext message to edit it in the composer. Select text to format it. Hold Send to choose a spoiler or a disappearing-message timer. Supported messages offer a compact emoji panel for reactions. Hold the emoji button for 200 illustrated stickers in ten categories. Recent ranks the stickers you send most often.</dd></div>
         </dl>
-        <p class="requirements">Read markers, reactions and retraction depend on protocol support. Reactions are sent in plaintext chats. Direct-chat reactions were tested with Slixmpp. Stickers and disappearing messages are available in direct chats without end-to-end encryption.</p>
+        <p class="requirements">Read markers, reactions and retraction depend on protocol support. Reactions are sent in plaintext chats. Direct-chat reactions were tested with Slixmpp. Stickers, spoilers and disappearing messages are available in direct chats without end-to-end encryption.</p>
         <div class="examples">
           <figure><a href="assets/chat-formatting-0.8.8-en.png"><img src="assets/chat-formatting-0.8.8-en.png" loading="lazy" width="1080" height="2400" alt="Text formatting switch in Chat settings"></a><figcaption>Text formatting switch in Chat settings</figcaption></figure>
           <figure><a href="assets/account-menu-0.8.10-en.png"><img src="assets/account-menu-0.8.10-en.png" loading="lazy" width="1080" height="2400" alt="Mark every message in an account as read"></a><figcaption>Mark every message in an account as read</figcaption></figure>
@@ -264,7 +238,7 @@
         <h2><span aria-hidden="true">👤</span> Accounts and contacts</h2>
         <dl>
           <div class="classic"><dt>Classic Xabber</dt><dd>Already supported multiple accounts, contact groups and profile cards.</dd></div>
-          <div class="current"><dt>Xabber NG</dt><dd>See contacts across accounts or tap an avatar in the bottom bar to focus on one account. Tap your avatar on the account card to replace or remove it. Rename contacts from the list and add contacts or conferences from the bottom bar with the current account preselected. Open the account’s contacts and tap its avatar to change status. Each mode remembers its last message.</dd></div>
+          <div class="current"><dt>Xabber NG</dt><dd>See contacts across accounts or tap an avatar in the bottom bar to focus on one account. The list shows the latest messages even with one account. You can answer incoming subscription requests directly in chat. Tap your avatar on the account card to replace or remove it. Rename contacts from the list and add contacts or conferences from the bottom bar with the current account preselected. Open the account’s contacts and tap its avatar to change status. Each mode remembers its last message.</dd></div>
         </dl>
         <p class="requirements">When configuring a server manually, you can select STARTTLS or Direct TLS. Use the mode and port specified by your provider.</p>
         <div class="examples">
@@ -288,7 +262,7 @@
         </div>
         <div>
           <dt class="legacy">Legacy OMEMO</dt>
-          <dd><strong>Protects direct text across several trusted devices.</strong> Use it with clients that support legacy OMEMO.</dd>
+          <dd><strong>Protects direct text across several trusted devices.</strong> Use it with clients that support legacy OMEMO. When sending, it skips devices confirmed to have no keys.</dd>
         </div>
         <div>
           <dt class="otr">OTR</dt>
