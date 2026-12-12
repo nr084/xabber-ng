@@ -1346,27 +1346,97 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         hint.setPadding(0, Math.round(6 * density), 0, 0);
         heading.addView(hint);
         var dialog = new AlertDialog.Builder(requireContext()).setCustomTitle(heading)
-                .setAdapter(adapter, (d, i) -> {
-                    if (!currentRequest(request, view, owner, peer) || !adapter.isEnabled(i)) return;
-                    if (i == 0) checkMonoclesDevices();
-                    else checkOmemoSupport(modes[i]);
-                }).setNegativeButton(android.R.string.cancel, null).show();
-        Application app = Application.getInstance();
+                .setAdapter(adapter, null).setNegativeButton(android.R.string.cancel, null).show();
+        dialog.getListView().setOnItemClickListener((parent, row, i, id) -> {
+            if (!currentRequest(request, view, owner, peer) || !adapter.isEnabled(i)) return;
+            boolean review = results[i] == OmemoSessions.Availability.REVIEW;
+            if (review && modes[i] != OmemoSessions.ChatRequirement.MONOCLES_PQ) {
+                results[i] = null;
+                adapter.notifyDataSetChanged();
+                verifyOmemoFingerprints(owner, peer, modes[i],
+                        () -> dialog.isShowing() && currentRequest(request, view, owner, peer),
+                        () -> refreshOmemoResult(owner, peer, modes[i], dialog, adapter, results, i,
+                                request, view));
+                return;
+            }
+            dialog.dismiss();
+            if (modes[i] == OmemoSessions.ChatRequirement.MONOCLES_PQ) checkMonoclesDevices(review);
+            else checkOmemoSupport(modes[i]);
+        });
         for (int i = 0; i < modes.length; i++) {
-            int index = i;
-            app.runInBackgroundUserRequest(() -> {
-                try {
-                    var status = OmemoSessions.getInstance().availability(owner, peer, modes[index]);
-                    app.runOnUiThread(() -> {
-                        if (!dialog.isShowing() || !currentRequest(request, view, owner, peer)) return;
-                        results[index] = status;
-                        adapter.notifyDataSetChanged();
-                    });
-                } catch (InterruptedException stopped) {
-                    Thread.currentThread().interrupt();
-                }
-            });
+            refreshOmemoResult(owner, peer, modes[i], dialog, adapter, results, i, request, view);
         }
+    }
+
+    private void refreshOmemoResult(AccountJid owner, UserJid peer, OmemoSessions.ChatRequirement mode,
+            AlertDialog dialog, android.widget.ArrayAdapter<String> adapter,
+            OmemoSessions.Availability[] results, int index, int request, View view) {
+        Application app = Application.getInstance();
+        app.runInBackgroundUserRequest(() -> {
+            try {
+                var status = OmemoSessions.getInstance().availability(owner, peer, mode);
+                app.runOnUiThread(() -> {
+                    if (!dialog.isShowing() || !currentRequest(request, view, owner, peer)) return;
+                    results[index] = status;
+                    adapter.notifyDataSetChanged();
+                });
+            } catch (InterruptedException stopped) {
+                Thread.currentThread().interrupt();
+            }
+        });
+    }
+
+    private void verifyOmemoFingerprints(AccountJid owner, UserJid peer, OmemoSessions.ChatRequirement mode,
+            java.util.function.BooleanSupplier isCurrent, Runnable refresh) {
+        var app = Application.getInstance();
+        var sessions = OmemoSessions.getInstance();
+        app.runInBackgroundUserRequest(() -> {
+            try {
+                var devices = mode == OmemoSessions.ChatRequirement.OMEMO_2
+                        ? sessions.checkModernDevices(owner, peer).devices()
+                        : sessions.checkLegacyPeerDevices(owner, peer).devices();
+                var pending = devices.stream().filter(device -> device.changed
+                        || device.trust != org.jivesoftware.smackx.omemo.trust.TrustState.trusted).toList();
+                app.runOnUiThread(() -> {
+                    if (!isCurrent.getAsBoolean()) return;
+                    if (pending.isEmpty()) {
+                        refresh.run();
+                        return;
+                    }
+                    var panel = new com.xabber.android.ui.helper.FingerprintPanel(requireContext(),
+                            getString(R.string.ng_monocles_verify));
+                    for (var device : pending) {
+                        panel.addKey("🔑", getString(R.string.ng_contact_fingerprint_device,
+                                device.address.getDeviceId()), groupFingerprint(device.fingerprint.toString()));
+                    }
+                    var confirmation = new AlertDialog.Builder(requireContext())
+                            .setTitle(R.string.omemo_verify)
+                            .setView(panel.view())
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .setPositiveButton(R.string.omemo_verified, (dialog, button) -> {
+                                if (!isCurrent.getAsBoolean()) return;
+                                app.runInBackgroundUserRequest(() -> {
+                                    try {
+                                        for (var device : pending) sessions.setTrust(owner, device, true);
+                                    } catch (InterruptedException stopped) {
+                                        Thread.currentThread().interrupt();
+                                    } catch (Exception failure) {
+                                        app.onError(R.string.omemo_trust_error);
+                                    } finally {
+                                        app.runOnUiThread(refresh);
+                                    }
+                                });
+                            }).create();
+                    confirmation.setOnCancelListener(dialog -> refresh.run());
+                    confirmation.show();
+                    confirmation.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(button -> confirmation.cancel());
+                });
+            } catch (InterruptedException stopped) {
+                Thread.currentThread().interrupt();
+            } catch (Exception failure) {
+                app.runOnUiThread(refresh);
+            }
+        });
     }
 
     private void checkOmemoSupport(OmemoSessions.ChatRequirement mode) {
@@ -1406,6 +1476,10 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     private void checkMonoclesDevices() {
+        checkMonoclesDevices(false);
+    }
+
+    private void checkMonoclesDevices(boolean reopenComparison) {
         int request = ++supportRequest;
         AccountJid selectedAccount = account;
         UserJid selectedUser = user;
@@ -1413,7 +1487,10 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         app.runInBackgroundUserRequest(() -> {
             try {
                 var sessions = OmemoSessions.getInstance();
-                if (sessions.enableVerifiedMonoclesPq(selectedAccount, selectedUser)) return;
+                if (sessions.enableVerifiedMonoclesPq(selectedAccount, selectedUser)) {
+                    if (reopenComparison) app.runOnUiThread(() -> reopenOmemoComparison(request, selectedAccount, selectedUser));
+                    return;
+                }
                 var devices = sessions.monoclesFingerprints(selectedAccount, selectedUser);
                 if (devices.isEmpty()) {
                     app.runOnUiThread(() -> {
@@ -1440,6 +1517,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                                     app.runInBackgroundUserRequest(() -> {
                                         try {
                                             sessions.enableMonoclesPq(selectedAccount, selectedUser, devices);
+                                            if (reopenComparison) app.runOnUiThread(
+                                                    () -> reopenOmemoComparison(request, selectedAccount, selectedUser));
                                         } catch (Exception failure) {
                                             logMonoclesFailure("enable", failure);
                                             app.onError(R.string.ng_monocles_unavailable);
@@ -1484,6 +1563,10 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                             }
                         }))
                 .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void reopenOmemoComparison(int request, AccountJid owner, UserJid peer) {
+        if (currentRequest(request, getView(), owner, peer)) compareOmemo();
     }
 
     private static void logMonoclesFailure(String step, Exception failure) {

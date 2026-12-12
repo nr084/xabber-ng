@@ -211,7 +211,7 @@ public class AboutActivity extends ManagedActivity {
         }
         android.widget.Button button = findViewById(R.id.about_update);
         button.setEnabled(false);
-        button.setText(R.string.ng_update_downloading);
+        button.setText(getString(R.string.ng_update_progress_unknown, 0L));
         updateCall = SecureHttpClient.getClient().newBuilder().followRedirects(true)
                 .followSslRedirects(false).build().newCall(new Request.Builder().url(asset).build());
         updateCall.enqueue(new Callback() {
@@ -223,20 +223,30 @@ public class AboutActivity extends ManagedActivity {
             @Override public void onResponse(Call call, Response response) {
                 File apk = null;
                 try (Response received = response) {
-                    if (!received.isSuccessful() || received.body() == null) throw new IOException();
+                    var body = received.body();
+                    if (!received.isSuccessful() || body == null) throw new IOException();
                     File dir = new File(getCacheDir(), "updates");
                     if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException();
                     apk = File.createTempFile("release-", ".apk", dir);
-                    try (InputStream input = received.body().byteStream();
+                    long total = body.contentLength();
+                    showDownloadProgress(call, 0, total);
+                    try (InputStream input = body.byteStream();
                          FileOutputStream out = new FileOutputStream(apk)) {
                         byte[] buffer = new byte[32768];
                         long size = 0;
+                        long lastUpdate = android.os.SystemClock.elapsedRealtime();
                         int count;
                         while ((count = input.read(buffer)) != -1) {
                             size += count;
                             if (size > 256L * 1024 * 1024) throw new IOException();
                             out.write(buffer, 0, count);
+                            long now = android.os.SystemClock.elapsedRealtime();
+                            if (now - lastUpdate >= 250) {
+                                showDownloadProgress(call, size, total);
+                                lastUpdate = now;
+                            }
                         }
+                        showDownloadProgress(call, size, total);
                     }
                     PackageManager pm = getPackageManager();
                     PackageInfo candidate = pm.getPackageArchiveInfo(apk.getPath(), PackageManager.GET_SIGNATURES);
@@ -319,6 +329,16 @@ public class AboutActivity extends ManagedActivity {
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         if (pendingApk != null) state.putString("pendingUpdate", pendingApk.getName());
+    }
+
+    private void showDownloadProgress(Call call, long downloaded, long total) {
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed() || call.isCanceled() || updateCall != call) return;
+            android.widget.Button button = findViewById(R.id.about_update);
+            button.setText(total >= 0
+                    ? getString(R.string.ng_update_progress, downloaded / 1024, total / 1024)
+                    : getString(R.string.ng_update_progress_unknown, downloaded / 1024));
+        });
     }
 
     @Override protected void onDestroy() {

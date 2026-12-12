@@ -104,7 +104,8 @@
     <string name="ng_update_available">Update available</string>
     <string name="ng_update_install">Xabber-NG will download the APK and open the Android installer.</string>
     <string name="ng_update_download">Download APK</string>
-    <string name="ng_update_downloading">Downloading APK…</string>
+    <string name="ng_update_progress">Downloading APK (%1$,d / %2$,d KB)</string>
+    <string name="ng_update_progress_unknown">Downloading APK (%1$,d / — KB)</string>
     <string-array name="ng_transfer_labels">
         <item>Always use the XMPP provider</item>
         <item>Always send directly via XMPP</item>

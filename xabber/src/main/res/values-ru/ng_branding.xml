@@ -32,7 +32,8 @@
     <string name="ng_update_available">Доступно обновление</string>
     <string name="ng_update_install">Xabber-NG скачает APK и откроет системный установщик Android.</string>
     <string name="ng_update_download">Скачать APK</string>
-    <string name="ng_update_downloading">Скачивание APK…</string>
+    <string name="ng_update_progress">Скачивание APK (%1$,d / %2$,d КБ)</string>
+    <string name="ng_update_progress_unknown">Скачивание APK (%1$,d / — КБ)</string>
     <string-array name="ng_transfer_labels">
         <item>Всегда через XMPP-провайдера</item>
         <item>Всегда напрямую через XMPP</item>

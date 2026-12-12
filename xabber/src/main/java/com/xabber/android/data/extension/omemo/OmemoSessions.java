@@ -789,11 +789,7 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
                 return summarize(modern.devices(), modern.unavailable().size(), null);
             }
             if (mode != ChatRequirement.OMEMO) return Availability.FAILED;
-            var session = session(account);
-            LegacyDeviceCheck legacy;
-            synchronized (session.manager) {
-                legacy = checkLegacyDevices(session, user.getJid().asBareJid());
-            }
+            var legacy = checkLegacyPeerDevices(account, user);
             return summarize(legacy.devices(), legacy.unavailable().size(), legacy.error());
         } catch (InterruptedException stopped) {
             throw stopped;
@@ -801,6 +797,13 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
             logKeyCheckFailure(mode.name(), "device-list", failure);
             return legacyListStatus(failure) == LegacyListStatus.ACCESS_DENIED
                     ? Availability.DENIED : Availability.FAILED;
+        }
+    }
+
+    public LegacyDeviceCheck checkLegacyPeerDevices(AccountJid account, UserJid user) throws Exception {
+        var session = session(account);
+        synchronized (session.manager) {
+            return checkLegacyDevices(session, user.getJid().asBareJid());
         }
     }
 

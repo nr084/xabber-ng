@@ -54,7 +54,7 @@
     <string name="ng_keys_require">Require in this chat</string>
     <string name="ng_keys_empty">No devices published</string>
     <string name="ng_keys_failed">Could not retrieve keys</string>
-    <string name="ng_keys_select_hint">Tap an available version to choose it for this chat.</string>
+    <string name="ng_keys_select_hint">Tap a row to compare fingerprints or select a verified version for this chat.</string>
     <string name="ng_keys_device">Device %1$d</string>
     <string name="ng_keys_continue_anyway">Continue\nanyway</string>
     <string name="ng_contact_fingerprint_device">Contact device · %1$d</string>
