@@ -49,14 +49,16 @@ public class ChatFormattingPreferenceTest {
     }
     @Test
     public void spoilerMaskTracksLengthWithoutExposingOriginalText() {
-        var shortMask = SpoilerMask.render("Spoiler", "Secret", false);
-        var longMask = SpoilerMask.render("Spoiler", "Very long confidential text ".repeat(20), false);
-        var preview = SpoilerMask.render("Spoiler", "Very long confidential text ".repeat(20), true);
+        var shortMask = SpoilerMask.render("Spoiler", "Secret");
+        var longMask = SpoilerMask.render("Spoiler", "Very long confidential text ".repeat(20));
+        var preview = SpoilerMask.preview("Spoiler", "Very long confidential text ".repeat(20));
         assertEquals(6, shortMask.length());
         assertTrue(longMask.length() > preview.length());
-        for (CharSequence mask : new CharSequence[]{shortMask, longMask, preview}) {
+        for (CharSequence mask : new CharSequence[]{shortMask, longMask}) {
             assertTrue(mask.toString().matches("[• ]+"));
         }
+        assertEquals(30, preview.length());
+        assertTrue(preview.toString().matches("\\p{InBraille_Patterns}+"));
     }
 
 }
