@@ -46,6 +46,19 @@ public class ContactTitleActionBarInflater {
         ((TextView) contactView.findViewById(R.id.status_text)).setText(test);
     }
 
+    public void showOtrBadge(boolean active) {
+        var badge = (android.widget.ImageView) contactView.findViewById(R.id.ivStatusGroupchat);
+        badge.setImageResource(R.drawable.ng_otr_avatar_badge);
+        int size = Math.round(18 * activity.getResources().getDisplayMetrics().density);
+        var params = badge.getLayoutParams();
+        params.width = size;
+        params.height = size;
+        badge.setLayoutParams(params);
+        badge.setContentDescription(activity.getString(R.string.ng_composer_otr_encrypted));
+        badge.setVisibility(active ? View.VISIBLE : View.GONE);
+        if (active) hideStatusIcon();
+    }
+
     public void hideStatusIcon() {
         contactView.findViewById(R.id.ivStatus).setVisibility(View.GONE);
     }

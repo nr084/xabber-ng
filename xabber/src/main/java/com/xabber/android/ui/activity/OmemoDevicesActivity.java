@@ -555,14 +555,12 @@ public final class OmemoDevicesActivity extends ManagedActivity {
     }
 
     private void confirmTrust(OmemoSessions.Device device, boolean trust) {
-        var warning = new android.text.SpannableStringBuilder()
-                .append(getString(trust ? R.string.omemo_verify_warning : R.string.omemo_remove_warning))
-                .append("\n\n").append(device.address.toString()).append("\n\n")
-                .append(groupedFingerprint(device.fingerprint.toString()), new android.text.style.TypefaceSpan("monospace"),
-                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        var panel = new com.xabber.android.ui.helper.FingerprintPanel(this,
+                getString(trust ? R.string.omemo_verify_warning : R.string.omemo_remove_warning));
+        panel.addKey("🔑", device.address.toString(), groupedFingerprint(device.fingerprint.toString()));
         new AlertDialog.Builder(this)
                 .setTitle(trust ? R.string.omemo_verify : R.string.omemo_remove_trust)
-                .setMessage(warning)
+                .setView(panel.view())
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(trust ? R.string.omemo_verified : R.string.omemo_remove_trust, (dialog, button) -> {
                     status.setVisibility(View.VISIBLE);

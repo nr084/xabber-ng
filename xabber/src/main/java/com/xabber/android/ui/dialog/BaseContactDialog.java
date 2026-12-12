@@ -1,7 +1,7 @@
 package com.xabber.android.ui.dialog;
 
 
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.app.Dialog;
 import android.app.DialogFragment;
 import android.content.DialogInterface;
@@ -16,8 +16,6 @@ import com.xabber.android.data.entity.AccountJid;
 import com.xabber.android.data.entity.UserJid;
 import com.xabber.android.data.roster.AbstractContact;
 import com.xabber.android.data.roster.RosterManager;
-import com.xabber.android.ui.color.AccountPainter;
-import com.xabber.android.ui.color.ColorManager;
 
 public abstract class BaseContactDialog extends DialogFragment
         implements DialogInterface.OnClickListener {
@@ -27,7 +25,6 @@ public abstract class BaseContactDialog extends DialogFragment
 
     private AccountJid account;
     private UserJid contact;
-    private AccountPainter accountPainter;
     private AlertDialog dialog;
 
     protected abstract int getDialogTitleTextResource();
@@ -68,10 +65,8 @@ public abstract class BaseContactDialog extends DialogFragment
         account = args.getParcelable(ARGUMENT_ACCOUNT);
         contact = args.getParcelable(ARGUMENT_CONTACT);
 
-        accountPainter = ColorManager.getInstance().getAccountPainter();
-
         final AlertDialog.Builder builder = new AlertDialog.Builder(getActivity())
-                .setCustomTitle(setUpDialogTitle())
+                .setTitle(getDialogTitleTextResource())
                 .setView(setUpDialogView())
                 .setPositiveButton(getPositiveButtonTextResource(), this)
                 .setNegativeButton(getNegativeButtonTextResource(), this);
@@ -83,15 +78,6 @@ public abstract class BaseContactDialog extends DialogFragment
         dialog = builder.create();
 
         return dialog;
-    }
-
-    @NonNull
-    private View setUpDialogTitle() {
-        View dialogTitleView = getActivity().getLayoutInflater().inflate(R.layout.dialog_title, null);
-        final TextView dialogTitle = (TextView) dialogTitleView.findViewById(R.id.dialog_title_text_view);
-        dialogTitle.setTextColor(accountPainter.getAccountTextColor(account));
-        dialogTitle.setText(getDialogTitleTextResource());
-        return dialogTitleView;
     }
 
     @NonNull

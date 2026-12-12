@@ -1,6 +1,6 @@
 package com.xabber.android.ui.preferences;
 
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.content.DialogInterface;
 import android.media.MediaPlayer;
 import android.net.Uri;

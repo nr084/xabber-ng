@@ -28,7 +28,7 @@
 <section id="accounts" aria-labelledby="accounts-title">
 <h2 id="accounts-title">Accounts and status</h2>
 <ul>
-<li>Tap the avatar at the bottom to open an account’s contacts. Tap again to set your status. Xabber remembers the last text for each status.</li>
+<li>Tap the avatar at the bottom to open an account’s contacts. Tap again to set your status. Xabber remembers the last text for each status. Available appears first, followed by Free for chat.</li>
 <li>Hold the avatar to switch accounts. With multiple accounts, the chats icon opens the combined list.</li>
 <li>Use the account’s <b>⋯</b> menu to connect, disconnect, mark all messages read or open settings. Tap the avatar in the profile to change or remove it.</li></ul>
 <a class="back" href="#contents">Back to contents</a>
@@ -72,7 +72,11 @@
 <dt>Green · OMEMO 2-PQ</dt><dd>Post-quantum text protection with compatible clients. Verify its fingerprints separately.</dd>
 <dt>Blue · OMEMO 2</dt><dd>Text and encrypted attachments through your provider.</dd>
 <dt>Amber · OMEMO</dt><dd>Text with clients that support legacy OMEMO.</dd>
-<dt>Burgundy · OTR</dt><dd>A session between two connected devices. Start and stop events appear in the chat.</dd></dl><p>History uses the message’s protocol color. A gray lock on an older message means its exact protocol is unknown.</p><details><summary>How to verify fingerprints</summary><p>Open <b>OMEMO settings → OMEMO devices</b> and choose the correct tab. Compare fingerprints over a trusted channel and confirm matches. A phone may have a different ID on each tab.</p></details><details><summary>How to switch modes or require one across chats</summary><p>End OTR before enabling OMEMO. To require a mode for all direct chats, open <b>Account settings → Message encryption</b>. This setting takes priority over an individual chat’s setting.</p></details>
+<dt>Burgundy · OTR</dt><dd>A session between two connected devices. The encryption menu lets you compare fingerprints, ask a question or enter a shared secret agreed in advance.</dd></dl>
+<p>History uses the message’s protocol color. A gray lock on an older message means its exact protocol is unknown.</p>
+<details><summary>Can we send using different modes?</summary><p>Yes, if both clients support both formats. For example, your contact can send with OMEMO 2-PQ while you send with OMEMO 2. To receive PQ, Xabber needs the sender’s verified key. Your selected sending mode stays in effect.</p></details>
+<details><summary>When should I verify keys again?</summary><p>Open <b>OMEMO settings → OMEMO devices</b> and choose the matching tab. A phone may have a separate ID for each version. With OMEMO 2-PQ, verify again when a device is added or a key changes. Xabber remembers matching fingerprints.</p></details>
+<details><summary>How do I require a mode for all chats?</summary><p>Open <b>Account settings → Message encryption</b>. The account setting takes priority over an individual chat’s setting. End an OTR session before switching from OTR to OMEMO.</p></details>
 <a class="back" href="#contents">Back to contents</a>
 </section>
 <section id="rooms" aria-labelledby="rooms-title">

@@ -29,7 +29,7 @@ import com.xabber.android.data.entity.AccountJid;
 import java.util.List;
 
 public class StatusModeAdapter extends BaseAdapter {
-    private static final List<StatusMode> MODES = List.of(StatusMode.chat, StatusMode.available,
+    private static final List<StatusMode> MODES = List.of(StatusMode.available, StatusMode.chat,
             StatusMode.away, StatusMode.xa, StatusMode.dnd, StatusMode.unavailable);
 
     private final Activity activity;

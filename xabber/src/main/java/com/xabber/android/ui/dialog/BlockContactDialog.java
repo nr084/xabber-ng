@@ -1,6 +1,6 @@
 package com.xabber.android.ui.dialog;
 
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.app.Dialog;
 import android.app.DialogFragment;
 import android.content.DialogInterface;
@@ -13,7 +13,6 @@ import com.xabber.android.data.account.AccountManager;
 import com.xabber.android.data.entity.AccountJid;
 import com.xabber.android.data.entity.UserJid;
 import com.xabber.android.data.extension.blocking.BlockingManager;
-import com.xabber.android.data.extension.muc.MUCManager;
 import com.xabber.android.data.roster.RosterManager;
 
 public class BlockContactDialog extends DialogFragment implements DialogInterface.OnClickListener, BlockingManager.BlockContactListener {
@@ -41,6 +40,7 @@ public class BlockContactDialog extends DialogFragment implements DialogInterfac
         user = args.getParcelable(ARGUMENT_USER);
 
         return new AlertDialog.Builder(getActivity())
+                .setTitle(R.string.contact_block)
                 .setMessage(String.format(getActivity().getString(R.string.block_contact_confirm),
                         RosterManager.getInstance().getBestContact(account, user).getName(),
                         AccountManager.getInstance().getVerboseName(account)))

@@ -187,6 +187,15 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
     }
 
     public void enableMonoclesPq(AccountJid account, UserJid user, List<MonoclesFingerprint> displayed) throws Exception {
+        enableMonoclesPq(account, user, List.copyOf(displayed), true);
+    }
+
+    public boolean enableVerifiedMonoclesPq(AccountJid account, UserJid user) throws Exception {
+        return enableMonoclesPq(account, user, List.of(), false);
+    }
+
+    private boolean enableMonoclesPq(AccountJid account, UserJid user, List<MonoclesFingerprint> displayed,
+                                    boolean confirmingFingerprints) throws Exception {
         var policy = SettingsManager.requiredChatEncryption(account);
         if (policy != SettingsManager.RequiredChatEncryption.chat
                 && policy != SettingsManager.RequiredChatEncryption.monocles_pq) {
@@ -194,17 +203,22 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         }
         var devices = monoclesDevices(account, user);
         var current = devices.stream().map(OmemoSessions::monoclesFingerprint).toList();
-        if (current.isEmpty() || !new java.util.HashSet<>(current).equals(new java.util.HashSet<>(displayed))) {
+        if (confirmingFingerprints && (current.isEmpty()
+                || !new java.util.HashSet<>(current).equals(new java.util.HashSet<>(displayed)))) {
             throw new IOException("Monocles PQ devices changed during verification");
         }
+        if (devices.isEmpty()) return false;
         var currentSession = session(account);
         var connection = currentSession.connection;
         var own = connection.getUser().asEntityBareJid();
         var peer = user.getJid().asEntityBareJidIfPossible();
         var storage = store();
         var local = MonoclesPqLocalKeys.loadOrCreate(storage, own, new java.security.SecureRandom());
-        currentSession.publishPq(local, false);
         synchronized (currentSession.monoclesOutgoing) {
+            if (!confirmingFingerprints) {
+                if (!allMonoclesDevicesVerified(storage, own, peer, devices)) return false;
+            }
+            currentSession.publishPq(local, false);
             var active = loadMonoclesActive(currentSession, storage, own, peer, local.device());
             var retained = new HashMap<>(active);
             boolean changed = false;
@@ -219,13 +233,27 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
                 currentSession.monoclesActive.put(peer, retained);
                 currentSession.monoclesOutgoing.remove(peer);
             }
-            for (var device : devices) MonoclesPqDirectory.confirm(storage, own, peer, device, device);
+            if (confirmingFingerprints) {
+                for (var device : devices) MonoclesPqDirectory.confirm(storage, own, peer, device, device);
+            }
         }
         if (policy == SettingsManager.RequiredChatEncryption.chat) {
-            saveRequirement(account, user, ChatRequirement.MONOCLES_PQ);
+            if (chatRequirement(account, user) != ChatRequirement.MONOCLES_PQ) {
+                saveRequirement(account, user, ChatRequirement.MONOCLES_PQ);
+            }
         } else {
-            notifyPolicyChanged(account, user, true);
+            if (confirmingFingerprints) notifyPolicyChanged(account, user, true);
         }
+        return true;
+    }
+
+    private static boolean allMonoclesDevicesVerified(EncryptedOmemoStore storage,
+            org.jxmpp.jid.EntityBareJid own, org.jxmpp.jid.EntityBareJid peer,
+            List<MonoclesPqDirectory.Device> devices) throws IOException {
+        for (var device : devices) {
+            if (!storage.hasMonoclesDevicePin(own, peer, device.id(), device.identity())) return false;
+        }
+        return true;
     }
 
     public synchronized void clearChatRequirement(AccountJid account, UserJid user) {
@@ -267,9 +295,11 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
                 synchronized (this) {
                     if (chatRequirement(account, peer) != ChatRequirement.DEFAULT
                             && !pendingRequired.contains(key)) return;
-                    required.put(key, ChatRequirement.AUTOMATIC);
+                    var replyMode = result.protocol() == com.xabber.android.data.message.MessageEncryption.OMEMO_2_PQ
+                            ? ChatRequirement.MONOCLES_PQ : ChatRequirement.AUTOMATIC;
+                    required.put(key, replyMode);
                     pendingRequired.add(key);
-                    store().write(key, new byte[]{ChatRequirement.AUTOMATIC.storedValue});
+                    store().write(key, new byte[]{replyMode.storedValue});
                     pendingRequired.remove(key);
                 }
             }
@@ -707,11 +737,8 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
                 var own = session(account).connection.getUser().asEntityBareJid();
                 var peer = user.getJid().asEntityBareJidIfPossible();
                 if (devices.isEmpty()) return Availability.EMPTY;
-                for (var device : devices) {
-                    if (!store().hasMonoclesDevicePin(own, peer, device.id(), device.identity()))
-                        return Availability.REVIEW;
-                }
-                return Availability.VERIFIED;
+                return allMonoclesDevicesVerified(store(), own, peer, devices)
+                        ? Availability.VERIFIED : Availability.REVIEW;
             }
             if (mode == ChatRequirement.OMEMO_2) {
                 var modern = checkModernDevices(account, user);
@@ -1016,7 +1043,7 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         if (original.hasExtension("encrypted", NAMESPACE) || OmemoEnvelope.containsOmemo2(original)) return null;
         try {
             var user = UserJid.from(original.getFrom()).getBareUserJid();
-            if (outgoingProtocol(account, user) != SettingsManager.RequiredChatEncryption.monocles_pq) return null;
+            if (MUCManager.getInstance().hasRoom(account, user)) return null;
             var session = session(account);
             var own = session.connection.getUser().asEntityBareJid();
             var peer = original.getFrom().asEntityBareJidIfPossible();

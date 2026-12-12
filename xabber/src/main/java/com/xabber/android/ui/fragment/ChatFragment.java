@@ -1381,13 +1381,17 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                     if (status == OmemoSessions.Availability.VERIFIED) saveOmemoPolicy(mode);
                     else if (status == OmemoSessions.Availability.REVIEW
                             || status == OmemoSessions.Availability.PARTIAL) {
-                        new AlertDialog.Builder(requireContext())
+                        var confirmation = new AlertDialog.Builder(requireContext())
                                 .setTitle(mode == OmemoSessions.ChatRequirement.OMEMO_2
                                         ? R.string.ng_composer_modern : R.string.ng_composer_legacy)
                                 .setMessage(getString(keyStatus(status)) + "\n\n" + getString(R.string.ng_keys_hint))
-                                .setPositiveButton(R.string.ng_keys_require, (d, which) -> {
+                                .setPositiveButton(status == OmemoSessions.Availability.PARTIAL
+                                        ? R.string.ng_keys_continue_anyway : R.string.ng_keys_require, (d, which) -> {
                                     if (currentRequest(request, view, owner, peer)) saveOmemoPolicy(mode);
                                 }).setNegativeButton(android.R.string.cancel, null).show();
+                        if (status == OmemoSessions.Availability.PARTIAL) {
+                            confirmation.getButton(AlertDialog.BUTTON_POSITIVE).setSingleLine(false);
+                        }
                     } else app.onError(keyStatus(status));
                 });
             } catch (InterruptedException stopped) {
@@ -1406,6 +1410,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         app.runInBackgroundUserRequest(() -> {
             try {
                 var sessions = OmemoSessions.getInstance();
+                if (sessions.enableVerifiedMonoclesPq(selectedAccount, selectedUser)) return;
                 var devices = sessions.monoclesFingerprints(selectedAccount, selectedUser);
                 if (devices.isEmpty()) {
                     app.runOnUiThread(() -> {
@@ -1417,18 +1422,16 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 app.runOnUiThread(() -> {
                     if (request != supportRequest || !isAdded() || getView() == null
                             || !selectedAccount.equals(account) || !selectedUser.equals(user)) return;
-                    var prompt = new android.text.SpannableStringBuilder(getString(R.string.ng_monocles_verify));
-                    appendFingerprint(prompt, getString(R.string.ng_monocles_own, local.device()), local.fingerprint());
-                    prompt.append("\n\n");
-                    prompt.append(getString(R.string.ng_monocles_contact_devices),
-                            new android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
-                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    var panel = new com.xabber.android.ui.helper.FingerprintPanel(requireContext(),
+                            getString(R.string.ng_monocles_verify));
+                    panel.addKey("📱", getString(R.string.ng_monocles_own, local.device()),
+                            groupFingerprint(local.fingerprint()));
                     for (var device : devices) {
-                        appendFingerprint(prompt, getString(R.string.ng_keys_device, device.device()),
-                                device.fingerprint());
+                        panel.addKey("🔑", getString(R.string.ng_contact_fingerprint_device, device.device()),
+                                groupFingerprint(device.fingerprint()));
                     }
                     var verificationDialog = new AlertDialog.Builder(requireContext()).setTitle(R.string.ng_monocles_pq)
-                            .setMessage(prompt)
+                            .setView(panel.view())
                             .setNeutralButton(R.string.ng_monocles_copy_own, null)
                             .setPositiveButton(R.string.ng_monocles_enable, (dialog, button) ->
                                     app.runInBackgroundUserRequest(() -> {
@@ -1455,11 +1458,8 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         });
     }
 
-    private static void appendFingerprint(android.text.SpannableStringBuilder text, String title, String fingerprint) {
-        int flags = android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE;
-        text.append("\n\n").append(title, new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), flags);
-        text.append("\n").append(fingerprint.replaceAll("(.{8})(?!$)", "$1 "),
-                new android.text.style.TypefaceSpan("monospace"), flags);
+    private static String groupFingerprint(String fingerprint) {
+        return fingerprint.replaceAll("(.{8})(?!$)", "$1 ");
     }
 
     private void showMonoclesPublication(AccountJid selectedAccount, UserJid selectedUser) {

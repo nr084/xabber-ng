@@ -297,6 +297,7 @@
         </activity>
         <activity
             android:exported="false" android:name=".ui.activity.QuestionActivity"
+            android:windowSoftInputMode="adjustResize"
             android:label="@string/otr_verify_fingerprint"
             android:parentActivityName=".ui.activity.ChatActivity">
 

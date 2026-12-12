@@ -4,7 +4,8 @@
     android:layout_height="wrap_content"
     android:minHeight="?android:attr/actionBarSize"
     android:orientation="horizontal"
-    android:paddingTop="16dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="12dp"
     android:paddingLeft="24dp"
     android:paddingRight="24dp"
     >

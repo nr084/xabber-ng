@@ -60,7 +60,7 @@
     <string name="error_blocking_contact">Error al bloquear contacto</string>
     <string name="contacts_unblocked_successfully">Contactos desbloqueados correctamente</string>
     <string name="error_unblocking_contacts">Error al desbloquear contactos</string>
-    <string name="block_contact_confirm">¿Estás seguro de que quieres eliminar el contacto %1$s de la cuenta %2$s?</string>
+    <string name="block_contact_confirm">¿Bloquear a %1$s en la cuenta %2$s?</string>
     <string name="unblock_all_contacts_confirm">¿Quieres desbloquear todos los contactos de la cuenta %1$s?</string>
     <string name="unblock_all">Desbloquear todos</string>
     <string name="unblock_selected">Desbloquear seleccionados</string>

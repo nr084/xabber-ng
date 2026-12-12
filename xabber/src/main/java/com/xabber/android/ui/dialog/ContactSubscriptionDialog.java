@@ -1,6 +1,6 @@
 package com.xabber.android.ui.dialog;
 
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.app.DialogFragment;
 
 import org.greenrobot.eventbus.EventBus;

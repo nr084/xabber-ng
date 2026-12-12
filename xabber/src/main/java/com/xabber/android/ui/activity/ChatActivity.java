@@ -15,7 +15,7 @@
 package com.xabber.android.ui.activity;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -965,15 +965,20 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
         android.widget.EditText address = new android.widget.EditText(this);
         address.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
         address.setHint(R.string.ng_conference_url);
-        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+        var field = new android.widget.FrameLayout(this);
+        int inset = Math.round(24 * getResources().getDisplayMetrics().density);
+        field.setPadding(inset, 0, inset, 0);
+        field.addView(address, new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.ng_share_conference)
-                .setView(address)
+                .setView(field)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.ng_send_conference, null)
                 .create();
         dialog.show();
         AccountJid sender = account;
-        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
             try {
                 java.net.URI uri = java.net.URI.create(address.getText().toString().trim());
                 org.jivesoftware.smack.packet.Message invitation =

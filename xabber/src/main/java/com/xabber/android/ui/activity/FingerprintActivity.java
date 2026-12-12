@@ -14,7 +14,7 @@
  */
 package com.xabber.android.ui.activity;
 
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -239,6 +239,10 @@ public class FingerprintActivity extends ManagedActivity implements
                 localFingerprint == null ? getString(R.string.unknown) : showFingerprint(localFingerprint));
 
         contactTitleActionBarInflater.update(abstractContact);
+        var level = OTRManager.getInstance().getSecurityLevel(account, user);
+        contactTitleActionBarInflater.showOtrBadge(
+                level == com.xabber.android.data.extension.otr.SecurityLevel.encrypted
+                        || level == com.xabber.android.data.extension.otr.SecurityLevel.verified);
 
         isUpdating = false;
     }

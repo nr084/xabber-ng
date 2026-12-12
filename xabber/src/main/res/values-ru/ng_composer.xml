@@ -45,4 +45,15 @@
     <string name="ng_keys_failed">Не удалось получить ключи</string>
     <string name="ng_keys_select_hint">Нажмите доступную версию, чтобы выбрать её для этого чата.</string>
     <string name="ng_keys_device">Устройство %1$d</string>
+    <string name="ng_keys_continue_anyway">Всё равно\nпродолжить</string>
+    <string name="ng_contact_fingerprint_device">Устройство собеседника · %1$d</string>
+    <string name="ng_otr_contact_key">🔑 Отпечаток собеседника · OTR</string>
+    <string name="ng_otr_own_key">📱 Ваш отпечаток · OTR</string>
+    <string name="ng_otr_question_heading">❓ Проверка OTR вопросом</string>
+    <string name="ng_otr_secret_heading">🔑 Проверка OTR общим секретом</string>
+    <string name="ng_otr_reply_instruction">Введите точный ответ на вопрос собеседника.</string>
+    <string name="ng_otr_question_instruction">Придумайте вопрос, ответ на который знаете только вы и собеседник. Оба ответа должны совпасть.</string>
+    <string name="ng_otr_secret_instruction">Введите секрет, который вы заранее согласовали с собеседником по доверенному каналу. Оба значения должны совпасть.</string>
+    <string name="ng_otr_respond">Ответить</string>
+    <string name="ng_otr_start_check">Начать проверку</string>
 </resources>

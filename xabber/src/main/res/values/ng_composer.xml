@@ -58,4 +58,15 @@
     <string name="ng_keys_failed">Could not retrieve keys</string>
     <string name="ng_keys_select_hint">Tap an available version to choose it for this chat.</string>
     <string name="ng_keys_device">Device %1$d</string>
+    <string name="ng_keys_continue_anyway">Continue\nanyway</string>
+    <string name="ng_contact_fingerprint_device">Contact device · %1$d</string>
+    <string name="ng_otr_contact_key">🔑 Contact fingerprint · OTR</string>
+    <string name="ng_otr_own_key">📱 Your fingerprint · OTR</string>
+    <string name="ng_otr_question_heading">❓ OTR verification by question</string>
+    <string name="ng_otr_secret_heading">🔑 OTR verification by shared secret</string>
+    <string name="ng_otr_reply_instruction">Enter the exact answer to your contact’s question.</string>
+    <string name="ng_otr_question_instruction">Choose a question whose answer only you and your contact know. Both answers must match.</string>
+    <string name="ng_otr_secret_instruction">Enter a secret you agreed on over a trusted channel. Both entries must match.</string>
+    <string name="ng_otr_respond">Respond</string>
+    <string name="ng_otr_start_check">Start verification</string>
 </resources>

@@ -1,7 +1,7 @@
 package com.xabber.android.ui.dialog;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.app.Dialog;
 import android.app.DialogFragment;
 import android.content.DialogInterface;
@@ -73,6 +73,10 @@ public class AccountErrorDialogFragment extends DialogFragment implements Dialog
         final ImageView expandIcon = (ImageView) view.findViewById(R.id.account_error_expand_icon);
 
         View mainTextPanel = view.findViewById(R.id.account_error_main_text_panel);
+        if (android.text.TextUtils.isEmpty(detailTextView.getText())) {
+            expandIcon.setVisibility(View.GONE);
+            return view;
+        }
 
         mainTextPanel.setOnClickListener(new View.OnClickListener() {
             @Override

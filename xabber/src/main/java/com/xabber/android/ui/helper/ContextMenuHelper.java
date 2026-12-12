@@ -15,7 +15,7 @@
 package com.xabber.android.ui.helper;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import androidx.appcompat.app.AppCompatActivity;
@@ -407,8 +407,9 @@ public class ContextMenuHelper {
                         reconnection.requestReconnect(account);
                     } else {
                         if (!accountItem.getRawStatusMode().isOnline()) {
-                            accounts.setStatus(account, com.xabber.android.data.account.StatusMode.available,
-                                    accountItem.getStatusText());
+                            var available = com.xabber.android.data.account.StatusMode.available;
+                            String text = accounts.getRememberedStatusText(account, available);
+                            accounts.setStatus(account, available, text == null ? "" : text);
                         }
                         if (accountItem.isEnabled()) {
                             reconnection.connectNewAccount(accountItem);

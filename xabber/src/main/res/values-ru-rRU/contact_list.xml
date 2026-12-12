@@ -66,7 +66,7 @@
     <string name="error_blocking_contact">Не удалось заблокировать контакт</string>
     <string name="contacts_unblocked_successfully">Контакты успешно разблокированы</string>
     <string name="error_unblocking_contacts">Не удалось разблокировать контакты</string>
-    <string name="block_contact_confirm">Вы действительно хотите удалить контакт %1$s из учетной записи %2$s?</string>
+    <string name="block_contact_confirm">Заблокировать %1$s в учётной записи %2$s?</string>
     <string name="unblock_all_contacts_confirm">Вы действительно хотите разблокировать все контакты из аккаунта %1$s?</string>
     <string name="unblock_all">Разблокировать всех</string>
     <string name="unblock_selected">Разблокировать выбранные</string>

@@ -128,19 +128,23 @@ public class QuestionActivity extends ManagedActivity implements
         }
         showQuestion = intent.getBooleanExtra(EXTRA_FIELD_SHOW_QUESTION, true);
         answerRequest = intent.getBooleanExtra(EXTRA_FIELD_ANSWER_REQUEST, false);
-        if (showQuestion) {
-            setContentView(R.layout.activity_question);
-            questionView = (EditText) findViewById(R.id.question);
-            questionView.setEnabled(!answerRequest);
-            if (answerRequest) {
-                questionView.setText(intent.getStringExtra(Intent.EXTRA_TEXT));
-            } else {
-                findViewById(R.id.cancel).setVisibility(View.GONE);
-            }
-        } else {
-            setContentView(R.layout.secret_viewer);
-
+        setContentView(R.layout.activity_question);
+        TextView heading = findViewById(R.id.otr_verification_heading);
+        heading.setText(showQuestion ? R.string.ng_otr_question_heading : R.string.ng_otr_secret_heading);
+        androidx.core.view.ViewCompat.setAccessibilityHeading(heading, true);
+        ((TextView) findViewById(R.id.otr_verification_instruction)).setText(showQuestion
+                ? (answerRequest ? R.string.ng_otr_reply_instruction : R.string.ng_otr_question_instruction)
+                : R.string.ng_otr_secret_instruction);
+        questionView = findViewById(R.id.question);
+        questionView.setVisibility(showQuestion ? View.VISIBLE : View.GONE);
+        findViewById(R.id.otr_question_label).setVisibility(showQuestion ? View.VISIBLE : View.GONE);
+        if (showQuestion && answerRequest) {
+            questionView.setText(intent.getStringExtra(Intent.EXTRA_TEXT));
+            questionView.setKeyListener(null);
+            questionView.setTextIsSelectable(true);
         }
+        ((TextView) findViewById(R.id.otr_answer_label)).setText(showQuestion ? R.string.otr_answer : R.string.otr_secret);
+        ((TextView) findViewById(R.id.send)).setText(answerRequest ? R.string.ng_otr_respond : R.string.ng_otr_start_check);
         findViewById(R.id.cancel).setOnClickListener(this);
         findViewById(R.id.send).setOnClickListener(this);
 
@@ -199,6 +203,10 @@ public class QuestionActivity extends ManagedActivity implements
             finish();
         }
         else if ((view.getId()) == R.id.cancel) {
+            if (!answerRequest) {
+                finish();
+                return;
+            }
             try {
                 OTRManager.getInstance().abortSmp(account, user);
             } catch (NetworkException e) {
@@ -211,6 +219,10 @@ public class QuestionActivity extends ManagedActivity implements
     private void update() {
         AbstractContact abstractContact = RosterManager.getInstance().getBestContact(account, user);
         contactTitleActionBarInflater.update(abstractContact);
+        var level = OTRManager.getInstance().getSecurityLevel(account, user);
+        contactTitleActionBarInflater.showOtrBadge(
+                level == com.xabber.android.data.extension.otr.SecurityLevel.encrypted
+                        || level == com.xabber.android.data.extension.otr.SecurityLevel.verified);
     }
 
 }

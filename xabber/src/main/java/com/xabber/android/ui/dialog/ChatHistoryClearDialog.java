@@ -1,7 +1,7 @@
 package com.xabber.android.ui.dialog;
 
 
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.app.Dialog;
 import androidx.fragment.app.DialogFragment;
 import android.content.DialogInterface;
