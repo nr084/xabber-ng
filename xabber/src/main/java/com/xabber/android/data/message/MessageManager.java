@@ -938,6 +938,7 @@ public class MessageManager implements OnLoadListener, OnCloseListener, OnPacket
             newMessageItem.setSent(true);
             newMessageItem.setForwarded(true);
             newMessageItem.setEncrypted(OmemoSessions.isDecrypted(message));
+            newMessageItem.recordEncryptionProtocol(OmemoSessions.decryptedProtocol(message));
             newMessageItem.setPacketId(message.getStanzaId());
             if (markupText != null) newMessageItem.setMarkupText(markupText);
 

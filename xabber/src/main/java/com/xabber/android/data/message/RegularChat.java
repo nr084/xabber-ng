@@ -276,20 +276,15 @@ public class RegularChat extends AbstractChat {
                 return true;
             }
 
-            // create message with file-attachments
-            if (attachments.size() > 0)
-                createAndSaveFileMessage(true, uid, resource, text, markupText, null,
-                        null, getDelayStamp(message), true, true, encrypted,
-                        isOfflineMessage(account.getFullJid().getDomain(), packet),
-                        getStanzaId(message), attachments, originalStanza, null,
-                        originalFrom, false, false, gropchatUserId);
-
-                // create message without attachments
-            else createAndSaveNewMessage(true, uid, resource, text, markupText, null,
-                    null, getDelayStamp(message), true, true, encrypted,
-                    isOfflineMessage(account.getFullJid().getDomain(), packet),
-                    getStanzaId(message), originalStanza, null,
-                    originalFrom, forwardIds,false, false, gropchatUserId);
+            boolean hasAttachments = !attachments.isEmpty();
+            var item = createMessageItem(uid, resource, text, markupText, null, null,
+                    getDelayStamp(message), true, true, encrypted,
+                    isOfflineMessage(account.getFullJid().getDomain(), packet), getStanzaId(message),
+                    hasAttachments ? attachments : null, originalStanza, null, originalFrom,
+                    hasAttachments ? null : forwardIds, false, false, gropchatUserId);
+            if (encrypted) item.recordEncryptionProtocol(omemoDecrypted
+                    ? OmemoSessions.decryptedProtocol(message) : MessageEncryption.OTR);
+            saveMessageItem(true, item);
 
             EventBus.getDefault().post(new NewIncomingMessageEvent(account, user));
         }

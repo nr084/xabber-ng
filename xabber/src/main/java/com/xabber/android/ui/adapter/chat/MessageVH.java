@@ -106,6 +106,10 @@ public class MessageVH extends BasicMessageVH implements View.OnClickListener, V
 
         if (messageItem.isEncrypted()) {
             ivEncrypted.setVisibility(View.VISIBLE);
+            boolean dark = SettingsManager.interfaceTheme() == SettingsManager.InterfaceTheme.dark;
+            int color = com.xabber.android.ui.helper.EncryptionColors.forProtocol(
+                    messageItem.readEncryptionProtocol(), dark);
+            ivEncrypted.setColorFilter(androidx.core.content.ContextCompat.getColor(itemView.getContext(), color));
         } else {
             ivEncrypted.setVisibility(View.GONE);
         }

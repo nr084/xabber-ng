@@ -1327,7 +1327,22 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                         || results[i] == OmemoSessions.Availability.PARTIAL;
             }
         };
-        var dialog = new AlertDialog.Builder(requireContext()).setTitle(R.string.ng_compare_keys)
+        var heading = new android.widget.LinearLayout(requireContext());
+        heading.setOrientation(android.widget.LinearLayout.VERTICAL);
+        float density = getResources().getDisplayMetrics().density;
+        int inset = Math.round(24 * density);
+        heading.setPadding(inset, Math.round(20 * density), inset, Math.round(8 * density));
+        var title = new android.widget.TextView(requireContext());
+        title.setText(R.string.ng_compare_keys);
+        title.setTextAppearance(android.R.style.TextAppearance_Material_Title);
+        androidx.core.view.ViewCompat.setAccessibilityHeading(title, true);
+        heading.addView(title);
+        var hint = new android.widget.TextView(requireContext());
+        hint.setText(R.string.ng_keys_select_hint);
+        hint.setTextSize(13);
+        hint.setPadding(0, Math.round(6 * density), 0, 0);
+        heading.addView(hint);
+        var dialog = new AlertDialog.Builder(requireContext()).setCustomTitle(heading)
                 .setAdapter(adapter, (d, i) -> {
                     if (!currentRequest(request, view, owner, peer) || !adapter.isEnabled(i)) return;
                     if (i == 0) checkMonoclesDevices();
@@ -1402,13 +1417,15 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 app.runOnUiThread(() -> {
                     if (request != supportRequest || !isAdded() || getView() == null
                             || !selectedAccount.equals(account) || !selectedUser.equals(user)) return;
-                    StringBuilder prompt = new StringBuilder(getString(R.string.ng_monocles_verify))
-                            .append("\n\n").append(getString(R.string.ng_monocles_own, local.device())).append('\n')
-                            .append(local.fingerprint().replaceAll("(.{8})(?!$)", "$1 "))
-                            .append("\n\n").append(getString(R.string.ng_monocles_contact_devices));
+                    var prompt = new android.text.SpannableStringBuilder(getString(R.string.ng_monocles_verify));
+                    appendFingerprint(prompt, getString(R.string.ng_monocles_own, local.device()), local.fingerprint());
+                    prompt.append("\n\n");
+                    prompt.append(getString(R.string.ng_monocles_contact_devices),
+                            new android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     for (var device : devices) {
-                        prompt.append("\n\n").append(device.device()).append('\n')
-                                .append(device.fingerprint().replaceAll("(.{8})(?!$)", "$1 "));
+                        appendFingerprint(prompt, getString(R.string.ng_keys_device, device.device()),
+                                device.fingerprint());
                     }
                     var verificationDialog = new AlertDialog.Builder(requireContext()).setTitle(R.string.ng_monocles_pq)
                             .setMessage(prompt)
@@ -1436,6 +1453,13 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 app.onError(R.string.ng_monocles_unavailable);
             }
         });
+    }
+
+    private static void appendFingerprint(android.text.SpannableStringBuilder text, String title, String fingerprint) {
+        int flags = android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE;
+        text.append("\n\n").append(title, new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), flags);
+        text.append("\n").append(fingerprint.replaceAll("(.{8})(?!$)", "$1 "),
+                new android.text.style.TypefaceSpan("monospace"), flags);
     }
 
     private void showMonoclesPublication(AccountJid selectedAccount, UserJid selectedUser) {
@@ -1900,15 +1924,12 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         }
 
         boolean dark = SettingsManager.interfaceTheme() == SettingsManager.InterfaceTheme.dark;
-        int color = dark ? R.color.ng_security_gray_dark : R.color.ng_security_gray;
-        if (pq) {
-            color = dark ? R.color.ng_security_pq_dark : R.color.ng_security_pq;
-        } else if (modern != null) {
-            if (modern) color = dark ? R.color.ng_security_omemo2_dark : R.color.ng_security_omemo2;
-            else color = dark ? R.color.ng_security_yellow_dark : R.color.ng_security_yellow;
-        } else if (!required && protectedMode) {
-            color = dark ? R.color.ng_security_burgundy_dark : R.color.ng_security_burgundy;
-        }
+        var colorProtocol = pq ? com.xabber.android.data.message.MessageEncryption.OMEMO_2_PQ
+                : modern != null ? (modern ? com.xabber.android.data.message.MessageEncryption.OMEMO_2
+                : com.xabber.android.data.message.MessageEncryption.OMEMO)
+                : !required && (protectedMode || otr == SecurityLevel.finished)
+                ? com.xabber.android.data.message.MessageEncryption.OTR : null;
+        int color = com.xabber.android.ui.helper.EncryptionColors.forProtocol(colorProtocol, dark);
         int tint = ContextCompat.getColor(requireContext(), color);
         composerSecurityIcon.setImageResource(protectedMode ? R.drawable.ng_lock_closed : R.drawable.ng_lock_open);
         composerSecurityIcon.setColorFilter(tint);

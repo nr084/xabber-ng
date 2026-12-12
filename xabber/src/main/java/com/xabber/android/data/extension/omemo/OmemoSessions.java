@@ -65,7 +65,8 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
     private final Map<String, Session> accounts = new HashMap<>();
     private final Map<String, ChatRequirement> required = new HashMap<>();
     private final java.util.Set<String> pendingRequired = new java.util.HashSet<>();
-    private static final Map<Message, Boolean> decrypted = Collections.synchronizedMap(new WeakHashMap<>());
+    private record Decrypted(boolean trusted, com.xabber.android.data.message.MessageEncryption protocol) {}
+    private static final Map<Message, Decrypted> decrypted = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Message, StandardExtensionElement> protectedFileSharing =
             Collections.synchronizedMap(new WeakHashMap<>());
     private EncryptedOmemoStore store;
@@ -254,7 +255,8 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         org.greenrobot.eventbus.EventBus.getDefault().post(new OmemoPolicyChangedEvent(account, user));
     }
     private void protectTrustedLiveReply(Session session,Message original,Message plain,CarbonExtension.Direction direction) {
-        if (!Boolean.TRUE.equals(decrypted.get(plain))) return;
+        Decrypted result = decrypted.get(plain);
+        if (result == null || !result.trusted()) return;
         try {
             UserJid peer=UserJid.from(direction==CarbonExtension.Direction.sent?original.getTo():original.getFrom()).getBareUserJid();
             if (SettingsManager.requiredChatEncryption(session.item.getAccount()) != SettingsManager.RequiredChatEncryption.chat
@@ -523,6 +525,18 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
     }
     public static boolean containsEncrypted(Stanza stanza) { return OmemoEnvelope.containsEncrypted(stanza); }
     public static boolean isDecrypted(Message message) { return decrypted.containsKey(message); }
+
+    public static com.xabber.android.data.message.MessageEncryption decryptedProtocol(Message message) {
+        Decrypted result = decrypted.get(message);
+        return result == null ? null : result.protocol();
+    }
+
+    public static com.xabber.android.data.message.MessageEncryption envelopeProtocol(Stanza message) {
+        if (OmemoEnvelope.containsMonocles(message)) return com.xabber.android.data.message.MessageEncryption.OMEMO_2_PQ;
+        if (OmemoEnvelope.containsOmemo2(message)) return com.xabber.android.data.message.MessageEncryption.OMEMO_2;
+        if (message.hasExtension("encrypted", NAMESPACE)) return com.xabber.android.data.message.MessageEncryption.OMEMO;
+        return null;
+    }
     /** Authenticated file keys stay out of stanzas that can be serialized into local history. */
     public static StandardExtensionElement getProtectedFileSharing(Message message) {
         return protectedFileSharing.get(message);
@@ -561,7 +575,7 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
             if (content.getBody().isEmpty() && file == null) return null;
             Message result = OmemoEnvelope.incoming(original, content.getBody());
             if (file != null) protectedFileSharing.put(result, file);
-            decrypted.put(result,true);
+            decrypted.put(result, new Decrypted(true, envelopeProtocol(original)));
             return result;
         } catch (Exception unavailable) {
             return null;
@@ -1045,7 +1059,7 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
                 session.monoclesActive.put(peer, updated);
                 if (text == null) return null;
                 var result = OmemoEnvelope.incoming(original, text);
-                decrypted.put(result, true);
+                decrypted.put(result, new Decrypted(true, envelopeProtocol(original)));
                 return result;
             }
         } catch (InterruptedException interrupted) {
@@ -1176,7 +1190,7 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
                     ? com.xabber.android.R.string.omemo_own_unverified_prefix : com.xabber.android.R.string.omemo_unverified_prefix;
             Message result=OmemoEnvelope.incoming(original,
                     (trustState==TrustState.trusted ? "" : (Application.getInstance().getString(warning)+"\n"))+content.getBody());
-            decrypted.put(result,trustState==TrustState.trusted);
+            decrypted.put(result, new Decrypted(trustState == TrustState.trusted, envelopeProtocol(original)));
             return result;
         }
     }

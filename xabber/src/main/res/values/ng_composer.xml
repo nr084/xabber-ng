@@ -23,8 +23,8 @@
     <color name="ng_security_green_dark">#80DBA5</color>
     <color name="ng_security_yellow">#805B00</color>
     <color name="ng_security_yellow_dark">#F5D264</color>
-    <color name="ng_security_burgundy">#A52838</color>
-    <color name="ng_security_burgundy_dark">#FF9CA8</color>
+    <color name="ng_security_burgundy">#761C37</color>
+    <color name="ng_security_burgundy_dark">#DB7F9D</color>
     <color name="ng_security_gray">#555D65</color>
     <color name="ng_security_gray_dark">#BCC1C8</color>
     <string name="ng_composer_modern">OMEMO 2</string>
@@ -56,4 +56,6 @@
     <string name="ng_keys_require">Require in this chat</string>
     <string name="ng_keys_empty">No devices published</string>
     <string name="ng_keys_failed">Could not retrieve keys</string>
+    <string name="ng_keys_select_hint">Tap an available version to choose it for this chat.</string>
+    <string name="ng_keys_device">Device %1$d</string>
 </resources>

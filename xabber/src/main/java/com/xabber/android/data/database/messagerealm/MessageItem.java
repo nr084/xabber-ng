@@ -158,6 +158,7 @@ public class MessageItem extends RealmObject {
     private boolean incoming;
 
     private boolean encrypted;
+    private String encryptionProtocol;
 
     /**
      * Message was received from server side offline storage.
@@ -557,6 +558,15 @@ public class MessageItem extends RealmObject {
 
     public void setEncrypted(boolean encrypted) {
         this.encrypted = encrypted;
+        if (!encrypted) encryptionProtocol = null;
+    }
+
+    public com.xabber.android.data.message.MessageEncryption readEncryptionProtocol() {
+        return com.xabber.android.data.message.MessageEncryption.fromStoredValue(encryptionProtocol);
+    }
+
+    public void recordEncryptionProtocol(com.xabber.android.data.message.MessageEncryption protocol) {
+        encryptionProtocol = protocol == null ? null : protocol.name();
     }
 
     public String getErrorDescription() {

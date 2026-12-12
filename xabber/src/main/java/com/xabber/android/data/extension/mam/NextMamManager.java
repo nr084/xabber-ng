@@ -701,6 +701,8 @@ public class NextMamManager implements OnRosterReceivedListener, OnPacketListene
         messageItem.setRead(timestamp <= accountItem.getStartHistoryTimestamp());
         messageItem.setSent(true);
         messageItem.setEncrypted(encrypted);
+        if (encrypted) messageItem.recordEncryptionProtocol(otrMessage == null
+                ? OmemoSessions.decryptedProtocol(message) : com.xabber.android.data.message.MessageEncryption.OTR);
 
         // attachments
         FileManager.processFileMessage(messageItem);

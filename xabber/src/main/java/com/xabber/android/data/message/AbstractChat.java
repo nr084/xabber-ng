@@ -855,6 +855,7 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
                     current.setAccountEncryptionPolicy(snapshot.getAccountEncryptionPolicy());
                 current.setSent(snapshot.isSent());
                 current.setEncrypted(snapshot.isEncrypted());
+                current.recordEncryptionProtocol(snapshot.readEncryptionProtocol());
                 current.setError(snapshot.isError());
                 current.setErrorDescription(snapshot.getErrorDescription());
                 current.setDelayTimestamp(snapshot.getDelayTimestamp());
@@ -945,6 +946,7 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
             text = prepareText(text);
         }
         messageItem.setEncrypted(!requireOmemo && OTRManager.getInstance().isEncrypted(text));
+        if (messageItem.isEncrypted()) messageItem.recordEncryptionProtocol(MessageEncryption.OTR);
         if ((ephemeral || messageItem.isSticker()) && messageItem.isEncrypted())
             return rejectAccountEncryptionChange(messageItem);
         if (requireOtr && !messageItem.isEncrypted()) return rejectAccountEncryptionChange(messageItem);
@@ -1040,6 +1042,7 @@ public abstract class AbstractChat extends BaseEntity implements RealmChangeList
                 try {
                     message = OmemoSessions.getInstance().encrypt(account, user, message, effectivePolicy);
                     messageItem.setEncrypted(true);
+                    messageItem.recordEncryptionProtocol(OmemoSessions.envelopeProtocol(message));
                     messageItem.setError(false);
                     messageItem.setErrorDescription(null);
                 } catch (java.io.IOException e) {

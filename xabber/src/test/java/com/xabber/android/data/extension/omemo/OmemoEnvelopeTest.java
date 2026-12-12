@@ -10,6 +10,18 @@ import org.jxmpp.jid.impl.JidCreate;
 import static org.junit.Assert.*;
 
 public class OmemoEnvelopeTest {
+    @Test public void recordsThePayloadProtocolAndIgnoresPlaintext() {
+        assertNull(OmemoSessions.envelopeProtocol(original()));
+        for (var entry : java.util.Map.of(
+                OmemoEnvelope.NAMESPACE, com.xabber.android.data.message.MessageEncryption.OMEMO,
+                OmemoEnvelope.OMEMO2_NAMESPACE, com.xabber.android.data.message.MessageEncryption.OMEMO_2,
+                MonoclesPqDeviceList.NAMESPACE, com.xabber.android.data.message.MessageEncryption.OMEMO_2_PQ).entrySet()) {
+            Message message = original();
+            message.addExtension(StandardExtensionElement.builder("encrypted", entry.getKey()).build());
+            assertEquals(entry.getValue(), OmemoSessions.envelopeProtocol(message));
+            assertNull(OmemoSessions.decryptedProtocol(message));
+        }
+    }
     @Test
     public void detectsBothEncryptedWireFormatsBeforePlaintextHandling() throws Exception {
         Message plain = original();

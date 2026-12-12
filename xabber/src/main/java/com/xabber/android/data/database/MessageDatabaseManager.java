@@ -40,7 +40,7 @@ import io.realm.annotations.RealmModule;
 
 public class MessageDatabaseManager {
     private static final String REALM_MESSAGE_DATABASE_NAME = "xabber.realm";
-    static final int REALM_MESSAGE_DATABASE_VERSION = 34;
+    static final int REALM_MESSAGE_DATABASE_VERSION = 35;
     private volatile RealmConfiguration realmConfiguration;
 
     private static MessageDatabaseManager instance;
@@ -463,6 +463,10 @@ public class MessageDatabaseManager {
                         }
                         if (oldVersion == 33) {
                             schema.get(MessageItem.class.getSimpleName()).addField("sticker", boolean.class);
+                            oldVersion++;
+                        }
+                        if (oldVersion == 34) {
+                            schema.get(MessageItem.class.getSimpleName()).addField("encryptionProtocol", String.class);
                         }
 
                     }

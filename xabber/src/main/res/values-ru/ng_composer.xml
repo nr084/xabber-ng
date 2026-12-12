@@ -43,4 +43,6 @@
     <string name="ng_keys_require">Требовать в чате</string>
     <string name="ng_keys_empty">Нет опубликованных устройств</string>
     <string name="ng_keys_failed">Не удалось получить ключи</string>
+    <string name="ng_keys_select_hint">Нажмите доступную версию, чтобы выбрать её для этого чата.</string>
+    <string name="ng_keys_device">Устройство %1$d</string>
 </resources>
