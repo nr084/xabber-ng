@@ -557,32 +557,38 @@ public class AccountInfoEditorFragment extends Fragment implements OnVCardSaveLi
                 .into(new CustomTarget<Bitmap>() {
                     @Override
                     public void onResourceReady(@NonNull final Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
-                        Application.getInstance().runInBackgroundUserRequest(new Runnable() {
-                            @Override
-                            public void run() {
-                                ByteArrayOutputStream stream = new ByteArrayOutputStream();
-                                resource.compress(Bitmap.CompressFormat.PNG, 100, stream);
-                                byte[] data = stream.toByteArray();
-                                resource.recycle();
-
-                                final Uri rotatedImage = FileManager.saveImage(data, ROTATE_FILE_NAME);
-                                if (rotatedImage == null) return;
-
-                                Application.getInstance().runOnUiThread(new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        startImageCropActivity(rotatedImage);
-                                        disableProgressMode();
-                                    }
-                                });
-
+                        // Glide owns resource and may reuse it as soon as the target is cleared.
+                        Bitmap snapshot = resource.copy(Bitmap.Config.ARGB_8888, false);
+                        if (snapshot == null) {
+                            onLoadFailed(null);
+                            return;
+                        }
+                        Application.getInstance().runInBackgroundUserRequest(() -> {
+                            ByteArrayOutputStream stream = new ByteArrayOutputStream();
+                            boolean compressed;
+                            try {
+                                compressed = snapshot.compress(Bitmap.CompressFormat.PNG, 100, stream);
+                            } finally {
+                                snapshot.recycle();
                             }
+                            Uri rotatedImage = compressed
+                                    ? FileManager.saveImage(stream.toByteArray(), ROTATE_FILE_NAME) : null;
+                            Application.getInstance().runOnUiThread(() -> {
+                                if (!isAdded()) return;
+                                if (rotatedImage == null) {
+                                    onLoadFailed(null);
+                                    return;
+                                }
+                                disableProgressMode();
+                                startImageCropActivity(rotatedImage);
+                            });
                         });
                     }
 
                     @Override
                     public void onLoadFailed(@Nullable Drawable errorDrawable) {
                         super.onLoadFailed(errorDrawable);
+                        if (!isAdded()) return;
                         disableProgressMode();
                         Toast.makeText(getActivity(), R.string.error_during_image_processing, Toast.LENGTH_SHORT).show();
                     }
