@@ -72,6 +72,8 @@
 
                 <Button
                     android:id="@+id/scan"
+                    style="@style/NgPrimaryButton"
+                    android:layout_marginTop="8dp"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/otr_scan_fingerprint"/>
@@ -104,12 +106,15 @@
 
                 <Button
                     android:id="@+id/show"
+                    style="@style/NgSecondaryButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/otr_show_fingerprint"/>
 
                 <Button
                     android:id="@+id/copy"
+                    style="@style/NgSecondaryButton"
+                    android:layout_marginTop="8dp"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/otr_copy_fingerprint"/>

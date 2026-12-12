@@ -103,7 +103,7 @@
 
         <Button
             android:id="@+id/cancel"
-            style="?attr/borderlessButtonStyle"
+            style="@style/NgSecondaryButton"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -111,6 +111,8 @@
 
         <Button
             android:id="@+id/send"
+            style="@style/NgPrimaryButton"
+            android:layout_marginStart="8dp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"

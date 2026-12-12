@@ -388,11 +388,36 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
                 if (!resumed) session.authenticationGeneration++;
                 long generation = session.authenticationGeneration;
                 Application.getInstance().runInBackground(() -> prepareAuthenticatedSession(session, generation, 0));
+                Application.getInstance().runInBackground(() -> preparePqPublication(session, generation, 0));
             }
         });
         connections.put(connection,session);
         accounts.put(accountKey(item.getAccount()),session);
     }
+    private void preparePqPublication(Session session, long generation, int attempt) {
+        var app = Application.getInstance();
+        if (terminal || session.stopped || session.authenticationGeneration != generation
+                || app.isClosing() || !session.connection.isAuthenticated()) return;
+        var user = session.connection.getUser();
+        if (user == null) return;
+        try {
+            var local = MonoclesPqLocalKeys.loadOrCreate(store(), user.asEntityBareJid(),
+                    new java.security.SecureRandom());
+            if (!session.stopped && session.authenticationGeneration == generation
+                    && session.connection.isAuthenticated()) {
+                session.publishPq(local, false);
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } catch (Exception failure) {
+            android.util.Log.w("OMEMO", "OMEMO 2-PQ publication: " + failure.getClass().getSimpleName());
+            if (attempt < 3) {
+                app.runOnUiThreadDelay(() -> app.runInBackground(
+                        () -> preparePqPublication(session, generation, attempt + 1)), 4_000L << attempt);
+            }
+        }
+    }
+
     private void prepareAuthenticatedSession(Session session, long generation, int attempt) {
         if (terminal || session.stopped || session.authenticationGeneration != generation
                 || !session.connection.isAuthenticated()) return;

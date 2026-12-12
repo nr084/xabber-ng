@@ -4,7 +4,7 @@
     android:orientation="horizontal"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:gravity="right"
+    android:gravity="end"
     android:padding="8dp"
     >
 
@@ -13,8 +13,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/skip_anyway"
-        style="@style/Widget.AppCompat.Button.Borderless.Colored"
-        android:textColor="@color/grey_400"
+        style="@style/NgSecondaryButton"
         />
 
     <Button
@@ -22,8 +21,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/cancel"
-        style="@style/Widget.AppCompat.Button.Borderless.Colored"
-        android:textColor="@color/account_register_blue"
+        style="@style/NgPrimaryButton"
+        android:layout_marginStart="8dp"
         />
 
 </LinearLayout>
