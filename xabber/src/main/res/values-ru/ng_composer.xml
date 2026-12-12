@@ -33,4 +33,13 @@
     <string name="ng_editing_message">Редактирование сообщения</string>
     <string name="ng_edit_save">Сохранить правку</string>
     <string name="ng_emoji_keyboard">Клавиатура</string>
+    <string name="ng_compare_keys">Сравнить версии OMEMO</string>
+    <string name="ng_keys_verified">Ключи собеседника проверены</string>
+    <string name="ng_keys_review">Нужно сверить отпечатки</string>
+    <string name="ng_keys_partial">Часть ключей недоступна</string>
+    <string name="ng_keys_denied">Сервер ограничил доступ</string>
+    <string name="ng_keys_hint">Требование не подтверждает ключи. Откройте «Настройки OMEMO → Устройства OMEMO» и сверьте отпечатки. До проверки отправка может быть недоступна.</string>
+    <string name="ng_keys_require">Требовать в чате</string>
+    <string name="ng_keys_empty">Нет опубликованных устройств</string>
+    <string name="ng_keys_failed">Не удалось получить ключи</string>
 </resources>

@@ -5,10 +5,6 @@
     <string name="ng_about_build_date">Дата сборки: %1$s</string>
     <string name="ng_welcome_title">Ваши разговоры.\nВаш выбор.</string>
     <string name="ng_welcome_description">Подключите Jabber / XMPP-аккаунт и общайтесь в открытой сети.</string>
-    <string name="ng_welcome_feature_accounts">Ваш сервер, ваш аккаунт</string>
-    <string name="ng_welcome_feature_accounts_detail">Используйте свой XMPP-адрес. Добавляйте другие аккаунты, когда они понадобятся.</string>
-    <string name="ng_welcome_feature_chat">Всё общение в одном месте</string>
-    <string name="ng_welcome_feature_chat_detail">Личные сообщения, групповые чаты и обмен файлами.</string>
     <string name="ng_add_account">Добавить XMPP-аккаунт</string>
     <string name="ng_learn_xmpp">Что такое XMPP?</string>
     <string name="ng_settings">Настройки</string>
@@ -220,9 +216,6 @@
     <string name="account_editor">Настройки учётной записи</string>
     <string name="ng_chat_autoload_photos">Автозагрузка фото</string>
     <string name="ng_check_encryption_support">Проверить поддержку</string>
-    <string name="ng_help_chat">Чат. Нажмите на фото, чтобы открыть его. Нажмите на скрепку, чтобы прикрепить файл, или удерживайте её для записи голоса. Удерживайте смайлик для стикеров. Смахните сообщение влево для ответа или удерживайте его для действий. Удерживайте «Отправить» для спойлера или таймера.</string>
-    <string name="ng_help_security">Шифрование. Нажмите на замок над полем ввода, чтобы выбрать режим и посмотреть устройства. Сверяйте отпечатки с собеседником. Для звонка нажмите на трубку.</string>
-    <string name="ng_help_preferences">Настройки. В главном меню можно выбрать тему, язык и звук уведомлений. В настройках чатов можно управлять форматированием и загрузкой фото. Для смены аккаунта удерживайте его аватар.</string>
     <string name="ng_tap_to_load_photo">Фото · Нажмите, чтобы загрузить</string>
     <string name="ng_help_title">Помощь</string>
     <string name="ng_encryption_submenu">Шифрование</string>

@@ -647,6 +647,37 @@ public class MessageManager implements OnLoadListener, OnCloseListener, OnPacket
      * @param account
      * @param user
      */
+    public void deleteContactData(AccountJid account, UserJid user) {
+        String chatKey = account + "\n" + user.getBareUserJid();
+        var app = Application.getInstance();
+        deletedContactHistory().edit().putLong(chatKey, System.currentTimeMillis()).apply();
+        com.xabber.android.service.UploadService.cancelForChat(account, user);
+        AbstractChat chat = getChat(account, user);
+        if (chat != null) removeChat(chat);
+        com.xabber.android.data.notification.NotificationManager.getInstance()
+                .removeMessageNotification(account, user);
+        var prefs = com.xabber.android.data.notification.custom_notification.CustomNotifyPrefsManager.getInstance();
+        var custom = prefs.findPrefs(com.xabber.android.data.notification.custom_notification.Key.createKey(account, user));
+        if (custom != null) {
+            prefs.deleteNotifyPrefs(app.getSystemService(android.app.NotificationManager.class), custom.getId());
+        }
+        app.getSharedPreferences("chat_send_modes", android.content.Context.MODE_PRIVATE)
+                .edit().remove(chatKey).apply();
+        app.getSharedPreferences("chat_reading_positions", android.content.Context.MODE_PRIVATE)
+                .edit().remove(chatKey).remove(chatKey + ":offset").apply();
+        ChatManager.getInstance().deleteChatData(account, user);
+        clearHistory(account, user);
+    }
+
+    private static android.content.SharedPreferences deletedContactHistory() {
+        return Application.getInstance().getSharedPreferences(
+                "deleted_contact_history", android.content.Context.MODE_PRIVATE);
+    }
+
+    public boolean isDeletedContactHistory(AccountJid account, UserJid user, long timestamp) {
+        String chatKey = account + "\n" + user.getBareUserJid();
+        return timestamp <= deletedContactHistory().getLong(chatKey, Long.MIN_VALUE);
+    }
     public void clearHistory(final AccountJid account, final UserJid user) {
         final long startTime = System.currentTimeMillis();
 

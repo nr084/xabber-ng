@@ -385,6 +385,27 @@ public class RosterManager implements OnDisconnectListener, OnAccountEnabledList
         }
     }
 
+    void ensureContact(AccountJid account, UserJid user) throws NetworkException {
+        Roster roster = getRoster(account);
+        if (roster == null || !roster.isLoaded()) {
+            throw new NetworkException(R.string.NOT_CONNECTED);
+        }
+        if (roster.getEntry(user.getBareJid()) != null) {
+            return;
+        }
+        try {
+            createContact(account, user, null, Collections.emptyList());
+        } catch (SmackException.NotLoggedInException | SmackException.NotConnectedException failure) {
+            throw new NetworkException(R.string.NOT_CONNECTED, failure);
+        } catch (XMPPException.XMPPErrorException failure) {
+            throw new NetworkException(R.string.XMPP_EXCEPTION, failure);
+        } catch (SmackException.NoResponseException failure) {
+            throw new NetworkException(R.string.CONNECTION_FAILED, failure);
+        } catch (InterruptedException failure) {
+            Thread.currentThread().interrupt();
+            throw new NetworkException(R.string.CONNECTION_FAILED, failure);
+        }
+    }
     /**
      * Requests contact removing.
      *
@@ -404,7 +425,15 @@ public class RosterManager implements OnDisconnectListener, OnAccountEnabledList
                     var presence = PresenceManager.getInstance();
                     presence.cancelPendingForContactRemoval(account, user, entry != null);
                     if (entry != null) roster.removeEntry(entry);
-                    Application.getInstance().runOnUiThread(() -> {
+                    try {
+                        com.xabber.android.data.extension.omemo.OmemoSessions.getInstance()
+                                .clearChatRequirement(account, user);
+                    } catch (com.xabber.android.data.security.StorageSecurityException failure) {
+                        LogManager.exception(this, failure);
+                        Application.getInstance().onError(R.string.CONNECTION_FAILED);
+                    }                    Application.getInstance().runOnUiThread(() -> {
+                        contactAliases().edit().remove(aliasKey(account, user)).apply();
+                        MessageManager.getInstance().deleteContactData(account, user.getBareUserJid());
                         presence.clearSubscriptionsForRemovedContact(account, user);
                         if (entry == null) onContactsDeleted(account, java.util.Collections.singletonList(bare));
                     });

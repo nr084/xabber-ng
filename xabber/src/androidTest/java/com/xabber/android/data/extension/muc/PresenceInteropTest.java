@@ -33,6 +33,9 @@ public class PresenceInteropTest {
         await("test account login", () -> account.getState() == ConnectionState.connected);
         var presence = com.xabber.android.data.roster.PresenceManager.getInstance();
         var messages = com.xabber.android.data.message.MessageManager.getInstance();
+        var connection = account.getConnection();
+        var roster = Roster.getInstanceFor(connection);
+        await("initial roster", roster::isLoaded);
         for (boolean accept : new boolean[]{true, false}) {
             var bare = JidCreate.entityBareFrom("qa-request-" + SystemClock.elapsedRealtime() + "@xmpp.test");
             var user = com.xabber.android.data.entity.UserJid.from(bare);
@@ -41,6 +44,12 @@ public class PresenceInteropTest {
             var chat = instrumentation.startActivitySync(
                     com.xabber.android.ui.activity.ChatActivity.createSpecificChatIntent(context, id, user)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            var requested = new java.util.concurrent.CountDownLatch(1);
+            org.jivesoftware.smack.StanzaListener observeRequest = stanza -> requested.countDown();
+            connection.addStanzaSendingListener(observeRequest, stanza ->
+                    stanza instanceof org.jivesoftware.smack.packet.Presence packet
+                            && packet.getType() == org.jivesoftware.smack.packet.Presence.Type.subscribe
+                            && bare.equals(packet.getTo()));
             try {
                 await("inline request actions shown", () -> {
                     var visible = new java.util.concurrent.atomic.AtomicBoolean();
@@ -73,10 +82,21 @@ public class PresenceInteropTest {
                     });
                     return dismissed.get();
                 });
+                if (accept) {
+                    assertTrue("Reciprocal subscription sent",
+                            requested.await(8, java.util.concurrent.TimeUnit.SECONDS));
+                    await("contact is in server roster", () -> roster.getEntry(bare) != null);
+                } else {
+                    assertTrue("Declining must not request presence", requested.getCount() == 1);
+                    assertTrue("Declining must not add the contact", roster.getEntry(bare) == null);
+                }
                 org.junit.Assert.assertFalse(presence.answerSubscription(id, user, !accept));
                 assertTrue(messages.hasActiveChat(id, user));
             } finally {
+                connection.removeStanzaSendingListener(observeRequest);
                 instrumentation.runOnMainSync(chat::finish);
+                var remaining = roster.getEntry(bare);
+                if (remaining != null) roster.removeEntry(remaining);
             }
         }
     }
@@ -102,6 +122,14 @@ public class PresenceInteropTest {
         var presence = com.xabber.android.data.roster.PresenceManager.getInstance();
         roster.createItem(bare, "QA temporary contact", new String[0]);
         await("server added contact", () -> roster.getEntry(bare) != null);
+        var messages = com.xabber.android.data.message.MessageManager.getInstance();
+        var omemo = com.xabber.android.data.extension.omemo.OmemoSessions.getInstance();
+        var requirement = com.xabber.android.data.extension.omemo.OmemoSessions.ChatRequirement.OMEMO;
+        omemo.setRequired(id, user, requirement);
+        long oldMessageTime = System.currentTimeMillis() - 1_000;
+        instrumentation.runOnMainSync(() -> messages.getOrCreateChat(id, user)
+                .newAction(null, "Temporary history", com.xabber.android.data.message.ChatAction.contact_added, false));
+        await("temporary history saved", () -> countChatMessages(id, user) > 0);
         var declined = new java.util.concurrent.CountDownLatch(1);
         org.jivesoftware.smack.StanzaListener observeDecline = stanza -> declined.countDown();
         connection.addStanzaSendingListener(observeDecline, stanza ->
@@ -116,10 +144,23 @@ public class PresenceInteropTest {
             assertTrue("Decline sent", declined.await(8, java.util.concurrent.TimeUnit.SECONDS));
             await("server removed contact", () -> roster.getEntry(bare) == null);
             await("local pending request cleared", () -> !presence.hasSubscriptionRequest(id, user));
+            await("contact messages removed", () -> countChatMessages(id, user) == 0);
+            assertTrue("Chat OMEMO policy reset", omemo.chatRequirement(id, user)
+                    == com.xabber.android.data.extension.omemo.OmemoSessions.ChatRequirement.DEFAULT);
+            assertTrue("Earlier MAM history suppressed", messages.isDeletedContactHistory(id, user, oldMessageTime));
+            assertTrue("New MAM messages allowed",
+                    !messages.isDeletedContactHistory(id, user, System.currentTimeMillis() + 1_000));
         } finally {
             connection.removeStanzaSendingListener(observeDecline);
             var remaining = roster.getEntry(bare);
             if (remaining != null) roster.removeEntry(remaining);
+        }
+    }
+
+    private static long countChatMessages(com.xabber.android.data.entity.AccountJid account,
+                                          com.xabber.android.data.entity.UserJid user) {
+        try (var realm = com.xabber.android.data.database.MessageDatabaseManager.getInstance().getNewBackgroundRealm()) {
+            return com.xabber.android.data.database.MessageDatabaseManager.getChatMessagesQuery(realm, account, user).count();
         }
     }
 

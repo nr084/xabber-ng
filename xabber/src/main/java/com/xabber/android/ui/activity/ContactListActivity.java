@@ -677,7 +677,9 @@ public class ContactListActivity extends ManagedActivity implements OnAccountCha
             startActivity(AboutActivity.createIntent(this)
                     .setAction(com.xabber.android.service.ReleaseCheckJob.REVIEW));
         }
-        else if (viewId == R.id.drawer_action_disable_all) {
+        else if (viewId == R.id.drawer_action_help) {
+            startActivity(HelpActivity.createIntent(this));
+        }        else if (viewId == R.id.drawer_action_disable_all) {
             AccountManager.getInstance().disableAllAccounts();
         }
         else if ((viewId) == R.id.drawer_action_exit) {

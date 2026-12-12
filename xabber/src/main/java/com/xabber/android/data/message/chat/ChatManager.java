@@ -489,6 +489,22 @@ public class ChatManager implements OnLoadListener, OnAccountRemovedListener {
         });
     }
 
+    public void deleteChatData(AccountJid account, UserJid user) {
+        Application.getInstance().runInBackground(() -> {
+            try (Realm realm = RealmManager.getInstance().getNewRealm()) {
+                realm.executeTransaction(transaction -> {
+                    var records = transaction.where(ChatDataRealm.class)
+                            .equalTo("accountJid", account.toString())
+                            .equalTo("userJid", user.toString()).findAll();
+                    for (int i = records.size() - 1; i >= 0; i--) {
+                        var state = records.get(i).getNotificationState();
+                        if (state != null) state.deleteFromRealm();
+                    }
+                    records.deleteAllFromRealm();
+                });
+            }
+        });
+    }
     public void saveOrUpdateChatDataToRealm(final AbstractChat chat) {
         final long startTime = System.currentTimeMillis();
         Application.getInstance().runInBackground(new Runnable() {

@@ -15,7 +15,6 @@ import com.xabber.android.data.NetworkException;
 import com.xabber.android.data.entity.AccountJid;
 import com.xabber.android.data.entity.UserJid;
 import com.xabber.android.data.roster.PresenceManager;
-import com.xabber.android.ui.activity.ContactAddActivity;
 
 public class ContactSubscriptionDialog extends BaseContactDialog {
 
@@ -111,18 +110,10 @@ public class ContactSubscriptionDialog extends BaseContactDialog {
         negative.setEnabled(false);
         AccountJid account = getAccount();
         UserJid contact = getContact();
-        var activity = getActivity();
         Application app = Application.getInstance();
         app.runInBackgroundUserRequest(() -> {
             try {
-                boolean answered = PresenceManager.getInstance().answerSubscription(account, contact, accept);
-                if (answered && accept) {
-                    app.runOnUiThread(() -> {
-                        if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
-                            activity.startActivity(ContactAddActivity.createIntent(activity, account, contact));
-                        }
-                    });
-                }
+                PresenceManager.getInstance().answerSubscription(account, contact, accept);
             } catch (NetworkException failure) {
                 app.onError(failure);
                 app.runOnUiThread(() -> {

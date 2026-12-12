@@ -369,7 +369,10 @@ public class AccountVO extends AbstractHeaderItem<AccountVO.ViewHolder> {
             dots = dots % 3 + 1;
             tvStatus.setText(tvStatus.getResources().getString(R.string.ng_account_reconnecting)
                     + "...".substring(0, dots));
-            if (itemView.isAttachedToWindow()) tvStatus.postDelayed(reconnectingFrame, 450);
+            if (itemView.isAttachedToWindow()) {
+                long delay = dots == 3 ? 1_100L : 700L;
+                tvStatus.postDelayed(reconnectingFrame, delay);
+            }
         }
 
         @Override

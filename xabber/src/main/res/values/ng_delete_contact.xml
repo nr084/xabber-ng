@@ -1,0 +1,3 @@
+<resources>
+    <string name="ng_contact_delete_data_confirm">Delete %1$s from %2$s and erase the local chat history and settings?</string>
+</resources>

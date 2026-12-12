@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' file:"><title>Xabber NG User Guide</title><link rel="stylesheet" href="manual.css"></head>
+<body>
+<header><h1>Xabber NG User Guide</h1><p>Accounts, messaging and rooms, encryption, calls, and troubleshooting.</p></header>
+<div class="shortcuts"><a href="#messages">Gestures</a><a href="#encryption">OMEMO</a><a href="#trouble">Troubleshoot</a></div>
+<nav id="contents" aria-labelledby="toc"><h2 id="toc">Contents</h2><ol>
+<li><a href="#start">First run and sign-in</a></li>
+<li><a href="#accounts">Accounts, profiles and status</a></li>
+<li><a href="#contacts">Contacts, groups and subscriptions</a></li>
+<li><a href="#messages">Messages and gestures</a></li>
+<li><a href="#compose">Formatting, spoilers and timers</a></li>
+<li><a href="#media">Photos, files, voice notes and stickers</a></li>
+<li><a href="#encryption">Encryption and device verification</a></li>
+<li><a href="#rooms">Rooms and bookmarks</a></li>
+<li><a href="#calls">Audio and video calls</a></li>
+<li><a href="#notifications">Notifications and background operation</a></li>
+<li><a href="#history">History and multiple devices</a></li>
+<li><a href="#settings">Appearance and updates</a></li>
+<li><a href="#trouble">Troubleshooting</a></li>
+</ol></nav>
+<main>
+<section id="start" aria-labelledby="start-title">
+<h2 id="start-title">First run and sign-in</h2>
+<ol><li>Tap <b>Add account</b>. Enter your full XMPP address, such as <code>anna@example.org</code>, and its password.</li><li>Connect and wait for sign-in. Most servers need only the address and password. If your administrator gave you a host and port, enter them in the account’s connection settings.</li><li>Choose STARTTLS or Direct TLS as instructed by your provider. If you see a certificate warning, verify the fingerprint with your administrator before saving an exception.</li></ol><p>To use another address, open the main menu and choose <b>Add account</b>. Each account has its own connection and encryption settings.</p>
+<a class="back" href="#contents">Back to contents</a>
+</section>
+<section id="accounts" aria-labelledby="accounts-title">
+<h2 id="accounts-title">Accounts, profiles and status</h2>
+<ul><li><b>Tap the avatar</b> in the bottom bar to open that account’s contacts. Tap again when its list is open to change its status.</li><li><b>Hold the avatar</b> to switch between accounts. The chats icon shows the combined list. With one account, use its avatar.</li><li>The account’s <b>⋯</b> menu lets you connect or disconnect, set status, mark all messages for that account as read, and open its settings.</li><li>Xabber remembers the last status message for each status mode. Choose <b>Disabled</b> to disconnect that account.</li><li>In the main menu, tap the account row to open its profile settings. Tap the avatar itself to select or remove a photo. Use the account list in the main menu to reorder accounts.</li></ul>
+<a class="back" href="#contents">Back to contents</a>
+</section>
+<section id="contacts" aria-labelledby="contacts-title">
+<h2 id="contacts-title">Contacts, groups and subscriptions</h2>
+<ol><li>Tap the add-contact icon at the bottom, check the selected account and enter the contact’s address. You can give the contact a name and a group.</li><li>A subscription request asks for permission to see presence. Answer an incoming request in the chat, contact menu or pop-up. Accepting adds the contact and requests their presence if needed. Their status appears after they grant permission.</li><li>Hold a contact to rename them, manage groups and notifications, or block them. Open their card from the chat header to see their XMPP address, profile details and connected devices.</li></ol><p>Deleting a contact clears chat history and contact-specific settings on this device. The provider may retain the server archive. Blocking requires server support.</p>
+<a class="back" href="#contents">Back to contents</a>
+</section>
+<section id="messages" aria-labelledby="messages-title">
+<h2 id="messages-title">Messages and gestures</h2>
+<ul><li><b>Tap Send</b> to send the text in the composer. Check marks show the available delivery and read receipts. They depend on the other client.</li><li><b>Swipe a message left</b> to reply. In a sent reply, tap the quote to jump to the original if it is in your history. Swipe right to close the chat.</li><li><b>Hold a message</b> for actions such as reply, react, copy, forward or delete. Holding a photo opens its message actions as well.</li><li>Choose <b>Edit</b> on an eligible message of your own. Its text returns to the composer. The other client needs correction support to show the change.</li><li>Deleting from history acts on this device. Retracting a message for the recipient and moderator removal in a room are separate actions in compatible chats.</li></ul><p>Use the contact-list search to find a chat. Use the chat menu to find messages in available history. Your provider’s archive and your device history can differ.</p>
+<a class="back" href="#contents">Back to contents</a>
+</section>
+<section id="compose" aria-labelledby="compose-title">
+<h2 id="compose-title">Formatting, spoilers and timers</h2>
+<ol><li>Type a message, hold a word and select the range. Open formatting in the selection menu. Choose bold, italic, strikethrough or monospace. You can disable formatting in <b>Settings → Chats</b>.</li><li>Hold <b>Send</b> and choose <b>Spoiler</b>. Tap Send to send. A compatible client reveals the hidden text on tap.</li><li>In the same menu, choose 30 seconds, 5 minutes, 1 hour or 1 day. The Send icon shows the chosen duration. <b>Normal message</b> disables the timer. Holding Send only selects a mode.</li></ol><aside>Timers and spoilers are for text in direct chats without end-to-end encryption. Expiry in Xabber cannot prevent the recipient or another client from retaining a copy.</aside>
+<a class="back" href="#contents">Back to contents</a>
+</section>
+<section id="media" aria-labelledby="media-title">
+<h2 id="media-title">Photos, files, voice notes and stickers</h2>
+<ul><li><b>Paperclip.</b> Tap to choose a file, photo, camera or recording. You can also choose Xabber NG from Android Share. Check the recipient before sending.</li><li><b>Voice recording.</b> Hold the paperclip and speak. A red dot and a timer show recording is in progress. Release to send or swipe left to cancel. Releasing before three seconds cancels the recording.</li><li><b>Photos.</b> Tap the placeholder to download, then tap the image to enlarge it. Auto-loading of ordinary photos is controlled in <b>Settings → Chats</b>. Protected photos load on tap.</li><li><b>Transfer method.</b> In Chat settings, choose the provider, direct XMPP transfer, or ask each time. The provider sets its file-size limit. Direct transfer requires a compatible peer and does not provide end-to-end attachment encryption in Xabber.</li><li><b>Emoji and stickers.</b> Tap the emoji button for emoji or hold it for stickers. Tap a sticker to send it. Recent ranks stickers by use. Hold an item there to remove it from the list.</li></ul>
+<a class="back" href="#contents">Back to contents</a>
+</section>
+<section id="encryption" aria-labelledby="encryption-title">
+<h2 id="encryption-title">Encryption and device verification</h2>
+<p>Tap the lock above the message field in a direct chat. Choose <b>Encryption → Compare OMEMO versions</b>. The check lists keys published by your contact’s devices. Checking alone leaves your current mode unchanged.</p>
+<h3>Which version should I choose?</h3>
+<dl><dt>Messages and files · OMEMO 2</dt><dd>Start here if both apps support it. For encrypted photos and files, choose upload through your provider.</dd>
+<dt>Post-quantum text · OMEMO 2-PQ</dt><dd>Both devices need this mode. Verify its fingerprints separately. Regular OMEMO 2 cannot substitute for PQ.</dd>
+<dt>Older clients · OMEMO</dt><dd>If your contact only publishes keys on this tab, choose OMEMO for text. Keep other devices in the list.</dd>
+<dt>Separate session · OTR</dt><dd>Both clients need OTR support. End the session before switching to OMEMO.</dd></dl>
+<h3>How do I verify devices?</h3>
+<ol><li>Ask which devices your contact uses. Old phones can still appear. A single phone may have different IDs on the three tabs.</li><li>Open <b>OMEMO settings → OMEMO devices</b>. Choose the same version as your contact. Compare fingerprints in person or over a trusted call. Confirm only exact matches.</li><li>Send a short message and ask for a reply from the intended device. Checking keys alone cannot confirm delivery.</li></ol>
+<details><summary>Missing keys or an empty list</summary><p>Ask your contact to open their app and enable the version you chose. Refresh devices. If access was denied, check mutual subscriptions. Retry later if the lookup failed. Avoid deleting keys to bypass errors.</p></details>
+<details><summary>Mode unavailable or fingerprint changed</summary><p>Check <b>Account settings → Message encryption</b>. The required version applies to all direct chats on that account. Always verify a changed fingerprint again.</p></details>
+<a class="back" href="#contents">Back to contents</a>
+</section>
+<section id="rooms" aria-labelledby="rooms-title">
+<h2 id="rooms-title">Rooms and bookmarks</h2>
+<ol><li>Tap the room icon in the bottom bar. Choose an account and enter the room address and your nickname. Enter a password if the room requires one.</li><li>If you know the conference server, use room search where available. Public directories depend on the server.</li><li>Open the room menu for participants, notification settings and leaving. Your role determines which participant and moderation actions you can use.</li></ol><p>Bookmark a room to find it from another device. Bookmark synchronization, auto-join and archives depend on server support. Direct-chat encryption does not apply to rooms.</p>
+<a class="back" href="#contents">Back to contents</a>
+</section>
+<section id="calls" aria-labelledby="calls-title">
+<h2 id="calls-title">Audio and video calls</h2>
+<ol><li>Tap the phone in a direct chat. Both clients must support compatible XMPP calls. Allow microphone access for audio and camera access for video.</li><li>During a call, you can mute the microphone, change the speaker or available headset, and enable or switch the camera. Audio output options depend on the phone and Android.</li><li>For video, choose an outgoing quality. Up to 720p uses more bandwidth. The indicator at the top estimates connection quality and the timer shows call duration.</li></ol><p>A required message-encryption policy can block calls. Quality also depends on the network, the other device and available ICE/TURN services.</p>
+<a class="back" href="#contents">Back to contents</a>
+</section>
+<section id="notifications" aria-labelledby="notifications-title">
+<h2 id="notifications-title">Notifications and background operation</h2>
+<ul><li>In <b>Settings → Notifications</b>, choose separate sending and receiving sounds. You can choose different incoming ringtones for audio and video calls.</li><li>Use a contact’s menu for its own notification settings. The room menu can mute or unmute a room. Android notification settings also affect sound and visibility.</li><li>If notifications are delayed, check Android notification permission and background restrictions. UnifiedPush needs a compatible server and distributor.</li><li><b>Disconnect all</b> in the main menu disconnects all accounts. <b>Exit</b> stops the application. Use the relevant account’s menu to reconnect it.</li></ul>
+<a class="back" href="#contents">Back to contents</a>
+</section>
+<section id="history" aria-labelledby="history-title">
+<h2 id="history-title">History and multiple devices</h2>
+<p>If your provider stores an XMPP archive, Xabber can restore some messages after you sign in again. The server determines retention and size. Live message copies and read-state synchronization also depend on support from the server and your other devices.</p><ul><li><b>Close chat</b> leaves the screen. History stays available.</li><li><b>Clear history</b> deletes local messages in that chat. Check that you are using the intended account before confirming.</li><li>Use Android Files to manage photos and documents you saved to a shared folder.</li><li>Verify the fingerprint after installing on a new device. A server archive does not guarantee that the new device can decrypt older messages.</li></ul>
+<a class="back" href="#contents">Back to contents</a>
+</section>
+<section id="settings" aria-labelledby="settings-title">
+<h2 id="settings-title">Appearance and updates</h2>
+<ul><li>Open <b>Settings</b> from the main menu to select a light, dark or system theme and an app language. English and Russian are available.</li><li><b>Chats</b> settings control the conversation appearance, avatars, formatting, photo auto-loading and transfer method.</li><li>Account settings contain your avatar, connection settings and encryption policy. Options common to all accounts are in general Settings.</li><li>In the APK edition, <b>Check for updates</b> is available in the main menu and About. If an update is available, confirm the download and installation through Android.</li></ul>
+<a class="back" href="#contents">Back to contents</a>
+</section>
+<section id="trouble" aria-labelledby="trouble-title">
+<h2 id="trouble-title">Troubleshooting</h2>
+<dl><dt>The account keeps reconnecting</dt><dd>Check your network and sign-in address. For a manually configured connection, verify the host, port and TLS mode with your provider. Compare the account state in the main menu and its contact list.</dd><dt>A contact always appears offline</dt><dd>Check that they granted permission to see their presence. Make sure you opened the chat from the account that requested the subscription.</dd><dt>An encrypted message does not send</dt><dd>Open the encryption row. Check for a shared mode, refresh device lists and verify current fingerprints. Each OMEMO version has its own device list.</dd><dt>A file does not send</dt><dd>Check the transfer method, file size and access. If Android Share fails, try choosing the file with the paperclip. Protected attachments require OMEMO 2.</dd><dt>A call does not start</dt><dd>Check Android microphone and camera permissions, peer call support and the encryption policy. If the call rings but cannot connect, try another network.</dd></dl>
+<a class="back" href="#contents">Back to contents</a>
+</section>
+</main>
+</body></html>

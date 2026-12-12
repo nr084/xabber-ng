@@ -3,6 +3,7 @@ package omemo2
 
 import (
 	"bytes"
+	"context"
 	"encoding/base64"
 	"encoding/xml"
 	"testing"
@@ -40,5 +41,56 @@ func TestLocalBundle(t *testing.T) {
 	reopened, err := LocalBundle(backend, jid)
 	if err != nil || *item != *reopened {
 		t.Fatal("bundle changed after reopening")
+	}
+}
+
+func TestLocalBundlePersistsRefilledPreKeys(t *testing.T) {
+	backend := new(testSnapshot)
+	jid := "juliet@example.test"
+	original, err := LocalBundle(backend, jid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := openStore(backend, jid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	keys, err := store.PreKeys(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldIDs := make(map[uint32]bool)
+	for _, key := range keys {
+		oldIDs[key.ID] = true
+		if _, err := store.ConsumePreKey(ctx, key.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := store.commit(backend); err != nil {
+		t.Fatal(err)
+	}
+	refilled, err := LocalBundle(backend, jid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var before, after publicBundle
+	if err := xml.Unmarshal([]byte(original.Payload), &before); err != nil {
+		t.Fatal(err)
+	}
+	if err := xml.Unmarshal([]byte(refilled.Payload), &after); err != nil {
+		t.Fatal(err)
+	}
+	if original.DeviceID != refilled.DeviceID || before.Identity != after.Identity || len(after.PreKeys) != len(keys) {
+		t.Fatal("refill changed the identity or did not restore the prekey pool")
+	}
+	for _, key := range after.PreKeys {
+		if oldIDs[key.ID] {
+			t.Fatal("refill reused a consumed prekey ID")
+		}
+	}
+	reopened, err := LocalBundle(backend, jid)
+	if err != nil || *reopened != *refilled {
+		t.Fatal("published replenishment was not persisted")
 	}
 }

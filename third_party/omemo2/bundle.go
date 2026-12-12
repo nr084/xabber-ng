@@ -38,6 +38,18 @@ func LocalBundle(backend StateBackend, jid string) (*BundleItem, error) {
 	if err != nil {
 		return nil, err
 	}
+	count, err := s.PreKeyCount(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if count <= omemo.MinPreKeyCount {
+		if err := manager.GenerateOneTimePreKeys(ctx, omemo.DefaultPreKeyCount-count); err != nil {
+			return nil, err
+		}
+		if err := s.commit(backend); err != nil {
+			return nil, err
+		}
+	}
 	bundle, err := manager.Bundle(ctx)
 	if err != nil {
 		return nil, err

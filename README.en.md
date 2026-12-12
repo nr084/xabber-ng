@@ -2,8 +2,8 @@
 
 <h1 align="center">Xabber NG</h1>
 <p align="center">
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.13/xabber-ng-0.8.13-apk.apk"><strong>Download APK 0.8.13</strong></a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.13">All APK variants</a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.14/xabber-ng-0.8.14-apk.apk"><strong>Download APK 0.8.14</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.14">All APK variants</a> ·
   <a href="https://nr084.github.io/xabber-ng/#en">Comparison with screenshots</a> ·
   <a href="README.md">Русский</a>
 </p>

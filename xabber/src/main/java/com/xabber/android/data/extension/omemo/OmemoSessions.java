@@ -47,8 +47,10 @@ import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
@@ -159,10 +161,11 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
     }
 
     public void publishLocalMonoclesDevice(AccountJid account) throws Exception {
-        var connection = session(account).connection;
+        var session = session(account);
+        var connection = session.connection;
         var own = connection.getUser().asEntityBareJid();
         var local = MonoclesPqLocalKeys.loadOrCreate(store(), own, new java.security.SecureRandom());
-        MonoclesPqDirectory.publishLocal(connection, local.device(), local.bundle());
+        session.publishPq(local, true);
     }
 
     private static MonoclesFingerprint monoclesFingerprint(MonoclesPqDirectory.Device device) {
@@ -174,7 +177,8 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         if (MUCManager.getInstance().hasRoom(account, user)) {
             throw new IOException("Monocles PQ requires a personal chat");
         }
-        var connection = session(account).connection;
+        var session = session(account);
+        var connection = session.connection;
         var own = connection.getUser().asEntityBareJid();
         var peer = user.getJid().asEntityBareJidIfPossible();
         if (peer == null || own.equals(peer)) throw new IOException("Invalid Monocles PQ contact");
@@ -198,7 +202,7 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         var peer = user.getJid().asEntityBareJidIfPossible();
         var storage = store();
         var local = MonoclesPqLocalKeys.loadOrCreate(storage, own, new java.security.SecureRandom());
-        MonoclesPqDirectory.publishLocal(connection, local.device(), local.bundle());
+        currentSession.publishPq(local, false);
         synchronized (currentSession.monoclesOutgoing) {
             var active = loadMonoclesActive(currentSession, storage, own, peer, local.device());
             var retained = new HashMap<>(active);
@@ -223,6 +227,12 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         }
     }
 
+    public synchronized void clearChatRequirement(AccountJid account, UserJid user) {
+        String key = setting(account, user.getBareUserJid());
+        store().delete(key);
+        required.remove(key);
+        pendingRequired.remove(key);
+    }
     private void saveRequirement(AccountJid account, UserJid user, ChatRequirement requirement) throws IOException {
         if (SettingsManager.requiredChatEncryption(account) != SettingsManager.RequiredChatEncryption.chat) {
             throw new IOException("Encryption policy is set by the account");
@@ -342,30 +352,52 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         });
         connection.addConnectionListener(new AbstractConnectionListener() {
             @Override public void authenticated(XMPPConnection connection, boolean resumed) {
-                if (terminal || session.stopped || Application.getInstance().isClosing() || (resumed && session.ready)) return;
-                Application.getInstance().runInBackground(() -> {
-                    BareJid own = item.getAccount().getFullJid().asBareJid();
-                    try (Omemo2StateBackend backend = new Omemo2StateBackend(Application.getInstance(), own)) {
-                        new Omemo2PeerDirectory(connection).publishLocal(backend, own.toString());
-                    } catch (InterruptedException interrupted) {
-                        Thread.currentThread().interrupt();
-                        return;
-                    } catch (Exception unavailable) {
-                        session.lastError = "OMEMO2 device publication failed.";
-                    }
-                    try {
-                        session.initialize();
-                        Application.getInstance().runOnUiThread(() -> {
-                            if (terminal || session.stopped || Application.getInstance().isClosing()) return;
-                            for (AbstractChat chat : MessageManager.getInstance().getChats(item.getAccount())) chat.sendMessages();
-                        });
-                    } catch (Exception e) { session.lastError = "OMEMO initialization failed; check server PEP support and reconnect."; }
-                });
+                if (terminal || session.stopped || Application.getInstance().isClosing()) return;
+                if (!resumed) session.authenticationGeneration++;
+                long generation = session.authenticationGeneration;
+                Application.getInstance().runInBackground(() -> prepareAuthenticatedSession(session, generation, 0));
             }
         });
         connections.put(connection,session);
         accounts.put(accountKey(item.getAccount()),session);
     }
+    private void prepareAuthenticatedSession(Session session, long generation, int attempt) {
+        if (terminal || session.stopped || session.authenticationGeneration != generation
+                || !session.connection.isAuthenticated()) return;
+        boolean failed = false;
+        try {
+            session.initialize();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (Exception failure) {
+            failed = true;
+            android.util.Log.w("OMEMO", "Legacy publication: " + failure.getClass().getSimpleName());
+        }
+        try {
+            session.publishModern();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (Exception failure) {
+            failed = true;
+            android.util.Log.w("OMEMO", "OMEMO 2 publication: " + failure.getClass().getSimpleName());
+        }
+
+        var app = Application.getInstance();
+        if (failed && attempt < 3) {
+            app.runOnUiThreadDelay(() -> app.runInBackground(
+                    () -> prepareAuthenticatedSession(session, generation, attempt + 1)), 4_000L << attempt);
+        }
+        app.runOnUiThread(() -> {
+            if (terminal || session.stopped || session.authenticationGeneration != generation
+                    || app.isClosing()) return;
+            for (AbstractChat chat : MessageManager.getInstance().getChats(session.item.getAccount())) {
+                chat.sendMessages();
+            }
+        });
+    }
+
     private synchronized Session session(AccountJid account) throws IOException {
         Session result = accounts.get(accountKey(account));
         if (terminal || Application.getInstance().isClosing() || result == null || result.stopped || !result.connection.isAuthenticated()) throw new IOException(Application.getInstance().getString(com.xabber.android.R.string.omemo_send_connect));
@@ -400,6 +432,7 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
                 if (policy == SettingsManager.RequiredChatEncryption.omemo2
                         || (policy == SettingsManager.RequiredChatEncryption.chat
                         && omemo2.Omemo2.usesModernProtocol(backend, own.toString(), peer.toString()))) {
+                    session.publishModern();
                     var directory = new Omemo2PeerDirectory(session.connection);
                     String xml;
                     if (fileSharing.isEmpty()) {
@@ -521,7 +554,10 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         try (Omemo2StateBackend backend = new Omemo2StateBackend(Application.getInstance(), own)) {
             var content = omemo2.Omemo2.decryptContent(backend, own.toString(),
                     original.getFrom().asBareJid().toString(), encrypted.get(0).toXML().toString());
-            var file = parseProtectedFileSharing(content.getFileSharingXML());
+            if (content.getNeedsBundleRefresh()) {
+                Session active = accounts.get(accountKey(account));
+                if (active != null) active.refreshModernPublication();
+            }            var file = parseProtectedFileSharing(content.getFileSharingXML());
             if (content.getBody().isEmpty() && file == null) return null;
             Message result = OmemoEnvelope.incoming(original, content.getBody());
             if (file != null) protectedFileSharing.put(result, file);
@@ -647,6 +683,48 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         return modernDevices(account, account.getFullJid().asBareJid());
     }
 
+    public enum Availability { VERIFIED, REVIEW, PARTIAL, EMPTY, FAILED, DENIED }
+
+    public Availability availability(AccountJid account, UserJid user, ChatRequirement mode)
+            throws InterruptedException {
+        try {
+            if (mode == ChatRequirement.MONOCLES_PQ) {
+                var devices = monoclesDevices(account, user);
+                var own = session(account).connection.getUser().asEntityBareJid();
+                var peer = user.getJid().asEntityBareJidIfPossible();
+                if (devices.isEmpty()) return Availability.EMPTY;
+                for (var device : devices) {
+                    if (!store().hasMonoclesDevicePin(own, peer, device.id(), device.identity()))
+                        return Availability.REVIEW;
+                }
+                return Availability.VERIFIED;
+            }
+            if (mode == ChatRequirement.OMEMO_2) {
+                var modern = checkModernDevices(account, user);
+                return summarize(modern.devices(), modern.unavailable().size(), null);
+            }
+            if (mode != ChatRequirement.OMEMO) return Availability.FAILED;
+            var legacy = devices(account, user).peer();
+            return summarize(legacy.devices(), legacy.unavailable().size(), legacy.error());
+        } catch (InterruptedException stopped) {
+            throw stopped;
+        } catch (Exception failure) {
+            return legacyListStatus(failure) == LegacyListStatus.ACCESS_DENIED
+                    ? Availability.DENIED : Availability.FAILED;
+        }
+    }
+
+    static Availability summarize(List<Device> devices, int unavailable, LegacyListStatus error) {
+        if (error == LegacyListStatus.ACCESS_DENIED) return Availability.DENIED;
+        if (error != null) return Availability.FAILED;
+        if (devices.isEmpty()) return unavailable > 0 ? Availability.FAILED : Availability.EMPTY;
+        if (unavailable > 0) return Availability.PARTIAL;
+        for (Device device : devices) {
+            if (device.changed || device.trust != TrustState.trusted) return Availability.REVIEW;
+        }
+        return Availability.VERIFIED;
+    }
+
     public record DeviceCheck(List<Device> devices, List<Long> unavailable) {}
 
     public DeviceCheck checkModernDevices(AccountJid account, UserJid user) throws Exception {
@@ -744,7 +822,7 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
     }
 
     static LegacyListStatus legacyListStatus(Exception failure) {
-        if (failure instanceof XMPPException.XMPPErrorException xmpp) {
+        if (failure instanceof XMPPException.XMPPErrorException xmpp && xmpp.getStanzaError() != null) {
             return switch (xmpp.getStanzaError().getCondition()) {
                 case item_not_found -> null;
                 case forbidden, not_authorized, subscription_required -> LegacyListStatus.ACCESS_DENIED;
@@ -872,7 +950,7 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
             sessions=new ArrayList<>(connections.values());
             existing=store;
         }
-        for(Session session:sessions) synchronized(session.manager) { session.manager.stopStanzaAndPEPListeners(); session.ready=false; }
+        for(Session session:sessions) synchronized(session.manager) { session.manager.stopStanzaAndPEPListeners(); }
         Omemo2StateBackend.wipe(Application.getInstance());
         if(existing!=null) existing.wipe();
         else new EncryptedOmemoStore(Application.getInstance()).wipe();
@@ -890,17 +968,18 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         }
         synchronized (session.monoclesOutgoing) {
             var pending = session.monoclesOutgoing.get(peer);
-            if (pending != null) {
-                if (pending.stanzaId().equals(plain.getStanzaId())) {
-                    return OmemoEnvelope.outgoing(plain, pending.envelope());
-                }
-            }
             var random = new java.security.SecureRandom();
             var storage = store();
             var devices = MonoclesPqDirectory.fetch(session.connection, peer);
             MonoclesPqDirectory.verifiedRecipients(storage, own, peer, devices);
+            var deviceIds = new HashSet<Integer>();
+            for (var device : devices) deviceIds.add(device.id());
             var local = MonoclesPqLocalKeys.loadOrCreate(storage, own, random);
-            MonoclesPqDirectory.publishLocal(session.connection, local.device(), local.bundle());
+            session.publishPq(local, false);
+            if (pending != null && pending.stanzaId().equals(plain.getStanzaId())
+                    && pending.deviceIds().equals(deviceIds)) {
+                return OmemoEnvelope.outgoing(plain, pending.envelope());
+            }
             byte[] content = MonoclesPqText.encode(own, peer, plain.getBody(), java.time.Instant.now(), random);
             try {
                 var active = loadMonoclesActive(session, storage, own, peer, local.device());
@@ -909,7 +988,7 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
                 MonoclesPqSessionStore.save(storage, own, peer, local.device(), prepared.sessions());
                 session.monoclesActive.put(peer, new HashMap<>(prepared.sessions()));
                 var encrypted = OmemoEnvelope.outgoing(plain, prepared.envelope());
-                session.monoclesOutgoing.put(peer, new PendingMonocles(plain.getStanzaId(), prepared.envelope()));
+                session.monoclesOutgoing.put(peer, new PendingMonocles(plain.getStanzaId(), Set.copyOf(deviceIds), prepared.envelope()));
                 return encrypted;
             } finally {
                 java.util.Arrays.fill(content, (byte) 0);
@@ -988,10 +1067,19 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         return active;
     }
 
-    private record PendingMonocles(String stanzaId, org.jivesoftware.smack.packet.StandardExtensionElement envelope) {}
+    private record PendingMonocles(String stanzaId, Set<Integer> deviceIds, StandardExtensionElement envelope) {}
 
     private final class Session {
-        final ConnectionItem item; final XMPPConnection connection; final OmemoManager manager; volatile boolean ready; volatile boolean stopped; volatile String lastError;
+        final ConnectionItem item; final XMPPConnection connection; final OmemoManager manager; volatile boolean stopped;
+        volatile long authenticationGeneration;
+        private long legacyPublication = -1;
+        private final Object modernPublicationLock = new Object();
+        private final java.util.concurrent.atomic.AtomicLong modernBundleRevision =
+                new java.util.concurrent.atomic.AtomicLong();
+        private long modernPublication = -1;
+        private long publishedModernRevision = -1;
+        private final Object pqPublicationLock = new Object();
+        private long pqPublication = -1;
         final OmemoTrustCallback trust;
         final Map<BareJid, PendingMonocles> monoclesOutgoing = new HashMap<>();
         final Map<BareJid, Map<Integer, MonoclesPqReceive.Session>> monoclesActive = new HashMap<>();
@@ -1014,15 +1102,66 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
                 }
             };
         }
+        private long publicationGeneration() throws IOException {
+            if (terminal || stopped || Application.getInstance().isClosing() || !connection.isAuthenticated()) {
+                throw new IOException("OMEMO connection is unavailable");
+            }
+            return authenticationGeneration;
+        }
+
         void initialize() throws Exception {
-            synchronized(manager) {
-                if(terminal || stopped || Application.getInstance().isClosing()) throw new IOException("OMEMO is closing");
-                if(ready) return;
+            synchronized (manager) {
+                long generation = publicationGeneration();
+                if (legacyPublication == generation) return;
+                if (legacyPublication >= 0) manager.stopStanzaAndPEPListeners();
+                legacyPublication = -1;
                 manager.initialize();
                 store().markInitialized(manager.getOwnDevice());
-                ready=true; lastError=null;
+                legacyPublication = generation;
             }
         }
+
+        void publishModern() throws Exception {
+            synchronized (modernPublicationLock) {
+                long generation = publicationGeneration();
+                long revision = modernBundleRevision.get();
+                if (modernPublication == generation && publishedModernRevision == revision) return;
+                var own = item.getAccount().getFullJid().asBareJid();
+                try (var backend = new Omemo2StateBackend(Application.getInstance(), own)) {
+                    new Omemo2PeerDirectory(connection).publishLocal(backend, own.toString());
+                }
+                modernPublication = generation;
+                publishedModernRevision = revision;
+            }
+        }
+
+        void refreshModernPublication() {
+            modernBundleRevision.incrementAndGet();
+            long generation = authenticationGeneration;
+            Application.getInstance().runInBackground(() -> {
+                try {
+                    publishModern();
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                } catch (Exception failure) {
+                    android.util.Log.w("OMEMO", "Bundle refresh: " + failure.getClass().getSimpleName());
+                    var app = Application.getInstance();
+                    app.runOnUiThreadDelay(() -> app.runInBackground(
+                            () -> prepareAuthenticatedSession(this, generation, 1)), 4_000L);
+                }
+            });
+        }
+
+        void publishPq(MonoclesPqLocalKeys.Keys local, boolean force) throws Exception {
+            synchronized (pqPublicationLock) {
+                long generation = publicationGeneration();
+                if (!force && pqPublication == generation) return;
+                pqPublication = -1;
+                MonoclesPqDirectory.publishLocal(connection, local.device(), local.bundle());
+                pqPublication = generation;
+            }
+        }
+
         Message materialize(Message original,OmemoMessage.Received content) {
             if(terminal || stopped || Application.getInstance().isClosing()) return null;
             if (OmemoEnvelope.containsOmemo2(original)) return null;

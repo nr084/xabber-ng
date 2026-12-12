@@ -66,5 +66,6 @@ func DecryptContent(backend StateBackend, account, sender, raw string) (*ChatCon
 	if err := store.commit(backend); err != nil {
 		return nil, err
 	}
+	content.NeedsBundleRefresh = msg.Keys[0].KeyExchange != nil
 	return &content, nil
 }

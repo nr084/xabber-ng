@@ -84,6 +84,7 @@ public class ContactListDrawerFragment extends Fragment implements View.OnClickL
         view.findViewById(R.id.drawer_action_about).setOnClickListener(this);
         view.findViewById(R.id.drawer_action_check_update).setOnClickListener(this);
         view.findViewById(R.id.drawer_action_exit).setOnClickListener(this);
+        view.findViewById(R.id.drawer_action_help).setOnClickListener(this);
         view.findViewById(R.id.drawer_action_disable_all).setOnClickListener(this);
 
         RecyclerView recyclerView = (RecyclerView) view.findViewById(R.id.account_list_recycler_view);

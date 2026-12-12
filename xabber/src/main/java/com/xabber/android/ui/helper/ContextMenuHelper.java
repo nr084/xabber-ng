@@ -172,9 +172,9 @@ public class ContextMenuHelper {
         });
 
         menu.findItem(R.id.action_accept_subscription).setOnMenuItemClickListener(
-                item -> answerSubscriptionFromList(activity, account, user, true));
+                item -> answerSubscriptionFromList(account, user, true));
         menu.findItem(R.id.action_discard_subscription).setOnMenuItemClickListener(
-                item -> answerSubscriptionFromList(activity, account, user, false));
+                item -> answerSubscriptionFromList(account, user, false));
         menu.findItem(R.id.action_mute_chat).setOnMenuItemClickListener(
                 new MenuItem.OnMenuItemClickListener() {
                     @Override
@@ -315,19 +315,11 @@ public class ContextMenuHelper {
         menu.findItem(R.id.action_unmute_chat).setVisible(chat != null && !chat.notifyAboutMessage());
     }
 
-    private static boolean answerSubscriptionFromList(Activity activity, AccountJid account,
-                                                      UserJid user, boolean accept) {
+    private static boolean answerSubscriptionFromList(AccountJid account, UserJid user, boolean accept) {
         Application app = Application.getInstance();
         app.runInBackgroundUserRequest(() -> {
             try {
-                boolean answered = PresenceManager.getInstance().answerSubscription(account, user, accept);
-                if (answered && accept) {
-                    app.runOnUiThread(() -> {
-                        if (!activity.isFinishing() && !activity.isDestroyed()) {
-                            activity.startActivity(GroupEditActivity.createIntent(activity, account, user));
-                        }
-                    });
-                }
+                PresenceManager.getInstance().answerSubscription(account, user, accept);
             } catch (NetworkException failure) {
                 app.onError(failure);
             }

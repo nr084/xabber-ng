@@ -73,8 +73,9 @@ func (file *fileSharingContent) UnmarshalXML(decoder *xml.Decoder, start xml.Sta
 
 // ChatContent contains only authenticated SCE cleartext.
 type ChatContent struct {
-	Body           string
-	FileSharingXML string
+	Body               string
+	FileSharingXML     string
+	NeedsBundleRefresh bool
 }
 
 func decodeText(raw []byte, sender, recipient string) (string, error) {

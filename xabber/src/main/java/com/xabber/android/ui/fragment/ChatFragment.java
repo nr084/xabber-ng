@@ -644,6 +644,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     @Override public void onDestroyView() {
+        ++supportRequest;
         ephemeralNotice.removeCallbacks(hideEphemeralNotice);
         roomHistoryNotice.removeCallbacks(showRoomHistoryNotice);
         if (stickerPicker != null) {
@@ -1157,7 +1158,11 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                     checkMonoclesDevices();
                     return true;
                 });
-                if (canChangePolicy) {
+                if (showPolicy && canChangePolicy) {
+                    support.add(R.string.ng_compare_keys).setOnMenuItemClickListener(item -> {
+                        compareOmemo();
+                        return true;
+                    });
                     support.add(R.string.ng_composer_modern).setOnMenuItemClickListener(item -> {
                         checkOmemoSupport(OmemoSessions.ChatRequirement.OMEMO_2);
                         return true;
@@ -1243,20 +1248,106 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 .setNegativeButton(android.R.string.cancel, null).show();
     }
 
+    private int supportRequest;
+
+    private int keyStatus(OmemoSessions.Availability status) {
+        return switch (status) {
+            case VERIFIED -> R.string.ng_keys_verified;
+            case REVIEW -> R.string.ng_keys_review;
+            case PARTIAL -> R.string.ng_keys_partial;
+            case DENIED -> R.string.ng_keys_denied;
+            case EMPTY -> R.string.ng_keys_empty;
+            case FAILED -> R.string.ng_keys_failed;
+        };
+    }
+
+    private boolean currentRequest(int request, View view, AccountJid owner, UserJid peer) {
+        return request == supportRequest && isAdded() && view != null && getView() == view
+                && owner.equals(account) && peer.equals(user)
+                && SettingsManager.requiredChatEncryption(owner) == SettingsManager.RequiredChatEncryption.chat
+                && !OTRManager.getInstance().blocksOmemo(owner, peer);
+    }
+
+    private void compareOmemo() {
+        int request = ++supportRequest;
+        View view = getView();
+        AccountJid owner = account;
+        UserJid peer = user;
+        var modes = new OmemoSessions.ChatRequirement[]{OmemoSessions.ChatRequirement.MONOCLES_PQ,
+                OmemoSessions.ChatRequirement.OMEMO_2, OmemoSessions.ChatRequirement.OMEMO};
+        String[] names = {getString(R.string.ng_monocles_pq), getString(R.string.ng_composer_modern),
+                getString(R.string.ng_composer_legacy)};
+        var results = new OmemoSessions.Availability[modes.length];
+        var adapter = new android.widget.ArrayAdapter<String>(requireContext(), android.R.layout.simple_list_item_1) {
+            @Override public View getView(int i, View recycled, android.view.ViewGroup parent) {
+                var row = (android.widget.TextView) super.getView(i, recycled, parent);
+                row.setSingleLine(false);
+                row.setTextSize(15);
+                row.getLayoutParams().height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+                int pad = Math.round(10 * row.getResources().getDisplayMetrics().density);
+                row.setPadding(2 * pad, pad, 2 * pad, pad);
+                row.setEnabled(isEnabled(i));
+                return row;
+            }
+            @Override public boolean areAllItemsEnabled() { return false; }
+            @Override public boolean isEnabled(int i) {
+                return results[i] == OmemoSessions.Availability.VERIFIED
+                        || results[i] == OmemoSessions.Availability.REVIEW
+                        || results[i] == OmemoSessions.Availability.PARTIAL;
+            }
+        };
+        for (String name : names) adapter.add(name + " …");
+        var dialog = new AlertDialog.Builder(requireContext()).setTitle(R.string.ng_compare_keys)
+                .setAdapter(adapter, (d, i) -> {
+                    if (!currentRequest(request, view, owner, peer) || !adapter.isEnabled(i)) return;
+                    if (i == 0) checkMonoclesDevices();
+                    else checkOmemoSupport(modes[i]);
+                }).setNegativeButton(android.R.string.cancel, null).show();
+        Application app = Application.getInstance();
+        for (int i = 0; i < modes.length; i++) {
+            int index = i;
+            app.runInBackgroundUserRequest(() -> {
+                try {
+                    var status = OmemoSessions.getInstance().availability(owner, peer, modes[index]);
+                    app.runOnUiThread(() -> {
+                        if (!dialog.isShowing() || !currentRequest(request, view, owner, peer)) return;
+                        results[index] = status;
+                        adapter.setNotifyOnChange(false);
+                        adapter.clear();
+                        for (int k = 0; k < names.length; k++)
+                            adapter.add(names[k] + (results[k] == null ? " …" : "\n" + getString(keyStatus(results[k]))));
+                        adapter.notifyDataSetChanged();
+                    });
+                } catch (InterruptedException stopped) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+        }
+    }
+
     private void checkOmemoSupport(OmemoSessions.ChatRequirement mode) {
+        int request = ++supportRequest;
+        View view = getView();
         AccountJid owner = account;
         UserJid peer = user;
         Application app = Application.getInstance();
         app.runInBackgroundUserRequest(() -> {
             try {
                 var sessions = OmemoSessions.getInstance();
-                boolean supported = mode == OmemoSessions.ChatRequirement.OMEMO_2
-                        ? !sessions.checkModernDevices(owner, peer).devices().isEmpty()
-                        : !sessions.devices(owner, peer).peer().devices().isEmpty();
+                var status = sessions.availability(owner, peer, mode);
                 app.runOnUiThread(() -> {
-                    if (!isAdded() || getView() == null || !owner.equals(account) || !peer.equals(user)) return;
-                    if (supported) saveOmemoPolicy(mode);
-                    else app.onError(R.string.omemo_no_devices);
+                    if (!currentRequest(request, view, owner, peer)) return;
+                    if (status == OmemoSessions.Availability.VERIFIED) saveOmemoPolicy(mode);
+                    else if (status == OmemoSessions.Availability.REVIEW
+                            || status == OmemoSessions.Availability.PARTIAL) {
+                        new AlertDialog.Builder(requireContext())
+                                .setTitle(mode == OmemoSessions.ChatRequirement.OMEMO_2
+                                        ? R.string.ng_composer_modern : R.string.ng_composer_legacy)
+                                .setMessage(getString(keyStatus(status)) + "\n\n" + getString(R.string.ng_keys_hint))
+                                .setPositiveButton(R.string.ng_keys_require, (d, which) -> {
+                                    if (currentRequest(request, view, owner, peer)) saveOmemoPolicy(mode);
+                                }).setNegativeButton(android.R.string.cancel, null).show();
+                    } else app.onError(keyStatus(status));
                 });
             } catch (InterruptedException stopped) {
                 Thread.currentThread().interrupt();
@@ -1267,6 +1358,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     private void checkMonoclesDevices() {
+        int request = ++supportRequest;
         AccountJid selectedAccount = account;
         UserJid selectedUser = user;
         Application app = Application.getInstance();
@@ -1275,12 +1367,15 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                 var sessions = OmemoSessions.getInstance();
                 var devices = sessions.monoclesFingerprints(selectedAccount, selectedUser);
                 if (devices.isEmpty()) {
-                    app.runOnUiThread(() -> showMonoclesPublication(selectedAccount, selectedUser));
+                    app.runOnUiThread(() -> {
+                        if (request == supportRequest) showMonoclesPublication(selectedAccount, selectedUser);
+                    });
                     return;
                 }
                 var local = sessions.localMonoclesFingerprint(selectedAccount);
                 app.runOnUiThread(() -> {
-                    if (!isAdded() || !selectedAccount.equals(account) || !selectedUser.equals(user)) return;
+                    if (request != supportRequest || !isAdded() || getView() == null
+                            || !selectedAccount.equals(account) || !selectedUser.equals(user)) return;
                     StringBuilder prompt = new StringBuilder(getString(R.string.ng_monocles_verify))
                             .append("\n\n").append(getString(R.string.ng_monocles_own, local.device())).append('\n')
                             .append(local.fingerprint().replaceAll("(.{8})(?!$)", "$1 "))
@@ -1349,6 +1444,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     private void saveOmemoPolicy(OmemoSessions.ChatRequirement requirement) {
+        ++supportRequest;
         AccountJid selectedAccount = account;
         UserJid selectedUser = user;
         AbstractChat chat = getChat();

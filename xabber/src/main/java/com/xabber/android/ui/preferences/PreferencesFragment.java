@@ -28,10 +28,6 @@ public class PreferencesFragment extends android.preference.PreferenceFragment i
         addPreferencesFromResource(R.xml.preference_editor);
         findPreference(getString(R.string.preference_chats))
                 .setIntent(new android.content.Intent(getActivity(), ChatGlobalSettings.class));
-        findPreference("ng_in_app_help").setOnPreferenceClickListener(preference -> {
-            showHelp();
-            return true;
-        });
         languagePreference = findPreference(getString(R.string.ng_app_language_key));
         languagePreference.setOnPreferenceClickListener(preference -> {
             showLanguagePicker();
@@ -54,32 +50,6 @@ public class PreferencesFragment extends android.preference.PreferenceFragment i
         adapter.notifyDataSetChanged();
         PreferenceManager.getDefaultSharedPreferences(getActivity())
                 .registerOnSharedPreferenceChangeListener(this);
-    }
-
-    private void showHelp() {
-        var activity = getActivity();
-        var rows = new android.widget.LinearLayout(activity);
-        rows.setOrientation(android.widget.LinearLayout.VERTICAL);
-        int padding = Math.round(20 * getResources().getDisplayMetrics().density);
-        rows.setPadding(padding, padding, padding, padding);
-        int[] icons = {R.drawable.ng_chat_attachment, R.drawable.ng_lock_closed,
-                R.drawable.ic_settings_grey600_24dp};
-        int[] descriptions = {R.string.ng_help_chat, R.string.ng_help_security, R.string.ng_help_preferences};
-        for (int i = 0; i < descriptions.length; i++) {
-            var row = new android.widget.TextView(activity);
-            row.setText(descriptions[i]);
-            row.setTextAppearance(android.R.style.TextAppearance_Material_Body1);
-            row.setPadding(0, 0, 0, padding);
-            row.setCompoundDrawablePadding(padding / 2);
-            row.setCompoundDrawablesRelativeWithIntrinsicBounds(icons[i], 0, 0, 0);
-            row.setCompoundDrawableTintList(row.getTextColors());
-            rows.addView(row);
-        }
-        var scroll = new android.widget.ScrollView(activity);
-        scroll.addView(rows);
-        new androidx.appcompat.app.AlertDialog.Builder(activity)
-                .setTitle(R.string.ng_help_title).setView(scroll)
-                .setPositiveButton(android.R.string.ok, null).show();
     }
 
     private void showLanguagePicker() {

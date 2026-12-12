@@ -59,42 +59,6 @@
             android:text="@string/ng_welcome_description"
             android:textAppearance="@style/NgBody" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:background="@drawable/ng_card"
-            android:orientation="vertical"
-            android:padding="20dp">
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/ng_welcome_feature_accounts"
-                android:textAppearance="@style/NgSection" />
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/ng_welcome_feature_accounts_detail"
-                android:textSize="14sp"
-                android:lineSpacingExtra="4dp"
-                android:textColor="?android:attr/textColorSecondary" />
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="@string/ng_welcome_feature_chat"
-                android:textAppearance="@style/NgSection" />
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/ng_welcome_feature_chat_detail"
-                android:textSize="14sp"
-                android:lineSpacingExtra="4dp"
-                android:textColor="?android:attr/textColorSecondary" />
-        </LinearLayout>
-
         <Button
             android:id="@+id/ng_add_account"
             style="@style/NgPrimaryButton"

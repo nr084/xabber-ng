@@ -125,7 +125,7 @@ public final class EncryptedOmemoStore extends OmemoStore<IdentityKeyPair, Ident
         return "monocles-pq/device-pins/" + encoded(account.toString()) + "/" + encoded(peer.toString()) + "/" + device;
     }
 
-    private synchronized void delete(String key) {
+    synchronized void delete(String key) {
         if (closed) throw new StorageSecurityException("OMEMO storage is closed");
         File destination=file(key);
         new AtomicFile(destination).delete();

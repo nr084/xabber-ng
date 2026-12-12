@@ -170,6 +170,13 @@ public class PresenceManager implements OnLoadListener, OnAccountDisabledListene
             return false;
         }
         if (accept) {
+            RosterManager roster = RosterManager.getInstance();
+            roster.ensureContact(account, user);
+            Set<UserJid> requested = requestedSubscriptions.get(account);
+            if (!roster.isSubscribed(account, user) && !roster.isSubscriptionPending(account, user)
+                    && (requested == null || !requested.contains(user.getBareUserJid()))) {
+                requestSubscription(account, user, false);
+            }
             acceptSubscription(account, user);
         } else {
             discardSubscription(account, user);

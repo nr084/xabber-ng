@@ -46,4 +46,13 @@
     <string name="ng_require_omemo">Require OMEMO</string>
     <string name="ng_require_omemo2">Require OMEMO 2</string>
     <string name="omemo_policy_off">Require OMEMO · Off</string>
+    <string name="ng_compare_keys">Compare OMEMO versions</string>
+    <string name="ng_keys_verified">Contact keys verified</string>
+    <string name="ng_keys_review">Check fingerprints</string>
+    <string name="ng_keys_partial">Some keys unavailable</string>
+    <string name="ng_keys_denied">Server denied access</string>
+    <string name="ng_keys_hint">Requiring encryption does not verify keys. Compare fingerprints under OMEMO settings → OMEMO devices. Sending may be blocked until verification.</string>
+    <string name="ng_keys_require">Require in this chat</string>
+    <string name="ng_keys_empty">No devices published</string>
+    <string name="ng_keys_failed">Could not retrieve keys</string>
 </resources>

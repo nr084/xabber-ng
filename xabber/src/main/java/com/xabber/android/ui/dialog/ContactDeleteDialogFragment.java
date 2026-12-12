@@ -10,8 +10,6 @@ import com.xabber.android.R;
 import com.xabber.android.data.account.AccountManager;
 import com.xabber.android.data.entity.AccountJid;
 import com.xabber.android.data.entity.UserJid;
-import com.xabber.android.data.message.AbstractChat;
-import com.xabber.android.data.message.MessageManager;
 import com.xabber.android.data.roster.RosterManager;
 import com.xabber.android.ui.activity.ContactListActivity;
 import com.xabber.android.ui.activity.ContactActivity;
@@ -41,7 +39,7 @@ public class ContactDeleteDialogFragment extends DialogFragment implements Dialo
         user = args.getParcelable(ARGUMENT_USER);
 
         return new AlertDialog.Builder(getActivity())
-                .setMessage(String.format(getActivity().getString(R.string.contact_delete_confirm),
+                .setMessage(String.format(getActivity().getString(R.string.ng_contact_delete_data_confirm),
                         RosterManager.getInstance().getName(account, user),
                         AccountManager.getInstance().getVerboseName(account)))
                 .setPositiveButton(R.string.contact_delete, this)
@@ -51,15 +49,6 @@ public class ContactDeleteDialogFragment extends DialogFragment implements Dialo
     @Override
     public void onClick(DialogInterface dialog, int which) {
         if (which == Dialog.BUTTON_POSITIVE) {
-            MessageManager.getInstance().closeChat(account, user);
-
-            // Archive chat history locally.
-            AbstractChat chat = MessageManager.getInstance().getChat(account, user);
-            if (chat != null) {
-                chat.setArchived(true, true);
-            }
-
-            // remove roster contact
             RosterManager.getInstance().removeContact(account, user);
             if (getActivity() instanceof ContactActivity) {
                 startActivity(ContactListActivity.createIntent(getActivity()));
