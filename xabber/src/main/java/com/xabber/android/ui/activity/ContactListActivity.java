@@ -456,6 +456,11 @@ public class ContactListActivity extends ManagedActivity implements OnAccountCha
         AccountJid account = getRoomInviteAccount(intent);
         UserJid user = getRoomInviteUser(intent);
         if (account != null && user != null) {
+            if (!com.xabber.android.data.roster.PresenceManager.getInstance()
+                    .hasSubscriptionRequest(account, user)
+                    || getFragmentManager().findFragmentByTag(ContactSubscriptionDialog.class.getName()) != null) {
+                return;
+            }
             ContactSubscriptionDialog.newInstance(account, user).show(getFragmentManager(), ContactSubscriptionDialog.class.getName());
         }
     }

@@ -51,10 +51,29 @@ public class PresenceInteropTest {
                     });
                     return visible.get();
                 });
-                int action = accept ? com.xabber.android.R.id.ng_chat_subscription_accept
-                        : com.xabber.android.R.id.ng_chat_subscription_decline;
-                instrumentation.runOnMainSync(() -> chat.findViewById(action).performClick());
-                await("inline response clears request", () -> !presence.hasSubscriptionRequest(id, user));
+                var dialog = com.xabber.android.ui.dialog.ContactSubscriptionDialog.newInstance(id, user);
+                instrumentation.runOnMainSync(() -> {
+                    dialog.show(chat.getFragmentManager(), "subscription-qa");
+                    chat.getFragmentManager().executePendingTransactions();
+                    assertTrue(dialog.getDialog().isShowing());
+                    if (accept) {
+                        chat.findViewById(com.xabber.android.R.id.ng_chat_subscription_accept).performClick();
+                    } else {
+                        ((android.app.AlertDialog) dialog.getDialog())
+                                .getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick();
+                    }
+                });
+                await("answer clears shared request", () -> !presence.hasSubscriptionRequest(id, user));
+                await("both request views dismissed", () -> {
+                    var dismissed = new java.util.concurrent.atomic.AtomicBoolean();
+                    instrumentation.runOnMainSync(() -> {
+                        var request = chat.findViewById(com.xabber.android.R.id.ng_chat_subscription);
+                        dismissed.set(!request.isShown() && (dialog.getDialog() == null
+                                || !dialog.getDialog().isShowing()));
+                    });
+                    return dismissed.get();
+                });
+                org.junit.Assert.assertFalse(presence.answerSubscription(id, user, !accept));
                 assertTrue(messages.hasActiveChat(id, user));
             } finally {
                 instrumentation.runOnMainSync(chat::finish);

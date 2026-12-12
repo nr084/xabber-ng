@@ -1,12 +1,12 @@
 # Сборка, тесты и релизы
 
-| Параметр | Значение для 0.1.0-alpha01 |
+| Параметр | Текущее значение |
 | --- | --- |
 | Минимальная версия | Android 8.0, `minSdk 26` |
 | Целевая версия | Android 17, `targetSdk 37` |
 | SDK компиляции | Android 17 QPR2, `compileSdk 37.2` |
 | JDK и уровень исходников | Temurin 27.0.1.1+4, Java 17 |
-| Gradle и AGP | 9.9.3 и 9.5.3 |
+| Gradle и AGP | 9.9.4 и 9.5.3 |
 | Android Build Tools | 37.0.0 |
 
 Google Play требует целевой API 36 или выше для новых приложений и обновлений Android-телефонов на 3 декабря 2026 года. Минимальную версию устройства задаёт отдельный параметр `minSdk`. [Требования Google Play](https://support.google.com/googleplay/android-developer/answer/11926878)
@@ -59,7 +59,7 @@ Gradle собирает неподписанный release APK. Подпишит
 
 Команда `git config core.hooksPath scripts` включает локальную проверку индекса. Хук отклоняет игнорируемые файлы, добавленные в индекс, и ищет распространённые форматы ключей и токенов. Перед публикацией повторите проверку индекса. В GitHub Releases загрузите подписанный APK и укажите контрольную сумму.
 
-Для текущей ветки 0.5 Gradle собирает встроенную AAR из third_party/omemo2/ задачей bindOmemo2. Требуются Go 1.27.4, Android NDK r30 30.0.16248370, gomobile и gobind из golang.org/x/mobile версии, закреплённой в third_party/omemo2/go.mod. Добавьте go, gomobile, gobind и javac в PATH, укажите ANDROID_HOME и ANDROID_NDK_HOME. Локальный build-local.ps1 задаёт эти пути из .tools. Gradle помещает сгенерированный архив в каталог сборки.
+Для текущей ветки 0.5 Gradle собирает встроенную AAR из third_party/omemo2/ задачей bindOmemo2. Требуются Go 1.27.5, Android NDK r30 30.0.16248370, gomobile и gobind из golang.org/x/mobile версии, закреплённой в third_party/omemo2/go.mod. Добавьте go, gomobile, gobind и javac в PATH, укажите ANDROID_HOME и ANDROID_NDK_HOME. Локальный build-local.ps1 задаёт эти пути из .tools. Gradle помещает сгенерированный архив в каталог сборки.
 Перед каждым выпуском сравните закреплённые версии зависимостей Gradle и Go и ревизии компонентов third_party с опубликованными upstream-релизами. Для компонентов без версионных релизов проверьте изменения после закреплённой ревизии. Запишите дату проверки, доступное обновление, решение об обновлении или причину отсрочки и результаты затронутых тестов.
 
 Начиная с 0.8.0 задача `buildMonoclesJni` также собирает Rust-адаптер OMEMO2-PQ. Нужны Cargo, стабильная версия Rust из файла `third_party/pq-omemo-2/rust-toolchain`, `protoc` и установленные Rust targets для выбранных ABI. На Windows используйте Rust с MSVC и запускайте сборку из среды Visual Studio Build Tools. Версия NDK указана в `xabber/build.gradle`. Ревизия, лицензия и изменения vendored-библиотеки описаны в [XABBER-UPSTREAM.md](../third_party/pq-omemo-2/XABBER-UPSTREAM.md).
@@ -240,3 +240,11 @@ org.robolectric:robolectric:4.16.1 -> 4.18.1
 0.8.11 · 12 декабря 2026. Сохранены Temurin 27.0.1.1+4, Gradle 9.9.3, AGP 9.5.3, Rust 1.100.1, Go 1.27.4 и граф зависимостей 0.8.10.
 
 0.8.12 · 12 декабря 2026. Сохранены Temurin 27.0.1.1+4, Gradle 9.9.3, AGP 9.5.3, Rust 1.100.1, Go 1.27.4 и граф зависимостей 0.8.11.
+
+### Проверка перед 0.8.13 · 12 декабря 2026
+
+Для кандидата закреплены Temurin 27.0.1.1+4, Gradle 9.9.4, AGP 9.5.3, Rust 1.100.1 (Windows MSVC), Go 1.27.5 и Android NDK 30.0.16248370. Gradle и Go обновлены на стабильные патчи. [Temurin](https://github.com/adoptium/temurin27-binaries/releases/latest) · [Gradle](https://services.gradle.org/versions/current) · [AGP](https://developer.android.com/reference/tools/gradle-api) · [Rust](https://doc.rust-lang.org/releases.html) · [Go](https://go.dev/dl/)
+
+Проверка репозитория pq-omemo-2 показала HEAD a06359b299fa9b94281fa1beebd3465664cc93d1. Проверка Go выявила omemo-go 0.1.3 → 0.3.0, xochimilco → 0.1.0 и новые ревизии x/mobile, x/tools и их транзитивных зависимостей. Граф сохранён до отдельной приёмки устройств и сохранённых сеансов. Тесты существующего адаптера прошли на Go 1.27.5.
+
+Maven подтвердил обновления Smack 4.4.8 → 4.5.0, OkHttp 4.12.0 → 5.5.1, WebRTC 150.7871.09 → 150.7871.10, UnifiedPush 3.0.10 → 3.3.6, Glide 4.16.0 → 5.0.10, Material 1.13.0 → 1.14.0, Robolectric 4.16.1 → 4.18.1, Commons IO 2.21.0 → 2.22.0 и AndroidX Activity, AppCompat, Browser и Core. Закреплённые версии сохранены для исправления авторизации и совместимости хранилища. [Google Maven](https://maven.google.com/) · [Maven Central](https://repo.maven.apache.org/maven2/)

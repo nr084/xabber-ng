@@ -1,6 +1,13 @@
 package com.xabber.android.ui.dialog;
 
+import android.app.AlertDialog;
 import android.app.DialogFragment;
+
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
+import org.greenrobot.eventbus.ThreadMode;
+
+import com.xabber.android.data.message.MessageUpdateEvent;
 
 import com.xabber.android.R;
 import com.xabber.android.data.Application;
@@ -58,20 +65,71 @@ public class ContactSubscriptionDialog extends BaseContactDialog {
 
     }
 
-    public void onAccept() {
-        try {
-            PresenceManager.getInstance().acceptSubscription(getAccount(), getContact());
-        } catch (NetworkException e) {
-            Application.getInstance().onError(e);
+    @Override
+    public void onStart() {
+        super.onStart();
+        EventBus.getDefault().register(this);
+        AlertDialog dialog = (AlertDialog) getDialog();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> onAccept());
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(view -> onDecline());
+        dismissIfAnswered();
+    }
+
+    @Override
+    public void onStop() {
+        EventBus.getDefault().unregister(this);
+        super.onStop();
+    }
+
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    public void onMessageUpdate(MessageUpdateEvent event) {
+        if (getAccount().equals(event.getAccount())
+                && getContact().getBareUserJid().equals(event.getUser())) {
+            dismissIfAnswered();
         }
-        startActivity(ContactAddActivity.createIntent(getActivity(), getAccount(), getContact()));
+    }
+
+    private void dismissIfAnswered() {
+        if (!PresenceManager.getInstance().hasSubscriptionRequest(getAccount(), getContact())) {
+            dismissAllowingStateLoss();
+        }
+    }
+
+    public void onAccept() {
+        answer(true);
     }
 
     public void onDecline() {
-        try {
-            PresenceManager.getInstance().discardSubscription(getAccount(), getContact());
-        } catch (NetworkException e) {
-            Application.getInstance().onError(e);
-        }
+        answer(false);
+    }
+
+    private void answer(boolean accept) {
+        AlertDialog dialog = (AlertDialog) getDialog();
+        var positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        var negative = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+        positive.setEnabled(false);
+        negative.setEnabled(false);
+        AccountJid account = getAccount();
+        UserJid contact = getContact();
+        var activity = getActivity();
+        Application app = Application.getInstance();
+        app.runInBackgroundUserRequest(() -> {
+            try {
+                boolean answered = PresenceManager.getInstance().answerSubscription(account, contact, accept);
+                if (answered && accept) {
+                    app.runOnUiThread(() -> {
+                        if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
+                            activity.startActivity(ContactAddActivity.createIntent(activity, account, contact));
+                        }
+                    });
+                }
+            } catch (NetworkException failure) {
+                app.onError(failure);
+                app.runOnUiThread(() -> {
+                    positive.setEnabled(true);
+                    negative.setEnabled(true);
+                });
+            }
+        });
     }
 }

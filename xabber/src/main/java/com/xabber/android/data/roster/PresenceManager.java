@@ -164,6 +164,18 @@ public class PresenceManager implements OnLoadListener, OnAccountDisabledListene
         }
     }
 
+    public synchronized boolean answerSubscription(AccountJid account, UserJid user, boolean accept)
+            throws NetworkException {
+        if (!hasSubscriptionRequest(account, user)) {
+            return false;
+        }
+        if (accept) {
+            acceptSubscription(account, user);
+        } else {
+            discardSubscription(account, user);
+        }
+        return true;
+    }
     /**
      * Accepts subscription request from the entity (share own presence).
      */

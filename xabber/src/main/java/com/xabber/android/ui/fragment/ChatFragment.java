@@ -1693,10 +1693,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         Application app = Application.getInstance();
         app.runInBackgroundUserRequest(() -> {
             try {
-                if (presence.hasSubscriptionRequest(owner, contact)) {
-                    if (accept) presence.acceptSubscription(owner, contact);
-                    else presence.discardSubscription(owner, contact);
-                }
+                presence.answerSubscription(owner, contact, accept);
             } catch (com.xabber.android.data.NetworkException failure) {
                 app.onError(failure);
             } finally {

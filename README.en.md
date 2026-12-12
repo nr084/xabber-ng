@@ -2,8 +2,8 @@
 
 <h1 align="center">Xabber NG</h1>
 <p align="center">
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.12/xabber-ng-0.8.12-apk.apk"><strong>Download APK 0.8.12</strong></a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.12">All APK variants</a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.13/xabber-ng-0.8.13-apk.apk"><strong>Download APK 0.8.13</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.13">All APK variants</a> ·
   <a href="https://nr084.github.io/xabber-ng/#en">Comparison with screenshots</a> ·
   <a href="README.md">Русский</a>
 </p>
@@ -19,7 +19,7 @@ Xabber NG continues Redsolution’s classic 2.6.6 Android client. It retains XMP
 | 🔐 Encryption | OTR for compatible peers | OMEMO and OMEMO 2 protect direct messages across trusted devices. When sending, legacy OMEMO skips devices confirmed to have no keys. Standard OMEMO 2 also encrypts attachments. OMEMO 2-PQ adds post-quantum protection for direct text. The account card lets you require a mode for all direct chats of that account. [Encryption modes](docs/assets/message-encryption-0.8.3-en.png) |
 | 📎 Attachments | File and image transfers | Photos from the camera or gallery, documents and voice recordings. HTTP Upload uses your XMPP provider’s service. Jingle is available for compatible peers and files. The current IBB transfer mode has no end-to-end encryption. [Transfer options](docs/assets/transfer-0.7.6-en.png) |
 | 🔄 Devices and rooms | Contacts, rooms and core XMPP presence | Read state and room bookmarks can sync through PEP, bookmarked rooms can auto-join, and compatible servers provide message history and stream resumption. |
-| 👤 Accounts and contacts | Multiple accounts, contact groups and profile cards | See all contacts together or tap an account avatar to focus on one list. The list shows the latest messages even with one account. You can answer incoming subscription requests directly in chat. Replace or remove your avatar from the account card. Rename contacts from the list and add contacts or conferences from the bottom bar. The app preselects the current account and remembers the last message for each status mode. Manual server settings offer STARTTLS and Direct TLS. [Contacts and bottom navigation](docs/assets/contact-navigation-0.8.3-en.png) |
+| 👤 Accounts and contacts | Multiple accounts, contact groups and profile cards | See all contacts together or tap an account avatar to focus on one list. The list shows the latest messages even with one account. Answer subscription requests in the chat, contact menu or pop-up. Once answered, the request closes everywhere. Replace or remove your avatar from the account card. Rename contacts from the list and add contacts or conferences from the bottom bar. The app preselects the current account and remembers the last message for each status mode. Manual server settings offer STARTTLS and Direct TLS. [Contacts and bottom navigation](docs/assets/contact-navigation-0.8.3-en.png) |
 | 🔔 Android | Notifications and classic Android UI | Reply from notifications, choose how sender names appear, set separate sending and receiving sounds, and use system emoji and the Auto theme. The app language can be set independently of the phone language. The APK version checks for updates on GitHub. |
 
 [Protocols and compatibility](docs/PROTOCOL.md) · [GPLv3](LICENSE)

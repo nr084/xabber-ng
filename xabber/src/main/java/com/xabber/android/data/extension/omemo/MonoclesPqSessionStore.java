@@ -36,7 +36,8 @@ final class MonoclesPqSessionStore {
                 int size = input.readInt();
                 if (device <= 0 || size <= 0 || size > MAX_SESSION_BYTES || size > input.available()
                         || sessions.containsKey(device)) throw new IOException("Invalid Monocles PQ session record");
-                byte[] snapshot = input.readNBytes(size);
+                byte[] snapshot = new byte[size];
+                input.readFully(snapshot);
                 var address = new MonoclesPqReceive.Address(account, peer, localDevice, device);
                 sessions.put(device, new MonoclesPqReceive.Session(address, snapshot));
             }

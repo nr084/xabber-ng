@@ -172,32 +172,9 @@ public class ContextMenuHelper {
         });
 
         menu.findItem(R.id.action_accept_subscription).setOnMenuItemClickListener(
-                new MenuItem.OnMenuItemClickListener() {
-                    @Override
-                    public boolean onMenuItemClick(MenuItem item) {
-                        try {
-                            PresenceManager.getInstance().acceptSubscription(account, user);
-                        } catch (NetworkException e) {
-                            Application.getInstance().onError(e);
-                        }
-                        activity.startActivity(GroupEditActivity.createIntent(activity, account, user));
-                        return true;
-                    }
-                });
+                item -> answerSubscriptionFromList(activity, account, user, true));
         menu.findItem(R.id.action_discard_subscription).setOnMenuItemClickListener(
-                new MenuItem.OnMenuItemClickListener() {
-                    @Override
-                    public boolean onMenuItemClick(MenuItem item) {
-                        try {
-                            PresenceManager.getInstance()
-                                    .discardSubscription(account, user);
-                        } catch (NetworkException e) {
-                            Application.getInstance().onError(e);
-                        }
-                        return true;
-                    }
-                });
-
+                item -> answerSubscriptionFromList(activity, account, user, false));
         menu.findItem(R.id.action_mute_chat).setOnMenuItemClickListener(
                 new MenuItem.OnMenuItemClickListener() {
                     @Override
@@ -338,6 +315,25 @@ public class ContextMenuHelper {
         menu.findItem(R.id.action_unmute_chat).setVisible(chat != null && !chat.notifyAboutMessage());
     }
 
+    private static boolean answerSubscriptionFromList(Activity activity, AccountJid account,
+                                                      UserJid user, boolean accept) {
+        Application app = Application.getInstance();
+        app.runInBackgroundUserRequest(() -> {
+            try {
+                boolean answered = PresenceManager.getInstance().answerSubscription(account, user, accept);
+                if (answered && accept) {
+                    app.runOnUiThread(() -> {
+                        if (!activity.isFinishing() && !activity.isDestroyed()) {
+                            activity.startActivity(GroupEditActivity.createIntent(activity, account, user));
+                        }
+                    });
+                }
+            } catch (NetworkException failure) {
+                app.onError(failure);
+            }
+        });
+        return true;
+    }
     public static void createGroupContextMenu(final Activity activity,
               final ContactListPresenter presenter, final AccountJid account, final String group, ContextMenu menu) {
         menu.setHeaderTitle(GroupManager.getInstance().getGroupName(account, group));
