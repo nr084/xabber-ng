@@ -59,7 +59,8 @@ public class AboutActivity extends ManagedActivity {
         setContentView(R.layout.activity_about);
         if (savedInstanceState != null && savedInstanceState.containsKey("pendingUpdate")) {
             String name = savedInstanceState.getString("pendingUpdate");
-            if (name != null && name.matches("release-[0-9]+[.]apk")) {
+            if (name != null && name.matches("xabber-ng-[0-9]+(?:[.][0-9]+){2,3}-apk"
+                    + java.util.regex.Pattern.quote(InstalledApk.suffix()) + "[.]apk")) {
                 pendingApk = new File(new File(getCacheDir(), "updates"), name);
             }
         }
@@ -151,14 +152,63 @@ public class AboutActivity extends ManagedActivity {
                 status.setVisibility(android.view.View.VISIBLE);
                 return;
             }
-            new AlertDialog.Builder(this).setTitle(R.string.ng_update_available)
+            File cached = downloadedApk(asset);
+            if (cached.isFile()) {
+                pendingApk = cached;
+                offerInstallation(releaseVersion(asset));
+                return;
+            }
+            new AlertDialog.Builder(this).setTitle(getString(R.string.ng_update_found_version, releaseVersion(asset)))
                     .setMessage(R.string.ng_update_install)
                     .setPositiveButton(R.string.ng_update_download, (dialog, button) -> downloadUpdate(asset))
                     .setNegativeButton(android.R.string.cancel, null).show();
         });
     }
 
+    private static String releaseVersion(String asset) {
+        var segments = Uri.parse(asset).getPathSegments();
+        return segments.get(segments.size() - 2).substring(1);
+    }
+
+    private File downloadedApk(String asset) {
+        return new File(new File(getCacheDir(), "updates"), GithubRelease.assetName(releaseVersion(asset)));
+    }
+
+    private void offerInstallation(String version) {
+        TextView status = findViewById(R.id.about_update_status);
+        status.setText(getString(R.string.ng_update_ready, version));
+        status.setVisibility(android.view.View.VISIBLE);
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.ng_update_found_version, version))
+                .setMessage(getString(R.string.ng_update_ready, version))
+                .setPositiveButton(R.string.ng_update_install_now, (dialog, button) -> requestInstallation())
+                .setNeutralButton(R.string.ng_update_later, null)
+                .setNegativeButton(android.R.string.cancel, (dialog, button) -> {
+                    discardPending();
+                    status.setVisibility(android.view.View.GONE);
+                }).show();
+    }
+
+    private void requestInstallation() {
+        if (getPackageManager().canRequestPackageInstalls()) {
+            installPending();
+            return;
+        }
+        try {
+            startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getPackageName())), INSTALL_PERMISSION);
+        } catch (ActivityNotFoundException | SecurityException error) {
+            showUpdate(null, R.string.ng_update_failed);
+        }
+    }
+
     private void downloadUpdate(String asset) {
+        File cached = downloadedApk(asset);
+        if (cached.isFile()) {
+            pendingApk = cached;
+            offerInstallation(releaseVersion(asset));
+            return;
+        }
         android.widget.Button button = findViewById(R.id.about_update);
         button.setEnabled(false);
         button.setText(R.string.ng_update_downloading);
@@ -199,19 +249,14 @@ public class AboutActivity extends ManagedActivity {
                             || !InstalledApk.suffix().equals(InstalledApk.suffixOf(apk))) {
                         throw new IOException("Unexpected update package");
                     }
-                    File ready = apk;
+                    File ready = downloadedApk(asset);
+                    if (!apk.renameTo(ready)) throw new IOException("Cannot save verified update");
                     runOnUiThread(() -> {
-                        if (isDestroyed() || isFinishing()) { ready.delete(); return; }
+                        if (isDestroyed() || isFinishing()) return;
                         button.setEnabled(true);
                         button.setText(R.string.ng_about_update);
                         pendingApk = ready;
-                        if (pm.canRequestPackageInstalls()) installPending();
-                        else {
-                            try {
-                                startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                        Uri.parse("package:" + getPackageName())), INSTALL_PERMISSION);
-                            } catch (ActivityNotFoundException | SecurityException e) { discardPending(); showUpdate(null, R.string.ng_update_failed); }
-                        }
+                        offerInstallation(releaseVersion(asset));
                     });
                 } catch (IOException | RuntimeException | PackageManager.NameNotFoundException error) {
                     if (apk != null) apk.delete();
@@ -251,7 +296,6 @@ public class AboutActivity extends ManagedActivity {
             }
             startActivityForResult(install, INSTALL_PERMISSION + 1);
         } catch (ActivityNotFoundException | SecurityException error) {
-            discardPending();
             showUpdate(null, R.string.ng_update_failed);
         }
     }
@@ -261,11 +305,10 @@ public class AboutActivity extends ManagedActivity {
         if (requestCode == INSTALL_PERMISSION) {
             if (getPackageManager().canRequestPackageInstalls()) installPending();
             else {
-                discardPending();
                 showUpdate(null, R.string.ng_update_permission_denied);
             }
         } else if (requestCode == INSTALL_PERMISSION + 1) {
-            discardPending();
+            if (resultCode == RESULT_OK) discardPending();
             if (resultCode != RESULT_OK) {
                 showUpdate(null, resultCode == RESULT_CANCELED
                         ? R.string.ng_update_cancelled : R.string.ng_update_install_failed);

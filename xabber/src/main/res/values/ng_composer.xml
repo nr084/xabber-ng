@@ -46,7 +46,8 @@
     <string name="ng_require_omemo">Require OMEMO</string>
     <string name="ng_require_omemo2">Require OMEMO 2</string>
     <string name="omemo_policy_off">Require OMEMO · Off</string>
-    <string name="ng_compare_keys">Compare OMEMO versions</string>
+    <string name="ng_compare_keys">Check OMEMO</string>
+    <string name="ng_keys_checking">Checking keys…</string>
     <string name="ng_keys_verified">Contact keys verified</string>
     <string name="ng_keys_review">Check fingerprints</string>
     <string name="ng_keys_partial">Some keys unavailable</string>

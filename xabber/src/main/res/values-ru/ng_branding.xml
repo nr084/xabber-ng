@@ -222,4 +222,8 @@
     <string name="ng_omemo_device_menu">Устройства OMEMO</string>
     <string name="ng_encryption_off">Выкл</string>
     <string name="ng_legacy_bundle_absent">У устройства нет опубликованных ключей старого OMEMO. Перед отправкой Xabber проверит их снова и пропустит запись, если ключей по-прежнему нет.</string>
+    <string name="ng_update_found_version">Найдена версия %1$s</string>
+    <string name="ng_update_ready">Версия %1$s готова к установке.</string>
+    <string name="ng_update_install_now">Установить</string>
+    <string name="ng_update_later">Позже</string>
 </resources>

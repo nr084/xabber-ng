@@ -1154,15 +1154,17 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             if ((showPolicy && canChangePolicy) || SettingsManager.requiredChatEncryption(account)
                     == SettingsManager.RequiredChatEncryption.monocles_pq) {
                 var support = encryption;
-                support.add(R.string.ng_monocles_pq).setOnMenuItemClickListener(item -> {
-                    checkMonoclesDevices();
-                    return true;
-                });
                 if (showPolicy && canChangePolicy) {
                     support.add(R.string.ng_compare_keys).setOnMenuItemClickListener(item -> {
                         compareOmemo();
                         return true;
                     });
+                }
+                support.add(R.string.ng_monocles_pq).setOnMenuItemClickListener(item -> {
+                    checkMonoclesDevices();
+                    return true;
+                });
+                if (showPolicy && canChangePolicy) {
                     support.add(R.string.ng_composer_modern).setOnMenuItemClickListener(item -> {
                         checkOmemoSupport(OmemoSessions.ChatRequirement.OMEMO_2);
                         return true;
@@ -1278,12 +1280,41 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         String[] names = {getString(R.string.ng_monocles_pq), getString(R.string.ng_composer_modern),
                 getString(R.string.ng_composer_legacy)};
         var results = new OmemoSessions.Availability[modes.length];
-        var adapter = new android.widget.ArrayAdapter<String>(requireContext(), android.R.layout.simple_list_item_1) {
+        var adapter = new android.widget.ArrayAdapter<String>(requireContext(), android.R.layout.simple_list_item_1, names) {
             @Override public View getView(int i, View recycled, android.view.ViewGroup parent) {
                 var row = (android.widget.TextView) super.getView(i, recycled, parent);
+                var result = results[i];
+                var label = new android.text.SpannableStringBuilder(names[i]);
+                label.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0,
+                        label.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                label.append("\n");
+                int start = label.length();
+                String icon = result == null ? "⏳" : switch (result) {
+                    case VERIFIED -> "✅";
+                    case REVIEW -> "🔑";
+                    case PARTIAL -> "⚠️";
+                    case EMPTY -> "⚪";
+                    case FAILED -> "❗";
+                    case DENIED -> "⛔";
+                };
+                label.append(icon).append("  ").append(getString(
+                        result == null ? R.string.ng_keys_checking : keyStatus(result)));
+                boolean dark = SettingsManager.interfaceTheme() == SettingsManager.InterfaceTheme.dark;
+                int color = result == null ? row.getCurrentTextColor() : switch (result) {
+                    case VERIFIED -> dark ? 0xFF81DCA5 : 0xFF176B3D;
+                    case REVIEW -> dark ? 0xFF9ECCFF : 0xFF205D99;
+                    case PARTIAL -> dark ? 0xFFFFCF78 : 0xFF805400;
+                    case EMPTY -> android.graphics.Color.GRAY;
+                    case FAILED, DENIED -> dark ? 0xFFFFAAA7 : 0xFFAA302D;
+                };
+                label.setSpan(new android.text.style.ForegroundColorSpan(color), start, label.length(),
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                row.setText(label);
                 row.setSingleLine(false);
                 row.setTextSize(15);
-                row.getLayoutParams().height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+                row.setLayoutParams(new android.widget.AbsListView.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
                 int pad = Math.round(10 * row.getResources().getDisplayMetrics().density);
                 row.setPadding(2 * pad, pad, 2 * pad, pad);
                 row.setEnabled(isEnabled(i));
@@ -1296,7 +1327,6 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                         || results[i] == OmemoSessions.Availability.PARTIAL;
             }
         };
-        for (String name : names) adapter.add(name + " …");
         var dialog = new AlertDialog.Builder(requireContext()).setTitle(R.string.ng_compare_keys)
                 .setAdapter(adapter, (d, i) -> {
                     if (!currentRequest(request, view, owner, peer) || !adapter.isEnabled(i)) return;
@@ -1312,10 +1342,6 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                     app.runOnUiThread(() -> {
                         if (!dialog.isShowing() || !currentRequest(request, view, owner, peer)) return;
                         results[index] = status;
-                        adapter.setNotifyOnChange(false);
-                        adapter.clear();
-                        for (int k = 0; k < names.length; k++)
-                            adapter.add(names[k] + (results[k] == null ? " …" : "\n" + getString(keyStatus(results[k]))));
                         adapter.notifyDataSetChanged();
                     });
                 } catch (InterruptedException stopped) {
