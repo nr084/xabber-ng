@@ -5,12 +5,16 @@ import java.io.IOException;
 import java.util.List;
 import omemo2.PeerDirectory;
 import org.jivesoftware.smack.XMPPConnection;
+import org.jivesoftware.smack.XMPPException.XMPPErrorException;
 import org.jivesoftware.smack.packet.ExtensionElement;
+import org.jivesoftware.smack.packet.StanzaError;
+import org.jivesoftware.smackx.pubsub.AccessModel;
 import org.jivesoftware.smackx.pubsub.Item;
 import org.jivesoftware.smack.packet.IQ;
 import org.jivesoftware.smackx.pubsub.ItemsExtension;
 import org.jivesoftware.smackx.pubsub.PayloadItem;
 import org.jivesoftware.smackx.pubsub.PubSubElementType;
+import org.jivesoftware.smackx.pubsub.PubSubManager;
 import org.jivesoftware.smackx.pubsub.packet.PubSub;
 import org.jxmpp.jid.impl.JidCreate;
 
@@ -30,17 +34,40 @@ final class Omemo2PeerDirectory implements PeerDirectory {
         omemo2.BundleItem bundle = omemo2.Omemo2.localBundle(backend, own);
         boolean symbolicMax = org.jivesoftware.smackx.disco.ServiceDiscoveryManager.getInstanceFor(connection)
                 .supportsFeature(connection.getUser().asBareJid(), "http://jabber.org/protocol/pubsub#config-node-max");
-        publish("bundles", Long.toString(bundle.getDeviceID()), bundle.getPayload(),
-                symbolicMax ? "max" : Integer.toString(Integer.MAX_VALUE));
         String current;
         try {
             current = deviceListXML(own);
-        } catch (org.jivesoftware.smack.XMPPException.XMPPErrorException e) {
-            if (e.getStanzaError().getCondition() != org.jivesoftware.smack.packet.StanzaError.Condition.item_not_found) throw e;
+        } catch (XMPPErrorException e) {
+            if (e.getStanzaError().getCondition() != StanzaError.Condition.item_not_found) throw e;
             current = "";
         }
         String updated = omemo2.Omemo2.includeLocalDevice(current, bundle.getDeviceID());
+        int needed = Math.toIntExact(omemo2.Omemo2.parseDeviceList(updated).count());
+        publishBundleWithCapacity(connection, OmemoEnvelope.OMEMO2_NAMESPACE + ":bundles",
+                Long.toString(bundle.getDeviceID()), bundle.getPayload(), symbolicMax, needed);
         if (!updated.equals(current)) publish("devices", "current", updated, "1");
+    }
+
+    static void publishBundleWithCapacity(XMPPConnection connection, String nodeName, String id,
+            String payload, boolean symbolicMax, int needed) throws Exception {
+        try {
+            publishItem(connection, nodeName, id, payload, symbolicMax ? "max" : Integer.toString(Integer.MAX_VALUE));
+        } catch (XMPPErrorException error) {
+            if (error.getStanzaError().getCondition() != StanzaError.Condition.conflict) throw error;
+            var account = connection.getUser().asBareJid();
+            var node = PubSubManager.getInstanceFor(connection, account).getNode(nodeName);
+            var config = node.getNodeConfiguration();
+            Integer capacity = config.getMaxItems();
+            if (config.getAccessModel() != AccessModel.open || capacity == null) throw error;
+            if (capacity < needed) {
+                var update = config.getFillableForm();
+                update.setMaxItems(needed);
+                node.sendConfigurationForm(update);
+                capacity = node.getNodeConfiguration().getMaxItems();
+                if (capacity == null || capacity < needed) throw error;
+            }
+            publishItem(connection, nodeName, id, payload, capacity.toString());
+        }
     }
 
     void removeOwnDevice(String own, long removeId, long currentId) throws Exception {

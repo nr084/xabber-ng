@@ -123,7 +123,7 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         status = text(getString(R.string.omemo_loading), 14);
         overview.addView(status);
         refreshButton = button(R.string.omemo_refresh);
-        refreshButton.setOnClickListener(v -> refresh());
+        refreshButton.setOnClickListener(v -> refresh(true));
         overview.addView(refreshButton);
         modernDevices = new LinearLayout(this);
         modernDevices.setOrientation(LinearLayout.VERTICAL);
@@ -284,8 +284,13 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         return button;
     }
 
-    private void refresh(){
+    private void refresh() {
+        refresh(false);
+    }
+
+    private void refresh(boolean userRequested) {
         if (!refreshButton.isEnabled()) return;
+        int tab = protocolTabs.getSelectedTabPosition();
         refreshButton.setEnabled(false);
         status.setVisibility(View.VISIBLE);
         status.setText(R.string.omemo_loading);
@@ -295,6 +300,24 @@ public final class OmemoDevicesActivity extends ManagedActivity {
         legacyDevices.removeAllViews();
         pqDevices.removeAllViews();
         worker.execute(()->{
+            if (userRequested && ownScreen && (tab == LEGACY_TAB || tab == MODERN_TAB)) {
+                var mode = tab == LEGACY_TAB ? OmemoSessions.ChatRequirement.OMEMO
+                        : OmemoSessions.ChatRequirement.OMEMO_2;
+                try {
+                    OmemoSessions.getInstance().republishOwnDevices(account, mode);
+                } catch (InterruptedException stopped) {
+                    Thread.currentThread().interrupt();
+                    show(() -> {
+                        refreshButton.setEnabled(true);
+                        status.setText(R.string.omemo_refresh_error);
+                    });
+                    return;
+                } catch (Exception failure) {
+                    android.util.Log.w("OmemoDevices", mode + " publication: " + failure.getClass().getSimpleName());
+                    show(() -> android.widget.Toast.makeText(this, R.string.omemo_refresh_error,
+                            android.widget.Toast.LENGTH_LONG).show());
+                }
+            }
             try {
                 String ownFingerprint = OmemoSessions.getInstance().localModernFingerprint(account);
                 long modernId = OmemoSessions.getInstance().localModernDeviceId(account);

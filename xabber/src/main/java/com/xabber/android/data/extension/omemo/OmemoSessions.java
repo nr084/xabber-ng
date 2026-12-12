@@ -429,7 +429,7 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
             return;
         } catch (Exception failure) {
             failed = true;
-            android.util.Log.w("OMEMO", "Legacy publication: " + failure.getClass().getSimpleName());
+            logKeyCheckFailure("OMEMO", "publication", failure);
         }
         try {
             session.publishModern();
@@ -438,7 +438,7 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
             return;
         } catch (Exception failure) {
             failed = true;
-            android.util.Log.w("OMEMO", "OMEMO 2 publication: " + failure.getClass().getSimpleName());
+            logKeyCheckFailure("OMEMO_2", "publication", failure);
         }
 
         var app = Application.getInstance();
@@ -752,6 +752,25 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         return modernDevices(account, account.getFullJid().asBareJid());
     }
 
+    public void republishOwnDevices(AccountJid account, ChatRequirement mode) throws Exception {
+        try {
+            var session = session(account);
+            switch (mode) {
+                case OMEMO -> session.initialize(true);
+                case OMEMO_2 -> {
+                    session.modernBundleRevision.incrementAndGet();
+                    session.publishModern();
+                }
+                default -> throw new IllegalArgumentException("Expected OMEMO or OMEMO 2");
+            }
+        } catch (InterruptedException stopped) {
+            throw stopped;
+        } catch (Exception failure) {
+            logKeyCheckFailure(mode.name(), "manual-publication", failure);
+            throw failure;
+        }
+    }
+
     public enum Availability { VERIFIED, REVIEW, PARTIAL, EMPTY, FAILED, DENIED }
 
     public Availability availability(AccountJid account, UserJid user, ChatRequirement mode)
@@ -770,14 +789,26 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
                 return summarize(modern.devices(), modern.unavailable().size(), null);
             }
             if (mode != ChatRequirement.OMEMO) return Availability.FAILED;
-            var legacy = devices(account, user).peer();
+            var session = session(account);
+            LegacyDeviceCheck legacy;
+            synchronized (session.manager) {
+                legacy = checkLegacyDevices(session, user.getJid().asBareJid());
+            }
             return summarize(legacy.devices(), legacy.unavailable().size(), legacy.error());
         } catch (InterruptedException stopped) {
             throw stopped;
         } catch (Exception failure) {
+            logKeyCheckFailure(mode.name(), "device-list", failure);
             return legacyListStatus(failure) == LegacyListStatus.ACCESS_DENIED
                     ? Availability.DENIED : Availability.FAILED;
         }
+    }
+
+    private static void logKeyCheckFailure(String protocol, String stage, Exception failure) {
+        String condition = failure instanceof XMPPException.XMPPErrorException xmpp
+                && xmpp.getStanzaError() != null
+                ? String.valueOf(xmpp.getStanzaError().getCondition()) : failure.getClass().getSimpleName();
+        com.xabber.android.data.log.LogManager.iString("OMEMO", protocol + " " + stage + ": " + condition);
     }
 
     static Availability summarize(List<Device> devices, int unavailable, LegacyListStatus error) {
@@ -800,7 +831,15 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
     }
 
     private List<Device> modernDevices(AccountJid account, BareJid peer) throws Exception {
-        return readModernDevices(account, peer, null);
+        try {
+            return readModernDevices(account, peer, null);
+        } catch (InterruptedException stopped) {
+            throw stopped;
+        } catch (Exception failure) {
+            logKeyCheckFailure("OMEMO_2",
+                    account.getFullJid().asBareJid().equals(peer) ? "own-devices" : "peer-devices", failure);
+            throw failure;
+        }
     }
 
     private List<Device> readModernDevices(AccountJid account, BareJid peer, List<Long> unavailable)
@@ -833,6 +872,7 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
                     throw interrupted;
                 } catch (Exception failure) {
                     if (unavailable == null || Thread.currentThread().isInterrupted()) throw failure;
+                    logKeyCheckFailure("OMEMO_2", "peer-bundle", failure);
                     unavailable.add(id);
                     continue;
                 }
@@ -883,6 +923,7 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         } catch (InterruptedException interrupted) {
             throw interrupted;
         } catch (Exception failure) {
+            logKeyCheckFailure("OMEMO", "device-list", failure);
             return new LegacyDeviceCheck(List.of(), List.of(), List.of(), legacyListStatus(failure));
         }
     }
@@ -917,6 +958,7 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
                 missing.add(device.getDeviceId());
                 continue;
             } catch (Exception failure) {
+                logKeyCheckFailure("OMEMO", "bundle", failure);
                 unavailable.add(device.getDeviceId());
                 continue;
             }
@@ -1176,9 +1218,13 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         }
 
         void initialize() throws Exception {
+            initialize(false);
+        }
+
+        void initialize(boolean force) throws Exception {
             synchronized (manager) {
                 long generation = publicationGeneration();
-                if (legacyPublication == generation) return;
+                if (!force && legacyPublication == generation) return;
                 if (legacyPublication >= 0) manager.stopStanzaAndPEPListeners();
                 legacyPublication = -1;
                 manager.initialize();

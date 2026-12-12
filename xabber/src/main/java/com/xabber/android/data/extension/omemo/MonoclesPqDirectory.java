@@ -12,8 +12,6 @@ import org.jivesoftware.smack.XMPPException.XMPPErrorException;
 import org.jivesoftware.smack.packet.StandardExtensionElement;
 import org.jivesoftware.smack.packet.StanzaError;
 import org.jivesoftware.smackx.disco.ServiceDiscoveryManager;
-import org.jivesoftware.smackx.pubsub.AccessModel;
-import org.jivesoftware.smackx.pubsub.PubSubManager;
 import org.jxmpp.jid.EntityBareJid;
 
 final class MonoclesPqDirectory {
@@ -37,25 +35,9 @@ final class MonoclesPqDirectory {
         }
         String bundleXml = bundle.toXML().toString();
         String id = Integer.toString(localDevice);
-        try {
-            Omemo2PeerDirectory.publishItem(connection, MonoclesPqBundle.NODE, id,
-                    bundleXml, symbolicMax ? "max" : Integer.toString(Integer.MAX_VALUE));
-        } catch (XMPPErrorException error) {
-            if (error.getStanzaError().getCondition() != StanzaError.Condition.conflict) throw error;
-            var node = PubSubManager.getInstanceFor(connection, account).getNode(MonoclesPqBundle.NODE);
-            var config = node.getNodeConfiguration();
-            Integer capacity = config.getMaxItems();
-            int needed = current.size() + (current.contains(localDevice) ? 0 : 1);
-            if (config.getAccessModel() != AccessModel.open || capacity == null) throw error;
-            if (capacity < needed) {
-                var update = config.getFillableForm();
-                update.setMaxItems(needed);
-                node.sendConfigurationForm(update);
-                capacity = node.getNodeConfiguration().getMaxItems();
-                if (capacity == null || capacity < needed) throw error;
-            }
-            Omemo2PeerDirectory.publishItem(connection, MonoclesPqBundle.NODE, id, bundleXml, capacity.toString());
-        }
+        int needed = current.size() + (current.contains(localDevice) ? 0 : 1);
+        Omemo2PeerDirectory.publishBundleWithCapacity(connection, MonoclesPqBundle.NODE,
+                id, bundleXml, symbolicMax, needed);
         if (!current.contains(localDevice)) {
             var updated = MonoclesPqDeviceList.includeLocal(current, localDevice);
             Omemo2PeerDirectory.publishItem(connection, MonoclesPqDeviceList.NODE, "current",
