@@ -172,7 +172,10 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
         if (lastMessage == null) {
             messageText = statusText;
         } else {
-            if (lastMessage.isSticker()) {
+            if (com.xabber.android.data.message.SpoilerMessage.hint(lastMessage.getOriginalStanza()) != null) {
+                messageText = com.xabber.android.ui.adapter.chat.SpoilerMask.preview(
+                        Application.getInstance().getText(R.string.ng_spoiler), lastMessage.getText());
+            } else if (lastMessage.isSticker()) {
                 messageText = Application.getInstance().getString(R.string.ng_sticker);
             } else if (lastMessage.haveAttachments() || lastMessage.isImage() || lastMessage.getFilePath() != null) {
                 int label = R.string.ng_chat_preview_file;
@@ -191,16 +194,11 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
                 }
                 messageText = Application.getInstance().getString(label);
             } else {
-                if (com.xabber.android.data.message.SpoilerMessage.hint(lastMessage.getOriginalStanza()) != null) {
-                    messageText = com.xabber.android.ui.adapter.chat.SpoilerMask.render(
-                            Application.getInstance().getText(R.string.ng_spoiler), lastMessage.getText(), true);
-                } else {
-                    String text = lastMessage.getText() == null ? "" : lastMessage.getText().trim();
-                    messageText = ChatAction.available.toString().equals(lastMessage.getAction())
-                            ? StringUtils.getColoredText(text, accountColorIndicator)
-                            : new android.text.SpannedString(com.xabber.android.ui.adapter.chat.XmppMessageStyling
-                                    .renderMessage(text, lastMessage.getOriginalStanza()));
-                }
+                String text = lastMessage.getText() == null ? "" : lastMessage.getText().trim();
+                messageText = ChatAction.available.toString().equals(lastMessage.getAction())
+                        ? StringUtils.getColoredText(text, accountColorIndicator)
+                        : new android.text.SpannedString(com.xabber.android.ui.adapter.chat.XmppMessageStyling
+                                .renderMessage(text, lastMessage.getOriginalStanza()));
             }
 
             time = new Date(lastMessage.getTimestamp());
@@ -208,8 +206,9 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
             isOutgoing = !lastMessage.isIncoming();
 
             if ((mucIndicatorLevel == 1 || mucIndicatorLevel == 2) && lastMessage.isIncoming()
-                    && lastMessage.getText() != null && !lastMessage.getText().trim().isEmpty())
+                    && lastMessage.getText() != null && !lastMessage.getText().trim().isEmpty()) {
                 messageOwner = lastMessage.getResource().toString();
+            }
 
             // message status
             if (isOutgoing) {
@@ -237,7 +236,9 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
             }
         }
 
-        if (!isOutgoing) unreadCount = chat.getUnreadMessageCount();
+        if (!isOutgoing) {
+            unreadCount = chat.getUnreadMessageCount();
+        }
 
         // notification icon
         NotificationState.NotificationMode mode =

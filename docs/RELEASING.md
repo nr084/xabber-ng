@@ -68,6 +68,10 @@ Gradle собирает неподписанный release APK. Подпишит
 
 Координаты Gradle и Go сохранены со сверки от 7 декабря ниже. Для нового модуля `third_party/pq-omemo-2` выбран upstream-коммит `a06359b299fa9b94281fa1beebd3465664cc93d1`, с которым проверен двусторонний обмен с Monocles Chat 2.3.1. Смена ревизии Rust-библиотеки требует повторной проверки обмена и восстановления сеансов.
 
+### Проверка перед 0.8.22 · 12 декабря 2026
+
+Подтверждены Temurin 27.0.1.1+4, Gradle 9.9.4, AGP 9.5.3, Rust 1.100.1 и Go 1.27.5. Ревизия OMEMO 2-PQ совпадает с upstream HEAD `a06359b299fa9b94281fa1beebd3465664cc93d1`. Версии зависимостей сохранены, чтобы ограничить выпуск исправлениями чатов и списка контактов. Среди доступных обновлений Go — omemo-go 0.4.0, xochimilco 0.1.0, golang/protobuf 1.5.4, goldmark 1.8.7, x/image 0.49.0, x/mod 0.44.0, x/net 0.65.0, x/sys 0.51.0, x/tools 0.54.0 и новые ревизии x/mobile, x/exp/shiny и x/telemetry. [Temurin](https://github.com/adoptium/temurin27-binaries/releases/latest) · [Gradle](https://services.gradle.org/versions/current) · [Google Maven](https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/maven-metadata.xml) · [Rust](https://doc.rust-lang.org/releases.html) · [Go](https://go.dev/dl/)
+
 ### Проверка перед 0.8.4 · 8 декабря 2026
 
 Официальные источники подтверждают Temurin 27.0.1.1+4, Gradle 9.9.3, AGP 9.5.3, Rust 1.100.1 и Go 1.27.4. Сетевой граф и встроенные протокольные библиотеки в 0.8.4 закреплены на тех же версиях, что в 0.8.3. Переход на Smack 4.5.0 и другие обновления из таблицы ниже отложен до отдельной приёмки соединения, вложений, уведомлений и прежних сеансов шифрования. [Temurin](https://github.com/adoptium/temurin27-binaries/releases/latest) · [Gradle](https://services.gradle.org/versions/current) · [AGP](https://developer.android.com/build/releases/agp-9-5-0-release-notes) · [Rust](https://doc.rust-lang.org/releases.html) · [Go](https://go.dev/dl/)

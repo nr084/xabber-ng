@@ -302,13 +302,8 @@ public class RoomChat extends AbstractChat {
                     newAction(resource, subject, ChatAction.subject, true);
                 }
             } else {
-                boolean notify = true;
-
                 Date delay = archivedAt == null ? getDelayStamp(message) : archivedAt;
-
-                if (delay != null) {
-                    notify = false;
-                }
+                boolean notify = delay == null && !isSelf(resource);
 
                 // forward comment (to support previous forwarded xep)
                 String forwardComment = ForwardManager.parseForwardComment(stanza);
@@ -335,10 +330,6 @@ public class RoomChat extends AbstractChat {
                     return true;
                 }
 
-                if (isSelf(resource)) {
-                    notify = false;
-                }
-
                 updateThreadId(message.getThread());
 
                 RealmList<Attachment> attachments = HttpFileUploadManager.parseFileMessage(stanza);
@@ -360,7 +351,9 @@ public class RoomChat extends AbstractChat {
                         false, false, messageKey,
                         originalStanza, null, originalFrom, forwardIds, true, archivedAt != null, null);
 
-                EventBus.getDefault().post(new NewIncomingMessageEvent(account, user));
+                if (notify) {
+                    EventBus.getDefault().post(new NewIncomingMessageEvent(account, user));
+                }
             }
         } else if (stanza instanceof Presence) {
             Presence presence = (Presence) stanza;

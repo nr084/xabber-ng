@@ -410,32 +410,48 @@ public class RosterManager implements OnDisconnectListener, OnAccountEnabledList
      * Requests contact removing.
      *
      */
-    public void removeContact(AccountJid account, UserJid user) {
+    public void removeContact(AccountJid account, UserJid requestedUser, Runnable onRemoved) {
+        UserJid user = requestedUser.getBareUserJid();
         final Roster roster = getRoster(account);
-        if (roster == null || !roster.isLoaded()) {
-            Application.getInstance().onError(R.string.NOT_CONNECTED);
-            return;
-        }
         var bare = user.getBareJid();
-        final RosterEntry entry = roster.getEntry(bare);
         Application.getInstance().runInBackgroundUserRequest(new Runnable() {
             @Override
             public void run() {
                 try {
+                    boolean rosterLoaded = roster != null && roster.isLoaded();
+                    RosterEntry entry = rosterLoaded ? roster.getEntry(bare) : null;
+                    if (!rosterLoaded && (getRosterContact(account, user) != null
+                            || MUCManager.getInstance().hasRoom(account, user))) {
+                        Application.getInstance().onError(R.string.NOT_CONNECTED);
+                        return;
+                    }
                     var presence = PresenceManager.getInstance();
-                    presence.cancelPendingForContactRemoval(account, user, entry != null);
-                    if (entry != null) roster.removeEntry(entry);
+                    if (entry != null) {
+                        presence.cancelPendingForContactRemoval(account, user, true);
+                        roster.removeEntry(entry);
+                    } else {
+                        var item = AccountManager.getInstance().getAccount(account);
+                        if (item != null && item.getConnection().isAuthenticated()) {
+                            try {
+                                presence.cancelPendingForContactRemoval(account, user, false);
+                            } catch (NetworkException failure) {
+                                LogManager.exception(this, failure);
+                            }
+                        }
+                    }
                     try {
                         com.xabber.android.data.extension.omemo.OmemoSessions.getInstance()
                                 .clearChatRequirement(account, user);
                     } catch (com.xabber.android.data.security.StorageSecurityException failure) {
                         LogManager.exception(this, failure);
                         Application.getInstance().onError(R.string.CONNECTION_FAILED);
-                    }                    Application.getInstance().runOnUiThread(() -> {
+                    }
+                    Application.getInstance().runOnUiThread(() -> {
                         contactAliases().edit().remove(aliasKey(account, user)).apply();
                         MessageManager.getInstance().deleteContactData(account, user.getBareUserJid());
                         presence.clearSubscriptionsForRemovedContact(account, user);
                         if (entry == null) onContactsDeleted(account, java.util.Collections.singletonList(bare));
+                        onRemoved.run();
                     });
                 } catch (NetworkException error) {
                     Application.getInstance().onError(error);
@@ -446,7 +462,7 @@ public class RosterManager implements OnDisconnectListener, OnAccountEnabledList
                 } catch (XMPPException.XMPPErrorException e) {
                     Application.getInstance().onError(R.string.XMPP_EXCEPTION);
                 } catch (InterruptedException e) {
-                    LogManager.exception(LOG_TAG, e);
+                    Thread.currentThread().interrupt();
                 }
             }
         });

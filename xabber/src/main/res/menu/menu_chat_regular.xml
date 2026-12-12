@@ -80,4 +80,9 @@
         android:id="@id/action_request_subscription"
         android:title="@string/request_subscription" />
 
+    <item android:id="@id/action_remove_contact"
+        android:orderInCategory="250"
+        android:title="@string/remove_contact"
+        app:showAsAction="never" />
+
 </menu>

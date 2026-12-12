@@ -13,6 +13,7 @@ import com.xabber.android.data.entity.UserJid;
 import com.xabber.android.data.roster.RosterManager;
 import com.xabber.android.ui.activity.ContactListActivity;
 import com.xabber.android.ui.activity.ContactActivity;
+import com.xabber.android.ui.activity.ChatActivity;
 
 public class ContactDeleteDialogFragment extends DialogFragment implements DialogInterface.OnClickListener {
 
@@ -49,10 +50,14 @@ public class ContactDeleteDialogFragment extends DialogFragment implements Dialo
     @Override
     public void onClick(DialogInterface dialog, int which) {
         if (which == Dialog.BUTTON_POSITIVE) {
-            RosterManager.getInstance().removeContact(account, user);
-            if (getActivity() instanceof ContactActivity) {
-                startActivity(ContactListActivity.createIntent(getActivity()));
-            }
+            var activity = getActivity();
+            RosterManager.getInstance().removeContact(account, user, () -> {
+                if ((activity instanceof ContactActivity || activity instanceof ChatActivity)
+                        && !activity.isFinishing() && !activity.isDestroyed()) {
+                    activity.startActivity(ContactListActivity.createIntent(activity));
+                    activity.finish();
+                }
+            });
         }
     }
 }

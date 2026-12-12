@@ -261,9 +261,9 @@ public class ContextMenuHelper {
             menu.findItem(R.id.action_leave_conference).setVisible(false);
             menu.findItem(R.id.action_join_conference).setVisible(false);
 
-            if (RosterManager.getInstance().getRosterContact(account, user) == null) {
-                menu.findItem(R.id.action_delete_contact).setVisible(false);
-            }
+            menu.findItem(R.id.action_delete_contact).setVisible(
+                    !MUCManager.getInstance().isMucPrivateChat(account, user)
+                            && !account.getFullJid().asBareJid().equals(user.getBareJid()));
 
 //            if (!MessageManager.getInstance().hasActiveChat(account, user)) {
 //                menu.findItem(R.id.action_close_chat).setVisible(false);

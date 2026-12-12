@@ -14,9 +14,8 @@ public final class SpoilerMask extends ReplacementSpan {
         this.length = length;
     }
 
-    public static CharSequence render(CharSequence label, String hidden, boolean preview) {
-        int count = hidden == null ? 0 : hidden.codePointCount(0, hidden.length());
-        count = Math.max(1, Math.min(count, preview ? 30 : 960));
+    public static CharSequence render(CharSequence label, String hidden) {
+        int count = maskedLength(hidden, 960);
         var mask = new android.text.SpannableStringBuilder();
         while (count > 0) {
             if (mask.length() > 0) mask.append(' ');
@@ -26,6 +25,24 @@ public final class SpoilerMask extends ReplacementSpan {
             mask.setSpan(new SpoilerMask(segment), start, mask.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             count -= segment;
         }
+        return withLabel(mask, label);
+    }
+
+    public static CharSequence preview(CharSequence label, String hidden) {
+        // TextView can ellipsize individual glyphs in the one-line roster preview.
+        String pattern = "⠿⣻⢽⣷⣾⡿⣽⣟";
+        int count = maskedLength(hidden, 30);
+        var mask = new SpannableString(
+                pattern.repeat((count + pattern.length() - 1) / pattern.length()).substring(0, count));
+        return withLabel(mask, label);
+    }
+
+    private static int maskedLength(String hidden, int limit) {
+        int count = hidden == null ? 0 : hidden.codePointCount(0, hidden.length());
+        return Math.max(1, Math.min(count, limit));
+    }
+
+    private static CharSequence withLabel(android.text.Spannable mask, CharSequence label) {
         mask.setSpan(new android.text.style.TtsSpan.TextBuilder(label.toString()).build(),
                 0, mask.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return new SpannableString(mask);

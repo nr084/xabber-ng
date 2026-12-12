@@ -933,6 +933,8 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
                 menu.findItem(R.id.action_audio_call_menu).setVisible(!abstractChat.isPrivateMucChat());
                 menu.findItem(R.id.action_video_call).setVisible(!abstractChat.isPrivateMucChat());
                 menu.findItem(R.id.action_omemo_devices).setVisible(!abstractChat.isPrivateMucChat());
+                menu.findItem(R.id.action_remove_contact).setVisible(!abstractChat.isPrivateMucChat()
+                        && !account.getFullJid().asBareJid().equals(user.getBareJid()));
                 setUpRegularChatMenu(menu, abstractChat);
                 if (abstractChat.isPrivateMucChat()) {
                     menu.findItem(R.id.action_request_subscription).setVisible(false);
