@@ -52,7 +52,6 @@
             android:layout_height="wrap_content"
             android:textColor="?android:attr/textColorSecondary"
 
-            android:singleLine="true"
             android:text="Mobile"
             android:textSize="@dimen/vcard_secondary_text"
             android:id="@+id/contact_info_item_secondary" />
@@ -61,7 +60,6 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="?android:attr/textColorSecondary"
-            android:singleLine="true"
             android:text="Mobile"
             android:visibility="gone"
             android:textSize="@dimen/vcard_secondary_text"
@@ -71,7 +69,6 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="?android:attr/textColorSecondary"
-            android:singleLine="true"
             android:text="Mobile"
             android:visibility="gone"
             android:textSize="@dimen/vcard_secondary_text"
@@ -81,7 +78,6 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="?android:attr/textColorSecondary"
-            android:singleLine="true"
             android:text="Mobile"
             android:visibility="gone"
             android:textSize="@dimen/vcard_secondary_text"

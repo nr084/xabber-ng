@@ -46,6 +46,10 @@
     <PreferenceCategory
         android:title="@string/category_behavior">
 
+    <CheckBoxPreference
+        android:defaultValue="@bool/connection_load_images_default"
+        android:key="@string/connection_load_images_key"
+        android:title="@string/ng_chat_autoload_photos" />
     <ListPreference
         android:key="file_transfer_method"
         android:defaultValue="provider"

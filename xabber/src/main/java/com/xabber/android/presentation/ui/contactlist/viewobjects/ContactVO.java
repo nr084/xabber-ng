@@ -191,13 +191,16 @@ public class ContactVO extends AbstractFlexibleItem<ContactVO.ViewHolder> {
                 }
                 messageText = Application.getInstance().getString(label);
             } else {
-                String text = com.xabber.android.data.message.SpoilerMessage.hint(lastMessage.getOriginalStanza()) != null
-                        ? Application.getInstance().getString(R.string.ng_spoiler)
-                        : lastMessage.getText() == null ? "" : lastMessage.getText().trim();
-                messageText = ChatAction.available.toString().equals(lastMessage.getAction())
-                        ? StringUtils.getColoredText(text, accountColorIndicator)
-                        : new android.text.SpannedString(com.xabber.android.ui.adapter.chat.XmppMessageStyling
-                                .renderMessage(text, lastMessage.getOriginalStanza()));
+                if (com.xabber.android.data.message.SpoilerMessage.hint(lastMessage.getOriginalStanza()) != null) {
+                    messageText = com.xabber.android.ui.adapter.chat.SpoilerMask.render(
+                            Application.getInstance().getText(R.string.ng_spoiler));
+                } else {
+                    String text = lastMessage.getText() == null ? "" : lastMessage.getText().trim();
+                    messageText = ChatAction.available.toString().equals(lastMessage.getAction())
+                            ? StringUtils.getColoredText(text, accountColorIndicator)
+                            : new android.text.SpannedString(com.xabber.android.ui.adapter.chat.XmppMessageStyling
+                                    .renderMessage(text, lastMessage.getOriginalStanza()));
+                }
             }
 
             time = new Date(lastMessage.getTimestamp());

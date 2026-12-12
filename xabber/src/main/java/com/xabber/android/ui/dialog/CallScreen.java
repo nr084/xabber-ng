@@ -27,6 +27,7 @@ public final class CallScreen extends Dialog {
     private final TextView avatar;
     private final TextView status;
     private final TextView connectionQuality;
+    private final android.widget.Chronometer duration;
     private OutgoingMediaSession media;
     private OutgoingMediaSession.LinkQuality currentQuality;
     private final Runnable sampleConnection = this::sampleConnectionQuality;
@@ -82,8 +83,15 @@ public final class CallScreen extends Dialog {
 
         status = label(15, 0xFFB8C2D3);
         ViewCompat.setAccessibilityLiveRegion(status, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE);
-        setStatus(initialStatus);
+        status.setText(initialStatus);
         content.addView(status);
+        duration = new android.widget.Chronometer(getContext());
+        duration.setTextColor(Color.WHITE);
+        duration.setTextSize(20);
+        duration.setGravity(Gravity.CENTER);
+        duration.setVisibility(View.GONE);
+        content.addView(duration);
+        setStatus(initialStatus);
 
         mediaArea = new FrameLayout(getContext());
         var mediaSize = new LinearLayout.LayoutParams(-1, 0, 1);
@@ -133,6 +141,11 @@ public final class CallScreen extends Dialog {
 
     public void setStatus(int text) {
         status.setText(text);
+        if (text == R.string.ng_media_connected && duration.getVisibility() != View.VISIBLE) {
+            duration.setBase(android.os.SystemClock.elapsedRealtime());
+            duration.setVisibility(View.VISIBLE);
+            if (isShowing()) duration.start();
+        }
     }
 
     public void monitorConnection(OutgoingMediaSession session) {
@@ -188,10 +201,12 @@ public final class CallScreen extends Dialog {
             window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
         }
         connectionQuality.post(sampleConnection);
+        if (duration.getVisibility() == View.VISIBLE) duration.start();
     }
 
     @Override protected void onStop() {
         connectionQuality.removeCallbacks(sampleConnection);
+        duration.stop();
         super.onStop();
     }
 

@@ -2,13 +2,13 @@
 
 <h1 align="center">Xabber NG</h1>
 <p align="center">
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.10/xabber-ng-0.8.10-apk.apk"><strong>Download APK 0.8.10</strong></a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.10">All APK variants</a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.11/xabber-ng-0.8.11-apk.apk"><strong>Download APK 0.8.11</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.11">All APK variants</a> ·
   <a href="https://nr084.github.io/xabber-ng/#en">Comparison with screenshots</a> ·
   <a href="README.md">Русский</a>
 </p>
 
-In 0.8.10, swipe left on a photo without a caption to reply. To mark every message in one account as read, open its ⋯ menu in the contact list and choose Mark all messages as read. The text formatting setting now applies to Android notifications. Stickers load without a broken-image placeholder.
+In 0.8.11, spoilers are masked in chats and the contact list. Hold Send to choose a spoiler or timer. Settings → Help explains chat gestures. Pending subscription requests can be opened from the chat, and calls show elapsed time.
 
 ## How to use the new features in 0.8.8
 

@@ -278,6 +278,8 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
         Intent intent = ChatActivity.createSpecificChatIntent(context, account, user);
         intent.setAction(Intent.ACTION_SEND);
         intent.putExtra(Intent.EXTRA_STREAM, uri);
+        intent.setClipData(android.content.ClipData.newRawUri(null, uri));
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         return intent;
     }
 
@@ -286,6 +288,12 @@ public class ChatActivity extends ManagedActivity implements OnContactChangedLis
         Intent intent = ChatActivity.createSpecificChatIntent(context, account, user);
         intent.setAction(Intent.ACTION_SEND_MULTIPLE);
         intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+        if (uris != null && !uris.isEmpty()) {
+            var files = android.content.ClipData.newRawUri(null, uris.get(0));
+            for (int i = 1; i < uris.size(); i++) files.addItem(new android.content.ClipData.Item(uris.get(i)));
+            intent.setClipData(files);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        }
         return intent;
     }
 

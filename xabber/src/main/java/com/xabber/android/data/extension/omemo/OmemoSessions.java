@@ -306,9 +306,11 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
                     ? decryptMonocles(item.getAccount(), original, null) : decryptModern(item.getAccount(), original);
             if (plain == null || session.stopped) return;
             protectTrustedLiveReply(session,original,plain,CarbonExtension.Direction.received);
+            com.xabber.android.data.message.ReceiptManager.getInstance().onDecryptedMessage(item, original);
             Application.getInstance().runOnUiThread(() -> {
-                if (!terminal && !session.stopped && !Application.getInstance().isClosing())
-                    MessageManager.getInstance().onStanza(item,plain);
+                if (!terminal && !session.stopped && !Application.getInstance().isClosing()) {
+                    MessageManager.getInstance().onStanza(item, plain);
+                }
             });
         }, stanza -> stanza instanceof Message
                 && (OmemoEnvelope.containsOmemo2(stanza) || OmemoEnvelope.containsMonocles(stanza)));
@@ -318,8 +320,11 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
                 Message plain = session.materialize((Message) stanza,content);
                 if (plain != null) {
                     protectTrustedLiveReply(session,(Message)stanza,plain,CarbonExtension.Direction.received);
+                    com.xabber.android.data.message.ReceiptManager.getInstance().onDecryptedMessage(item, (Message) stanza);
                     Application.getInstance().runOnUiThread(() -> {
-                        if (!terminal && !session.stopped && !Application.getInstance().isClosing()) MessageManager.getInstance().onStanza(item,plain);
+                        if (!terminal && !session.stopped && !Application.getInstance().isClosing()) {
+                            MessageManager.getInstance().onStanza(item, plain);
+                        }
                     });
                 }
             }

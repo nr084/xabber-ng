@@ -68,6 +68,16 @@ public class ReceiptManager implements OnPacketListener {
 
     @Override
     public void onStanza(ConnectionItem connection, Stanza packet) {
+        if (com.xabber.android.data.extension.omemo.OmemoSessions.containsEncrypted(packet)) return;
+        processReceipt(connection, packet);
+    }
+
+    /** Applies the original request only after the encrypted body has been authenticated. */
+    public void onDecryptedMessage(ConnectionItem connection, Message original) {
+        processReceipt(connection, original);
+    }
+
+    private void processReceipt(ConnectionItem connection, Stanza packet) {
         if (!(connection instanceof AccountItem)) {
             return;
         }

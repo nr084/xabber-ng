@@ -114,6 +114,14 @@ public class ReconnectionManager implements OnAccountRemovedListener, OnTimerLis
                 - reconnectionInfo.getLastReconnectionTimeMillis());
     }
 
+    void onDefaultNetworkChanged() {
+        for (AccountJid id : AccountManager.getInstance().getEnabledAccounts()) {
+            AccountItem account = AccountManager.getInstance().getAccount(id);
+            if (account != null && isAccountNeedConnection(account)) requestReconnect(id);
+        }
+        onTimer();
+    }
+
     public void connectNewAccount(AccountItem account) {
         ReconnectionInfo info = getReconnectionInfo(account.getAccount());
         info.reset();

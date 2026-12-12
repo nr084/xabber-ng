@@ -278,4 +278,11 @@
     <string name="ng_app_language_key" translatable="false">ng_app_language</string>
     <string name="ng_app_language">App language</string>
     <string name="ng_app_language_system">System language</string>
+    <string name="ng_chat_autoload_photos">Automatically load photos</string>
+    <string name="ng_check_encryption_support">Check support</string>
+    <string name="ng_help_chat">Chat. Tap a photo to open it. Tap the paperclip to attach a file or hold it to record a voice message. Hold the emoji button for stickers. Swipe a message left to reply or hold it for actions. Hold Send to choose a spoiler or timer.</string>
+    <string name="ng_help_security">Encryption. Tap the lock above the composer to choose a mode and see devices. Confirm fingerprints with your contact. Use the phone icon to start a call.</string>
+    <string name="ng_help_preferences">Settings. Open the main menu to choose a theme, language, notification sound or chat options. In Chat settings you can change text formatting and photo loading. Hold the account avatar to switch accounts.</string>
+    <string name="ng_tap_to_load_photo">Photo · Tap to download</string>
+    <string name="ng_help_title">Help</string>
 </resources>

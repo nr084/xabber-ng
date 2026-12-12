@@ -20,7 +20,7 @@ import com.xabber.android.ui.color.AccountPainter;
 import com.xabber.android.ui.color.ColorManager;
 
 public abstract class BaseContactDialog extends DialogFragment
-        implements DialogInterface.OnClickListener, DialogInterface.OnShowListener {
+        implements DialogInterface.OnClickListener {
 
     public static final String ARGUMENT_ACCOUNT = "com.xabber.android.ui.dialog.BaseContactDialog.ARGUMENT_ACCOUNT";
     public static final String ARGUMENT_CONTACT = "com.xabber.android.ui.dialog.BaseContactDialog.ARGUMENT_CONTACT";
@@ -81,7 +81,6 @@ public abstract class BaseContactDialog extends DialogFragment
             builder.setNeutralButton(neutralButtonTextResource, this);
         }
         dialog = builder.create();
-        dialog.setOnShowListener(this);
 
         return dialog;
     }
@@ -104,13 +103,6 @@ public abstract class BaseContactDialog extends DialogFragment
     }
 
     @Override
-    public void onShow(DialogInterface dialog) {
-        this.dialog.getButton(Dialog.BUTTON_POSITIVE).setTextColor(accountPainter.getAccountTextColor(account));
-        this.dialog.getButton(Dialog.BUTTON_NEGATIVE).setTextColor(accountPainter.getGreyMain());
-        this.dialog.getButton(Dialog.BUTTON_NEUTRAL).setTextColor(accountPainter.getGreyMain());
-    }
-
-    @Override
     public void onClick(DialogInterface dialog, int which) {
         switch (which) {
             case Dialog.BUTTON_POSITIVE:
@@ -127,4 +119,3 @@ public abstract class BaseContactDialog extends DialogFragment
         }
     }
 }
-

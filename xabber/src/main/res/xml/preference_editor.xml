@@ -90,6 +90,10 @@
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/ng_settings_help">
         <Preference
+            android:key="ng_in_app_help"
+            android:title="@string/ng_help_title"
+            android:icon="@drawable/ic_info_grey600_24dp" />
+        <Preference
         android:key="@string/preference_debug"
         android:title="@string/preference_debug">
         <intent

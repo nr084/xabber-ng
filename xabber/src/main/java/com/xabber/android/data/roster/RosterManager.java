@@ -390,19 +390,17 @@ public class RosterManager implements OnDisconnectListener, OnAccountEnabledList
      *
      */
     public void removeContact(AccountJid account, UserJid user) {
-
         final Roster roster = getRoster(account);
-
-        if (roster == null) {
+        if (roster == null || !roster.isLoaded()) {
+            Application.getInstance().onError(R.string.NOT_CONNECTED);
             return;
         }
-
-        final RosterEntry entry = roster.getEntry(user.getJid().asBareJid());
-
+        var bare = user.getBareJid();
+        final RosterEntry entry = roster.getEntry(bare);
         if (entry == null) {
+            onContactsDeleted(account, java.util.Collections.singletonList(bare));
             return;
         }
-
         Application.getInstance().runInBackgroundUserRequest(new Runnable() {
             @Override
             public void run() {

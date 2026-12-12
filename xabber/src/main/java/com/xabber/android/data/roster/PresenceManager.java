@@ -107,7 +107,10 @@ public class PresenceManager implements OnLoadListener, OnAccountDisabledListene
      * @return <code>null</code> can be returned.
      */
     public SubscriptionRequest getSubscriptionRequest(AccountJid account, UserJid user) {
-        return subscriptionRequestProvider.get(account, user);
+        var request = subscriptionRequestProvider.get(account, user.getBareUserJid());
+        if (request != null) return request;
+        return pendingSubscriptions().contains(pendingKey(account, user))
+                ? new SubscriptionRequest(account, user.getBareUserJid()) : null;
     }
 
     /**
@@ -140,6 +143,20 @@ public class PresenceManager implements OnLoadListener, OnAccountDisabledListene
         if (createChat) createChatForNewContact(account, user);
     }
 
+    private static android.content.SharedPreferences pendingSubscriptions() {
+        return Application.getInstance().getSharedPreferences("pending_presence_subscriptions", android.content.Context.MODE_PRIVATE);
+    }
+
+    private static void notifySubscriptionChanged(AccountJid account, UserJid user) {
+        org.greenrobot.eventbus.EventBus.getDefault().post(
+                new com.xabber.android.data.message.MessageUpdateEvent(account, user.getBareUserJid()));
+    }
+
+    private static String pendingKey(AccountJid account, UserJid user) {
+        String scope = account.toString() + "\n" + user.getBareJid();
+        return java.util.UUID.nameUUIDFromBytes(scope.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+    }
+
     private void removeRequestedSubscription(AccountJid account, UserJid user) {
         Set<UserJid> set = requestedSubscriptions.get(account);
         if (set != null) {
@@ -154,8 +171,10 @@ public class PresenceManager implements OnLoadListener, OnAccountDisabledListene
         Presence packet = new Presence(Presence.Type.subscribed);
         packet.setTo(user.getBareJid());
         StanzaSender.sendStanza(account, packet);
-        subscriptionRequestProvider.remove(account, user);
+        pendingSubscriptions().edit().remove(pendingKey(account, user)).apply();
+        subscriptionRequestProvider.remove(account, user.getBareUserJid());
         removeRequestedSubscription(account, user);
+        notifySubscriptionChanged(account, user);
     }
 
     /** Added available action to chat, to show chat in recent chats */
@@ -172,8 +191,10 @@ public class PresenceManager implements OnLoadListener, OnAccountDisabledListene
         Presence packet = new Presence(Presence.Type.unsubscribed);
         packet.setTo(user.getBareJid());
         StanzaSender.sendStanza(account, packet);
-        subscriptionRequestProvider.remove(account, user);
+        pendingSubscriptions().edit().remove(pendingKey(account, user)).apply();
+        subscriptionRequestProvider.remove(account, user.getBareUserJid());
         removeRequestedSubscription(account, user);
+        notifySubscriptionChanged(account, user);
     }
 
     public boolean hasSubscriptionRequest(AccountJid account, UserJid bareAddress) {
@@ -384,7 +405,9 @@ public class PresenceManager implements OnLoadListener, OnAccountDisabledListene
             }
             subscriptionRequestProvider.remove(account, from);
         } else {
-            subscriptionRequestProvider.add(new SubscriptionRequest(account, from), null);
+            pendingSubscriptions().edit().putBoolean(pendingKey(account, from), true).apply();
+            subscriptionRequestProvider.add(new SubscriptionRequest(account, from.getBareUserJid()), null);
+            notifySubscriptionChanged(account, from);
         }
     }
 

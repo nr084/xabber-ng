@@ -56,14 +56,7 @@ public class ContactDeleteDialogFragment extends DialogFragment implements Dialo
         if (which == Dialog.BUTTON_POSITIVE) {
             MessageManager.getInstance().closeChat(account, user);
 
-            try {
-                // discard subscription
-                PresenceManager.getInstance().discardSubscription(account, user);
-            } catch (NetworkException e) {
-                Application.getInstance().onError(R.string.CONNECTION_FAILED);
-            }
-
-            // delete chat
+            // Archive chat history locally.
             AbstractChat chat = MessageManager.getInstance().getChat(account, user);
             if (chat != null) {
                 chat.setArchived(true, true);
@@ -71,6 +64,15 @@ public class ContactDeleteDialogFragment extends DialogFragment implements Dialo
 
             // remove roster contact
             RosterManager.getInstance().removeContact(account, user);
+            if (PresenceManager.getInstance().hasSubscriptionRequest(account, user)) {
+                Application.getInstance().runInBackgroundUserRequest(() -> {
+                    try {
+                        PresenceManager.getInstance().discardSubscription(account, user);
+                    } catch (NetworkException error) {
+                        Application.getInstance().onError(error);
+                    }
+                });
+            }
 
             if (getActivity() instanceof ContactActivity) {
                 startActivity(ContactListActivity.createIntent(getActivity()));

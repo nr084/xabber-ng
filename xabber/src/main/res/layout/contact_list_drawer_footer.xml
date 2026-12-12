@@ -120,7 +120,7 @@
         <ImageView
             android:layout_width="24dp"
             android:layout_height="24dp"
-            app:tint="?android:attr/textColorSecondary"
+            app:tint="#757575"
             android:src="@drawable/ic_stat_offline" />
 
         <TextView

@@ -122,8 +122,8 @@ public class MessageVH extends BasicMessageVH implements View.OnClickListener, V
                     0, expired.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             messageText.setText(expired);
         } else if (spoiler != null && !extraData.spoilerVisible) {
-            messageText.setText(spoiler.isBlank() ? messageText.getContext().getString(R.string.ng_spoiler_reveal)
-                    : messageText.getContext().getString(R.string.ng_spoiler_reveal_hint, spoiler));
+            messageText.setText(SpoilerMask.render(
+                    messageText.getContext().getText(R.string.ng_spoiler_reveal)));
         } else if (messageItem.getMarkupText() != null && !messageItem.getMarkupText().isEmpty())
             messageText.setText(Html.fromHtml(
                     messageItem.getMarkupText().replace("\n", "<br/>").concat(" &zwj;"),

@@ -7,7 +7,7 @@
     <string name="ng_ephemeral_5_minutes">5 minutes</string>
     <string name="ng_ephemeral_1_hour">1 hour</string>
     <string name="ng_ephemeral_1_day">1 day</string>
-    <string name="ng_send_immediately">Immediately</string>
+    <string name="ng_send_immediately">Normal message</string>
     <string name="ng_ephemeral_badge_seconds">30s</string>
     <string name="ng_ephemeral_badge_minutes">5m</string>
     <string name="ng_ephemeral_badge_hour">1h</string>
@@ -18,4 +18,5 @@
     <string name="ng_ephemeral_remaining_minutes">Message will disappear in %1$d min</string>
     <string name="ng_ephemeral_remaining_hours">Message will disappear in %1$d hr</string>
     <string name="ng_ephemeral_remaining_days">Message will disappear in %1$d d</string>
+    <string name="ng_send_disappears_after">Disappears after</string>
 </resources>

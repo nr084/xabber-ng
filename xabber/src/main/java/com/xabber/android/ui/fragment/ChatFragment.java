@@ -293,6 +293,10 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         editBanner = view.findViewById(R.id.ng_edit_banner);
         cancelEditButton = view.findViewById(R.id.ng_cancel_edit);
         cancelEditButton.setOnClickListener(v -> finishEditing());
+        view.findViewById(R.id.ng_chat_subscription).setOnClickListener(clicked -> {
+            com.xabber.android.ui.dialog.ContactSubscriptionDialog.newInstance(account, user)
+                    .show(getActivity().getFragmentManager(), "chat_subscription");
+        });
         composerSecurityRow = view.findViewById(R.id.ng_composer_security_row);
         composerSecurityIcon = view.findViewById(R.id.ng_composer_security_icon);
         composerSecurityTitle = view.findViewById(R.id.ng_composer_security_title);
@@ -1079,6 +1083,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     public void onEvent(MessageUpdateEvent event) {
         if (account.equals(event.getAccount()) && user.equals(event.getUser())) {
             updateUnread();
+            updateComposerSecurity();
         }
     }
 
@@ -1148,11 +1153,21 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             boolean canChangePolicy = required || !OTRManager.getInstance().blocksOmemo(account, user);
             if ((showPolicy && canChangePolicy) || SettingsManager.requiredChatEncryption(account)
                     == SettingsManager.RequiredChatEncryption.monocles_pq) {
-                menu.add(Menu.NONE, Menu.NONE, 0, R.string.ng_monocles_check)
-                        .setOnMenuItemClickListener(item -> {
-                            checkMonoclesDevices();
-                            return true;
-                        });
+                var support = menu.addSubMenu(R.string.ng_check_encryption_support);
+                support.add(R.string.ng_monocles_pq).setOnMenuItemClickListener(item -> {
+                    checkMonoclesDevices();
+                    return true;
+                });
+                if (canChangePolicy) {
+                    support.add(R.string.ng_composer_modern).setOnMenuItemClickListener(item -> {
+                        checkOmemoSupport(OmemoSessions.ChatRequirement.OMEMO_2);
+                        return true;
+                    });
+                    support.add(R.string.ng_composer_legacy).setOnMenuItemClickListener(item -> {
+                        checkOmemoSupport(OmemoSessions.ChatRequirement.OMEMO);
+                        return true;
+                    });
+                }
             }
             MenuItem policy = menu.add(Menu.NONE, Menu.NONE, 0, policyLabel);
             policy.setVisible(showPolicy);
@@ -1208,6 +1223,29 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void checkOmemoSupport(OmemoSessions.ChatRequirement mode) {
+        AccountJid owner = account;
+        UserJid peer = user;
+        Application app = Application.getInstance();
+        app.runInBackgroundUserRequest(() -> {
+            try {
+                var sessions = OmemoSessions.getInstance();
+                boolean supported = mode == OmemoSessions.ChatRequirement.OMEMO_2
+                        ? !sessions.checkModernDevices(owner, peer).devices().isEmpty()
+                        : !sessions.devices(owner, peer).peer().devices().isEmpty();
+                app.runOnUiThread(() -> {
+                    if (!isAdded() || getView() == null || !owner.equals(account) || !peer.equals(user)) return;
+                    if (supported) saveOmemoPolicy(mode);
+                    else app.onError(R.string.omemo_no_devices);
+                });
+            } catch (InterruptedException stopped) {
+                Thread.currentThread().interrupt();
+            } catch (Exception unavailable) {
+                app.onError(R.string.omemo_refresh_error);
+            }
+        });
     }
 
     private void checkMonoclesDevices() {
@@ -1396,13 +1434,39 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     }
 
     private void showSendOptions() {
-        CharSequence[] labels = new CharSequence[SEND_MODE_LABELS.length];
-        for (int option = 0; option < SEND_MODE_LABELS.length; option++) labels[option] = getText(SEND_MODE_LABELS[option]);
+        int[] modes = {0, SEND_SPOILER, -1, 1, 2, 3, 4};
+        int selected = 0;
+        CharSequence[] labels = new CharSequence[modes.length];
+        for (int row = 0; row < modes.length; row++) {
+            int mode = modes[row];
+            labels[row] = getText(mode < 0 ? R.string.ng_send_disappears_after : SEND_MODE_LABELS[mode]);
+            if (mode == sendMode) selected = row;
+        }
+        var adapter = new android.widget.ArrayAdapter<CharSequence>(requireContext(),
+                android.R.layout.simple_list_item_single_choice, labels) {
+            @Override public boolean areAllItemsEnabled() { return false; }
+            @Override public boolean isEnabled(int position) { return modes[position] >= 0; }
+            @Override public View getView(int position, View recycled, ViewGroup parent) {
+                if (modes[position] >= 0) return super.getView(position,
+                        recycled instanceof android.widget.CheckedTextView ? recycled : null, parent);
+                var heading = new TextView(parent.getContext());
+                heading.setText(labels[position]);
+                heading.setTextSize(13);
+                heading.setPaddingRelative(Utils.dipToPx(20, heading.getContext()), 0, 0, 0);
+                heading.setMinHeight(Utils.dipToPx(30, heading.getContext()));
+                heading.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+                androidx.core.view.ViewCompat.setAccessibilityHeading(heading, true);
+                return heading;
+            }
+        };
+        int checked = selected;
         new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.ng_send_options)
-                .setSingleChoiceItems(labels, sendMode, (dialog, option) -> {
+                .setSingleChoiceItems(adapter, checked, (dialog, row) -> {
+                    int option = modes[row];
+                    if (option < 0) return;
                     if (option != 0 && !canSendEphemeralText()) {
-                        ((AlertDialog) dialog).getListView().setItemChecked(sendMode, true);
+                        ((AlertDialog) dialog).getListView().setItemChecked(checked, true);
                         Toast.makeText(requireContext(), R.string.ng_ephemeral_unavailable, Toast.LENGTH_LONG).show();
                         return;
                     }
@@ -1602,6 +1666,13 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     /** Shows the next-send policy, never a promise that an unsent message is already protected. */
     private void updateComposerSecurity() {
         if (composerSecurityRow == null || !isAdded()) return;
+        View content = getView();
+        if (content != null) {
+            var subscription = content.findViewById(R.id.ng_chat_subscription);
+            subscription.setVisibility(account != null && user != null
+                    && com.xabber.android.data.roster.PresenceManager.getInstance()
+                            .hasSubscriptionRequest(account, user) ? View.VISIBLE : View.GONE);
+        }
         boolean timed = updateSendTimerBadge();
         AbstractChat chat = getChat();
         if (chat == null || chat instanceof RoomChat

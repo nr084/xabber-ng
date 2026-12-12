@@ -93,6 +93,7 @@ public class FileMessageVH extends MessageVH
 
     protected void setupImageOrFile(MessageItem messageItem, Context context) {
         resetPreviewFrame();
+        messageText.setOnClickListener(null);
         messageImage.setContentDescription(null);
         fileLayout.setVisibility(View.GONE);
         messageImage.setVisibility(View.GONE);
@@ -120,6 +121,16 @@ public class FileMessageVH extends MessageVH
             ImageGridBuilder.bindStickerPreview(messageImage, image.getFilePath(), image.getFileUrl(), side);
             messageImage.setVisibility(View.VISIBLE);
         } else if (messageItem.haveAttachments()) {
+            var files = messageItem.getAttachments();
+            if (files.size() == 1 && files.first().isImage()
+                    && android.text.TextUtils.isEmpty(files.first().getFilePath())
+                    && (files.first().getProtectedSource() != null
+                            || !com.xabber.android.data.SettingsManager.connectionLoadImages())
+                    && android.text.TextUtils.isEmpty(messageItem.getText())) {
+                messageText.setText(R.string.ng_tap_to_load_photo);
+                messageText.setOnClickListener(label -> onClick(messageImage));
+                messageText.setVisibility(View.VISIBLE);
+            }
             setUpImage(messageItem.getAttachments());
             setUpFile(messageItem.getAttachments(), context);
         } else if (messageItem.isImage()) {

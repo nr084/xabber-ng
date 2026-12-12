@@ -38,6 +38,23 @@ public class  NetworkManager implements OnCloseListener, OnInitializedListener {
     private final ConnectivityReceiver connectivityReceiver;
 
     private final ConnectivityManager connectivityManager;
+    private android.net.Network defaultNetwork;
+    private final ConnectivityManager.NetworkCallback networkCallback = new ConnectivityManager.NetworkCallback() {
+        @Override public void onCapabilitiesChanged(android.net.Network network, android.net.NetworkCapabilities capabilities) {
+            if (!capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)) return;
+            Application.getInstance().runOnUiThread(() -> {
+                if (!network.equals(connectivityManager.getActiveNetwork()) || network.equals(defaultNetwork)) return;
+                defaultNetwork = network;
+                ReconnectionManager.getInstance().onDefaultNetworkChanged();
+            });
+        }
+
+        @Override public void onLost(android.net.Network network) {
+            Application.getInstance().runOnUiThread(() -> {
+                if (network.equals(defaultNetwork)) defaultNetwork = null;
+            });
+        }
+    };
 
 
 
@@ -64,6 +81,7 @@ public class  NetworkManager implements OnCloseListener, OnInitializedListener {
         filter.addAction(ConnectivityManager.CONNECTIVITY_ACTION);
         ContextCompat.registerReceiver(Application.getInstance(), connectivityReceiver, filter,
                 ContextCompat.RECEIVER_NOT_EXPORTED);
+        connectivityManager.registerDefaultNetworkCallback(networkCallback);
         WakeLockManager.onWakeLockSettingsChanged();
         WakeLockManager.onWifiLockSettingsChanged();
     }
@@ -71,6 +89,7 @@ public class  NetworkManager implements OnCloseListener, OnInitializedListener {
     @Override
     public void onClose() {
         try {
+            connectivityManager.unregisterNetworkCallback(networkCallback);
             Application.getInstance().unregisterReceiver(connectivityReceiver);
         } catch (IllegalArgumentException e) {
             LogManager.exception(LOG_TAG, e);

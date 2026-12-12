@@ -9,6 +9,13 @@
     android:orientation="vertical"
     >
 
+    <Button
+        android:id="@+id/ng_chat_subscription"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/subscription_request_message"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/ng_composer_security_row"
         android:layout_width="wrap_content"
@@ -174,7 +181,7 @@
         android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:padding="12dp"
-        android:src="@drawable/ic_attach_file_black_24dp"
+        android:src="@drawable/ng_chat_attachment"
         app:tint="?attr/chat_input_button_color"
         />
 

@@ -7,7 +7,7 @@
     <string name="ng_ephemeral_5_minutes">5 минут</string>
     <string name="ng_ephemeral_1_hour">1 час</string>
     <string name="ng_ephemeral_1_day">1 день</string>
-    <string name="ng_send_immediately">Немедленно</string>
+    <string name="ng_send_immediately">Обычное сообщение</string>
     <string name="ng_ephemeral_badge_seconds">30с</string>
     <string name="ng_ephemeral_badge_minutes">5м</string>
     <string name="ng_ephemeral_badge_hour">1ч</string>
@@ -18,4 +18,5 @@
     <string name="ng_ephemeral_remaining_minutes">Сообщение исчезнет через %1$d мин</string>
     <string name="ng_ephemeral_remaining_hours">Сообщение исчезнет через %1$d ч</string>
     <string name="ng_ephemeral_remaining_days">Сообщение исчезнет через %1$d дн</string>
+    <string name="ng_send_disappears_after">Исчезнет через</string>
 </resources>

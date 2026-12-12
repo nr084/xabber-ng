@@ -577,7 +577,7 @@ public class ContactListActivity extends ManagedActivity implements OnAccountCha
                 break;
             }
             case Intent.ACTION_SEND:
-                if (!isSharedText(getIntent().getType())) {
+                if (getIntent().getParcelableExtra(Intent.EXTRA_STREAM) instanceof Uri) {
                     // share file
                     if (getIntent().getExtras() != null) {
                         action = null;
@@ -807,9 +807,6 @@ public class ContactListActivity extends ManagedActivity implements OnAccountCha
         }
     }
 
-    private boolean isSharedText(String type) {
-        return type.contains("text/plain");
-    }
 
     public void showShowcase(boolean show) {
         showcaseView.setVisibility(show ? View.VISIBLE : View.INVISIBLE);
