@@ -1,10 +1,14 @@
 package com.xabber.android.data.call;
 
+import android.Manifest;
+import android.os.Build;
 import androidx.test.platform.app.InstrumentationRegistry;
+import com.xabber.android.utils.LocalNetworkAccess;
 import java.lang.reflect.Proxy;
 import java.util.Collections;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import org.jivesoftware.smack.provider.ProviderManager;
 import org.jivesoftware.smack.util.PacketParserUtils;
 import org.jivesoftware.smackx.jingle.element.Jingle;
 import org.jxmpp.jid.FullJid;
@@ -16,8 +20,19 @@ import static org.junit.Assert.*;
 public class NativeCallNegotiationTest {
 
     @Test public void nativeResponderAcceptsJingleOfferAndCreatesAnswer() throws Exception {
+        var instrumentation = InstrumentationRegistry.getInstrumentation();
+        var context = instrumentation.getTargetContext();
+        if (Build.VERSION.SDK_INT >= 28) {
+            instrumentation.getUiAutomation().grantRuntimePermission(context.getPackageName(), Manifest.permission.RECORD_AUDIO);
+        }
+        if (Build.VERSION.SDK_INT >= 37) {
+            instrumentation.getUiAutomation().grantRuntimePermission(context.getPackageName(), LocalNetworkAccess.PERMISSION);
+        }
+        // Account initialization is skipped in this test. Use the same parser as live calls.
+        var previousProvider = ProviderManager.getIQProvider(Jingle.ELEMENT, Jingle.NAMESPACE);
+        ProviderManager.addIQProvider(Jingle.ELEMENT, Jingle.NAMESPACE, new JingleEnvelopeProvider());
         PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(
-                InstrumentationRegistry.getInstrumentation().getTargetContext()).createInitializationOptions());
+                context).createInitializationOptions());
         PeerConnectionFactory factory = PeerConnectionFactory.builder()
                 .setVideoDecoderFactory(new SoftwareVideoDecoderFactory())
                 .setVideoEncoderFactory(new SoftwareVideoEncoderFactory()).createPeerConnectionFactory();
@@ -86,6 +101,8 @@ public class NativeCallNegotiationTest {
                 assertTrue("Expected incoming audio packets at each endpoint", packets >= 2);
             }
         } finally {
+            if (previousProvider == null) ProviderManager.removeIQProvider(Jingle.ELEMENT, Jingle.NAMESPACE);
+            else ProviderManager.addIQProvider(Jingle.ELEMENT, Jingle.NAMESPACE, previousProvider);
             if (caller != null) caller.dispose();
             if (callee != null) callee.dispose();
             outgoingTrack.dispose();

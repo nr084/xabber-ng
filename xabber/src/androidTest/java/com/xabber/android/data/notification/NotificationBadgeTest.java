@@ -19,7 +19,9 @@ public class NotificationBadgeTest {
         Bitmap pixels = draw(((AdaptiveIconDrawable) icon).getBackground());
         for (int y = 0; y < 72; y++)
             for (int x = 0; x < 72; x++)
-                assertEquals(0xffffd53d, pixels.getPixel(x, y));
+                assertEquals(255, Color.alpha(pixels.getPixel(x, y)));
+        assertEquals(0xfffff5c9, pixels.getPixel(36, 0));
+        assertEquals(0xffffe98f, pixels.getPixel(36, 71));
     }
 
     @Test public void statusGlyphKeepsTransparentMargin() {

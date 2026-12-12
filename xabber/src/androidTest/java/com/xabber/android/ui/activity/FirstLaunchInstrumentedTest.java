@@ -36,7 +36,8 @@ public class FirstLaunchInstrumentedTest {
         assertNotNull(launch);
         org.junit.Assert.assertEquals("Xabber NG", launch.resolveActivityInfo(
                 target.getPackageManager(), 0).loadLabel(target.getPackageManager()).toString());
-        instrumentation.startActivitySync(launch);
+        // The launcher runs in the diagnostics process and starts the client activity itself.
+        target.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
 
         TutorialActivity tutorial = waitForResumed(TutorialActivity.class);
         AccountAddActivity account = null;
