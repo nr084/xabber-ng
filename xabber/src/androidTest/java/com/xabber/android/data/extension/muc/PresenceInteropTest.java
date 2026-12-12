@@ -140,7 +140,7 @@ public class PresenceInteropTest {
             instrumentation.runOnMainSync(() -> presence.handleSubscriptionRequest(id, user));
             assertTrue(presence.hasSubscriptionRequest(id, user));
             var rosterManager = com.xabber.android.data.roster.RosterManager.getInstance();
-            instrumentation.runOnMainSync(() -> rosterManager.removeContact(id, user));
+            instrumentation.runOnMainSync(() -> rosterManager.removeContact(id, user, null));
             assertTrue("Decline sent", declined.await(8, java.util.concurrent.TimeUnit.SECONDS));
             await("server removed contact", () -> roster.getEntry(bare) == null);
             await("local pending request cleared", () -> !presence.hasSubscriptionRequest(id, user));
