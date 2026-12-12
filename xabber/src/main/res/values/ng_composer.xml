@@ -9,8 +9,6 @@
     <string name="ng_composer_otr_encrypted">OTR</string>
     <string name="ng_composer_otr_required">OTR</string>
     <string name="ng_composer_otr_required_detail">Waiting for a secure OTR session</string>
-    <string name="ng_composer_otr_finished">OTR session ended</string>
-    <string name="ng_composer_otr_finished_detail">Check protection before sending</string>
     <string name="ng_composer_otr_detail">Legacy protocol · Both devices must be online</string>
     <string name="ng_composer_open_devices">OMEMO settings</string>
     <string name="ng_composer_send_omemo">Send with required OMEMO encryption</string>

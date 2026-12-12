@@ -27,7 +27,7 @@ final class Omemo2PeerDirectory implements PeerDirectory {
     }
 
     @Override public String deviceListXML(String jid) throws Exception {
-        return fetch(jid, "devices", "current", "devices");
+        return fetch(jid, "devices", null, "devices");
     }
 
     void publishLocal(Omemo2StateBackend backend, String own) throws Exception {
@@ -128,20 +128,32 @@ final class Omemo2PeerDirectory implements PeerDirectory {
     private String fetch(String jid, String nodeName, String id, String element) throws Exception {
         String ns = OmemoEnvelope.OMEMO2_NAMESPACE;
         String node = ns + ":" + nodeName;
-        var requested = new ItemsExtension(ItemsExtension.ItemsElementType.items, node, List.of(new Item(id)));
-        PubSub request = PubSub.createPubsubPacket(JidCreate.entityBareFrom(jid), IQ.Type.get, requested);
+        var recipient = JidCreate.entityBareFrom(jid);
+        List<Item> selection = id == null ? List.of() : List.of(new Item(id));
+        var requested = new ItemsExtension(ItemsExtension.ItemsElementType.items, node, selection);
+        PubSub request = PubSub.createPubsubPacket(recipient, IQ.Type.get, requested);
         IQ response = connection.createStanzaCollectorAndSend(request).nextResultOrThrow();
-        if (!(response instanceof PubSub pubsub)) throw new IOException("Unexpected OMEMO 2 PubSub response");
+        if (!(response instanceof PubSub pubsub)) throw new DirectoryResponseException("unexpected-response");
+        if (!MonoclesPqDeviceList.matchesDirectorySender(recipient, connection.getUser().asBareJid(), response.getFrom())) {
+            throw new DirectoryResponseException("unexpected-sender");
+        }
         ItemsExtension returned = pubsub.getExtension(PubSubElementType.ITEMS);
-        if (returned == null || !node.equals(returned.getNode())) throw new IOException("Unexpected OMEMO 2 node");
+        if (returned == null || !node.equals(returned.getNode())) throw new DirectoryResponseException("unexpected-node");
         var items = returned.getItems();
+        if (id == null && (items == null || items.isEmpty())) return "<devices xmlns='" + ns + "'/>";
         if (items == null || items.size() != 1 || !(items.get(0) instanceof PayloadItem<?> item)
-                || !id.equals(item.getId())) {
-            throw new IOException("Missing requested OMEMO 2 item");
+                || (id != null && !id.equals(item.getId()))) {
+            throw new DirectoryResponseException("unexpected-item");
         }
         ExtensionElement payload = item.getPayload();
         if (payload == null || !ns.equals(payload.getNamespace()) || !element.equals(payload.getElementName()))
-            throw new IOException("Unexpected OMEMO2 item");
+            throw new DirectoryResponseException("unexpected-payload");
         return payload.toXML().toString();
+    }
+
+    static final class DirectoryResponseException extends IOException {
+        DirectoryResponseException(String reason) {
+            super(reason);
+        }
     }
 }

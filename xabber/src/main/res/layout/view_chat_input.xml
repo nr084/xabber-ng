@@ -14,8 +14,12 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
+        android:layout_marginHorizontal="8dp"
+        android:layout_marginVertical="4dp"
+        android:background="@drawable/ng_fingerprint_card"
         android:paddingStart="12dp"
         android:paddingEnd="12dp"
+        android:paddingBottom="8dp"
         android:visibility="gone">
 
         <TextView
@@ -30,21 +34,25 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="end"
+            android:layout_marginTop="6dp"
             android:orientation="horizontal">
 
             <Button
                 android:id="@+id/ng_chat_subscription_decline"
-                style="?android:attr/borderlessButtonStyle"
-                android:layout_width="wrap_content"
+                style="@style/NgChatNoticeSecondary"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:text="@string/decline_contact"
                 android:textAllCaps="false" />
 
             <Button
                 android:id="@+id/ng_chat_subscription_accept"
-                style="?android:attr/borderlessButtonStyle"
-                android:layout_width="wrap_content"
+                style="@style/NgChatNoticePrimary"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
                 android:text="@string/accept_contact"
                 android:textAllCaps="false" />
         </LinearLayout>

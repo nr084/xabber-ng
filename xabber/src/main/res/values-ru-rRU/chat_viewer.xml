@@ -81,10 +81,10 @@
     <string name="otr_select_resource">Выберите устройство для установки сеанса OTR:</string>
     <string name="otr_select_toast_error">Сеанс OTR не установлен.</string>
     <string name="otr_select_toast_resources_not_found">Сеанс OTR не установлен. Собеседник не в сети.</string>
-    <string name="otr_verification_notify_title">Запрос на подтверждение подлинности сеанса OTR</string>
-    <string name="otr_verification_progress_title">Идёт подтверждение подлинности сеанса OTR</string>
-    <string name="otr_verification_notify_button">ОТКРЫТЬ</string>
-    <string name="otr_verification_notify_button_cancel">ОТМЕНИТЬ</string>
+    <string name="otr_verification_notify_title">Собеседник запрашивает проверку OTR</string>
+    <string name="otr_verification_progress_title">Идёт проверка подлинности OTR</string>
+    <string name="otr_verification_notify_button">Ответить</string>
+    <string name="otr_verification_notify_button_cancel">Отменить</string>
     <string name="message_hidden">Сообщение скрыто</string>
     <string name="chat_events_show_text_global">Использовать глобальные настройки</string>
     <string name="chat_events_show_text_always">Отображать текст сообщения</string>

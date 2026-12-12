@@ -83,8 +83,8 @@
     <string name="otr_select_toast_resources_not_found">OTR session not started. The contact is offline.</string>
     <string name="otr_verification_notify_title">OTR verification request</string>
     <string name="otr_verification_progress_title">OTR verification in progress</string>
-    <string name="otr_verification_notify_button">OPEN</string>
-    <string name="otr_verification_notify_button_cancel">CANCEL</string>
+    <string name="otr_verification_notify_button">Respond</string>
+    <string name="otr_verification_notify_button_cancel">Cancel</string>
     <string name="message_hidden">Message hidden</string>
 
     <string name="chat_events_show_text_global">Use global settings</string>

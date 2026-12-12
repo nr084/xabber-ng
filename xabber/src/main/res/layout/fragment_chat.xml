@@ -33,7 +33,7 @@
         android:paddingBottom="4dp"
         android:paddingTop="4dp"
         android:clipToPadding="false"
-        android:layout_above="@+id/secondBottomPanel"
+        android:layout_above="@+id/chatAuxiliaryPanels"
         android:layout_below="@+id/toolbar_default"
         />
 
@@ -89,28 +89,33 @@
         android:textSize="13sp"
         android:visibility="gone" />
 
-    <ViewStub
-        android:id="@+id/stubNotify"
-        android:inflatedId="@+id/notifyLayout"
-        android:layout="@layout/layout_chat_notify"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_above="@+id/secondBottomPanel"
-        />
-
     <View
         android:layout_width="match_parent"
         android:layout_height="4dp"
-        android:layout_above="@id/secondBottomPanel"
+        android:layout_above="@id/chatAuxiliaryPanels"
         android:background="@drawable/bottom_view_shadow"/>
 
-    <FrameLayout
-        android:id="@+id/secondBottomPanel"
+    <LinearLayout
+        android:id="@+id/chatAuxiliaryPanels"
         android:orientation="vertical"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_above="@id/bottomPanel"
-        />
+        android:layout_above="@id/bottomPanel">
+
+        <ViewStub
+            android:id="@+id/stubNotify"
+            android:inflatedId="@+id/notifyLayout"
+            android:layout="@layout/layout_chat_notify"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="8dp"
+            android:layout_marginVertical="4dp" />
+
+        <FrameLayout
+            android:id="@+id/secondBottomPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
 
     <RelativeLayout
         android:id="@+id/bottomPanel"
@@ -129,7 +134,7 @@
         android:id="@+id/btnScrollDown"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_above="@id/secondBottomPanel"
+        android:layout_above="@id/chatAuxiliaryPanels"
         android:layout_alignParentRight="true"
         android:clickable="true"
         android:visibility="gone"
@@ -191,7 +196,7 @@
         android:id="@+id/chat_last_history_progress_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_above="@id/secondBottomPanel"
+        android:layout_above="@id/chatAuxiliaryPanels"
         android:indeterminate="true"
         android:layout_marginBottom="-8dp"
         android:visibility="gone"

@@ -10,25 +10,12 @@
     android:visibility="visible"
     xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <LinearLayout
+    <Button
         android:id="@+id/actionJoin"
+        style="@style/NgChatNoticePrimary"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
-        android:padding="10dp"
-        android:background="?android:selectableItemBackground"
-        android:clickable="true"
-        android:focusable="true"
-        >
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textSize="16sp"
-            android:text="@string/button_join_conference"
-            android:textAllCaps="true"
-            />
-
-    </LinearLayout>
+        android:text="@string/button_join_conference" />
 
 </LinearLayout>

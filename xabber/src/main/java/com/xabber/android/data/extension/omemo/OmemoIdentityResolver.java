@@ -5,6 +5,7 @@ import java.io.IOException;
 import org.jivesoftware.smack.XMPPConnection;
 import org.jivesoftware.smack.packet.IQ;
 import org.jivesoftware.smackx.omemo.element.OmemoBundleElement;
+import org.jivesoftware.smackx.omemo.element.OmemoDeviceListElement;
 import org.jivesoftware.smackx.omemo.internal.OmemoDevice;
 import org.jivesoftware.smackx.omemo.signal.SignalOmemoKeyUtil;
 import org.jivesoftware.smackx.omemo.trust.OmemoFingerprint;
@@ -16,6 +17,28 @@ import org.jivesoftware.smackx.pubsub.packet.PubSub;
 /** Fetch the current public identity without overwriting an established session. */
 final class OmemoIdentityResolver {
     private OmemoIdentityResolver() { }
+
+    static java.util.Set<Integer> fetchDeviceIds(XMPPConnection connection, org.jxmpp.jid.BareJid peer)
+            throws Exception {
+        String node = org.jivesoftware.smackx.omemo.util.OmemoConstants.PEP_NODE_DEVICE_LIST;
+        var request = PubSub.createPubsubPacket(peer, IQ.Type.get,
+                new ItemsExtension(ItemsExtension.ItemsElementType.items, node, java.util.List.of()));
+        IQ response = connection.createStanzaCollectorAndSend(request).nextResultOrThrow();
+        if (!(response instanceof PubSub pubsub) || !(peer.equals(response.getFrom())
+                || (response.getFrom() == null && peer.equals(connection.getUser().asBareJid())))) {
+            throw new IOException("Unexpected early OMEMO device-list response");
+        }
+        ItemsExtension items = pubsub.getExtension(PubSubElementType.ITEMS);
+        if (items == null || !node.equals(items.getNode())) throw new IOException("Unexpected early OMEMO node");
+        var entries = items.getItems();
+        if (entries == null || entries.isEmpty()) return java.util.Set.of();
+        if (entries.size() != 1 || !(entries.get(0) instanceof PayloadItem<?> item)
+                || !(item.getPayload() instanceof OmemoDeviceListElement list)) {
+            throw new IOException("Unexpected early OMEMO device list");
+        }
+        return list.copyDeviceIds();
+    }
+
     static OmemoFingerprint fetch(XMPPConnection connection,OmemoDevice device) throws Exception {
         String node = device.getBundleNodeName();
         var request = PubSub.createPubsubPacket(device.getJid(), IQ.Type.get,

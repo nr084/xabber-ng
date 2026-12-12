@@ -80,6 +80,16 @@
         <item name="android:background">@drawable/ng_secondary_button</item>
         <item name="android:textColor">?android:attr/textColorPrimary</item>
     </style>
+    <style name="NgChatNoticePrimary" parent="NgPrimaryButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+    <style name="NgChatNoticeSecondary" parent="NgSecondaryButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+    </style>
     <style name="NgTextButton" parent="Widget.AppCompat.Button.Borderless">
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">15sp</item>

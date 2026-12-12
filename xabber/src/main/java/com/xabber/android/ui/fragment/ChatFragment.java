@@ -176,7 +176,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     private View previousHistoryProgressBar;
 
     private ViewStub stubNotify;
-    private RelativeLayout notifyLayout;
+    private View notifyLayout;
     private TextView tvNotifyTitle;
     private TextView tvNotifyAction;
 
@@ -187,7 +187,6 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     private LinearLayout inputLayout;
     private ViewStub stubJoin;
     private LinearLayout joinLayout;
-    private LinearLayout actionJoin;
     private RelativeLayout btnScrollDown;
     private TextView tvNewReceivedCount;
     private View interactionView;
@@ -645,6 +644,10 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
 
     @Override public void onDestroyView() {
         ++supportRequest;
+        notifyLayout = null;
+        tvNotifyTitle = null;
+        tvNotifyAction = null;
+        notifyIntent = null;
         ephemeralNotice.removeCallbacks(hideEphemeralNotice);
         roomHistoryNotice.removeCallbacks(showRoomHistoryNotice);
         if (stickerPicker != null) {
@@ -1911,15 +1914,10 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             detail = R.string.ng_composer_otr_required_detail;
             sendDescription = R.string.ng_composer_send_otr;
             protectedMode = true;
-        } else if (otr == SecurityLevel.finished) {
-            title = R.string.ng_composer_otr_finished;
-            detail = R.string.ng_composer_otr_finished_detail;
-            sendDescription = R.string.chat_send;
-            protectedMode = false;
         } else {
             title = R.string.ng_composer_plain;
             detail = R.string.ng_composer_plain_detail;
-            sendDescription = R.string.ng_composer_send_plain;
+            sendDescription = otr == SecurityLevel.finished ? R.string.chat_send : R.string.ng_composer_send_plain;
             protectedMode = false;
         }
 
@@ -1927,7 +1925,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         var colorProtocol = pq ? com.xabber.android.data.message.MessageEncryption.OMEMO_2_PQ
                 : modern != null ? (modern ? com.xabber.android.data.message.MessageEncryption.OMEMO_2
                 : com.xabber.android.data.message.MessageEncryption.OMEMO)
-                : !required && (protectedMode || otr == SecurityLevel.finished)
+                : !required && protectedMode
                 ? com.xabber.android.data.message.MessageEncryption.OTR : null;
         int color = com.xabber.android.ui.helper.EncryptionColors.forProtocol(colorProtocol, dark);
         int tint = ContextCompat.getColor(requireContext(), color);
@@ -2879,8 +2877,7 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
     private void inflateJoinLayout() {
         View view = stubJoin.inflate();
         joinLayout = (LinearLayout) view.findViewById(R.id.joinLayout);
-        actionJoin = (LinearLayout) view.findViewById(R.id.actionJoin);
-        actionJoin.setOnClickListener(this);
+        view.findViewById(R.id.actionJoin).setOnClickListener(this);
     }
 
     public void showJoinButtonIfNeed() {
@@ -2905,13 +2902,13 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
             inflateNotifyLayout();
         }
 
-        if (notifyIntent.getBooleanExtra(QuestionActivity.EXTRA_FIELD_CANCEL, false)) {
-            tvNotifyTitle.setText(R.string.otr_verification_progress_title);
-            tvNotifyAction.setText(R.string.otr_verification_notify_button_cancel);
-        } else {
-            tvNotifyTitle.setText(R.string.otr_verification_notify_title);
-            tvNotifyAction.setText(R.string.otr_verification_notify_button);
-        }
+        boolean checking = notifyIntent.getBooleanExtra(QuestionActivity.EXTRA_FIELD_CANCEL, false);
+        tvNotifyTitle.setText(checking ? R.string.otr_verification_progress_title
+                : R.string.otr_verification_notify_title);
+        tvNotifyAction.setText(checking ? R.string.otr_verification_notify_button_cancel
+                : R.string.otr_verification_notify_button);
+        tvNotifyAction.setBackgroundResource(checking ? R.drawable.ng_secondary_button : R.drawable.ng_primary_button);
+        tvNotifyAction.setTextColor(checking ? tvNotifyTitle.getCurrentTextColor() : android.graphics.Color.WHITE);
         notifyLayout.setVisibility(View.VISIBLE);
     }
 
@@ -2919,13 +2916,11 @@ public class ChatFragment extends FileInteractionFragment implements PopupMenu.O
         View view = stubNotify.inflate();
         tvNotifyTitle = (TextView) view.findViewById(R.id.tvNotifyTitle);
         tvNotifyAction = (TextView) view.findViewById(R.id.tvNotifyAction);
-        notifyLayout = (RelativeLayout) view.findViewById(R.id.notifyLayout);
-        notifyLayout.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (notifyIntent != null) startActivity(notifyIntent);
-                notifyLayout.setVisibility(View.GONE);
-            }
+        notifyLayout = view;
+        tvNotifyAction.setOnClickListener(v -> {
+            if (notifyIntent == null) return;
+            startActivity(notifyIntent);
+            notifyLayout.setVisibility(View.GONE);
         });
     }
 

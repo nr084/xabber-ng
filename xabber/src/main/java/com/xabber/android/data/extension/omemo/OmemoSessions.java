@@ -511,8 +511,8 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
             }
             session.initialize();
             synchronized (session.manager) {
-                session.manager.requestDeviceListUpdateFor(peer);
-                if (!peer.equals(session.manager.getOwnJid())) session.manager.requestDeviceListUpdateFor(session.manager.getOwnJid());
+                refreshLegacyDeviceList(session, peer);
+                if (!peer.equals(session.manager.getOwnJid())) refreshLegacyDeviceList(session, session.manager.getOwnJid());
                 if (session.manager.getDevicesOf(peer).isEmpty()) throw new IOException(Application.getInstance().getString(com.xabber.android.R.string.omemo_send_no_peer));
                 Map<OmemoDevice,OmemoFingerprint> currentIdentities = new HashMap<>();
                 java.util.Set<OmemoDevice> active = new java.util.HashSet<>(session.manager.getDevicesOf(peer));
@@ -805,7 +805,8 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
     }
 
     private static void logKeyCheckFailure(String protocol, String stage, Exception failure) {
-        String condition = failure instanceof XMPPException.XMPPErrorException xmpp
+        String condition = failure instanceof Omemo2PeerDirectory.DirectoryResponseException response
+                ? response.getMessage() : failure instanceof XMPPException.XMPPErrorException xmpp
                 && xmpp.getStanzaError() != null
                 ? String.valueOf(xmpp.getStanzaError().getCondition()) : failure.getClass().getSimpleName();
         com.xabber.android.data.log.LogManager.iString("OMEMO", protocol + " " + stage + ": " + condition);
@@ -917,7 +918,7 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         List<Integer> unavailable = new ArrayList<>();
         List<Integer> missing = new ArrayList<>();
         try {
-            session.manager.requestDeviceListUpdateFor(jid);
+            refreshLegacyDeviceList(session, jid);
             addDevices(session, jid, devices, unavailable, missing);
             return new LegacyDeviceCheck(devices, unavailable, missing, null);
         } catch (InterruptedException interrupted) {
@@ -925,6 +926,22 @@ public final class OmemoSessions implements com.xabber.android.data.OnWipeListen
         } catch (Exception failure) {
             logKeyCheckFailure("OMEMO", "device-list", failure);
             return new LegacyDeviceCheck(List.of(), List.of(), List.of(), legacyListStatus(failure));
+        }
+    }
+
+    private static void refreshLegacyDeviceList(Session session, BareJid jid) throws Exception {
+        try {
+            session.manager.requestDeviceListUpdateFor(jid);
+        } catch (XMPPException.XMPPErrorException error) {
+            if (error.getStanzaError() == null
+                    || error.getStanzaError().getCondition()
+                    != org.jivesoftware.smack.packet.StanzaError.Condition.not_allowed) throw error;
+            var ids = OmemoIdentityResolver.fetchDeviceIds(session.connection, jid);
+            var store = INSTANCE.store();
+            var own = session.manager.getOwnDevice();
+            var cached = store.loadCachedDeviceList(own, jid);
+            cached.merge(ids);
+            store.storeCachedDeviceList(own, jid, cached);
         }
     }
 
