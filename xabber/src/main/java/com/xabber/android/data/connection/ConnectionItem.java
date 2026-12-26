@@ -157,7 +157,18 @@ public abstract class ConnectionItem {
         }
         if (connection.isConnected() && connection.isAuthenticated()) return false;
         LogManager.i(logTag, "connect");
-        if (connectionThread != null && connectionThread.needsFreshConnection()) {
+        if (connectionThread != null && connectionThread.stalled(android.os.SystemClock.elapsedRealtime())) {
+            if (!NetworkManager.isNetworkAvailable()) return false;
+            // A blocked DNS or TLS call may outlive interruption. Detach first so
+            // its eventual close cannot reset the replacement session.
+            LogManager.i(logTag, "XMPP login deadline exceeded, replacing transport");
+            XMPPTCPConnection stale = connection;
+            connectionThread.cancel();
+            createNewConnection();
+            Thread shutdown = new Thread(stale::instantShutdown, "Expired XMPP transport");
+            shutdown.setDaemon(true);
+            shutdown.start();
+        } else if (connectionThread != null && connectionThread.needsFreshConnection()) {
             createNewConnection();
         } else if (connectionThread == null) {
             connectionThread = new ConnectionThread(connection, this);

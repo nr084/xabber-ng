@@ -2,13 +2,15 @@
 
 <h1 align="center">Xabber NG</h1>
 <p align="center">
-  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.23/xabber-ng-0.8.23-apk.apk"><strong>Download APK 0.8.23</strong></a> ·
-  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.23">All APK variants</a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/download/v0.8.24/xabber-ng-0.8.24-apk.apk"><strong>Download APK 0.8.24</strong></a> ·
+  <a href="https://github.com/nr084/xabber-ng/releases/tag/v0.8.24">All APK variants</a> ·
   <a href="https://nr084.github.io/xabber-ng/#en">Comparison with screenshots</a> ·
   <a href="README.md">Русский</a>
 </p>
 
 ## What changed since classic Xabber
+
+If sign-in stalls for a minute and a network is available, Xabber retries automatically. You can leave the account enabled.
 
 Xabber NG continues Redsolution’s classic 2.6.6 Android client. It retains XMPP accounts, contacts, profile cards, direct chats, rooms and OTR compatibility. The table shows what Xabber NG adds to that baseline. [Redsolution source baseline](https://github.com/redsolution/xabber-android/tree/e6a435084f1afa7eb2080f8bc0ce378bbf5e5660).
 

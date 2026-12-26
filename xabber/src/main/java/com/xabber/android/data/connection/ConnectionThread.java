@@ -56,6 +56,7 @@ class ConnectionThread {
     @NonNull
     final ConnectionItem connectionItem;
     private Thread thread;
+    private long startedAt;
     private volatile boolean cancelled;
     private volatile boolean needsFreshConnection;
 
@@ -96,6 +97,7 @@ class ConnectionThread {
 
         if (thread.getState() == Thread.State.NEW) {
             LogManager.i(this, "Connection thread is new, starting...");
+            startedAt = android.os.SystemClock.elapsedRealtime();
             thread.start();
             return true;
         } else {
@@ -223,7 +225,7 @@ class ConnectionThread {
                 // Smack can retain failed SASL negotiation state across reconnects.
                 if (e instanceof SmackException.SmackSaslException || e instanceof XMPPException.StreamErrorException
                         || connectionItem.getState() == ConnectionState.authentication) requireFreshConnection();
-                connectionItem.updateState(ConnectionState.waiting);
+                if (!shouldStop()) connectionItem.updateState(ConnectionState.waiting);
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -233,8 +235,14 @@ class ConnectionThread {
         LogManager.i(this, "Connection thread finished");
     }
 
+    synchronized boolean stalled(long now) {
+        return AttemptDeadline.expired(startedAt, now, thread.isAlive(), cancelled,
+                connection.isConnected() && connection.isAuthenticated());
+    }
+
     private boolean shouldStop() {
-        return cancelled || com.xabber.android.data.Application.getInstance().isClosing()
+        return cancelled || connectionItem.getConnection() != connection
+                || com.xabber.android.data.Application.getInstance().isClosing()
                 || !connectionItem.wantsConnection();
     }
 
